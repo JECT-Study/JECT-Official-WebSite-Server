@@ -26,6 +26,7 @@ import org.springframework.stereotype.Component;
 public class AccessPeriodVerifier {
     private final RedisTemplate<String, String> redisTemplate;
     private final RedisCacheCircuitBreakerProvider circuitBreakerProvider;
+    private final RecruitFlagService recruitFlagService;
 
     @Around("@annotation(org.ject.support.common.util.PeriodAccessible) && @annotation(target)")
     public Object checkRecruitmentPeriod(ProceedingJoinPoint joinPoint, PeriodAccessible target) throws Throwable {
@@ -45,7 +46,7 @@ public class AccessPeriodVerifier {
         try {
             if (target.recruitIdParameterIndex() >= 0) {
                 Long recruitId = extractRecruitId(joinPoint, target.recruitIdParameterIndex());
-                validateRecruiting(isRecruiting(getKeyName(recruitId)));
+                validateRecruiting(isRecruiting(recruitId));
                 return proceed(joinPoint, circuitBreaker);
             }
 
@@ -93,6 +94,15 @@ public class AccessPeriodVerifier {
 
     private boolean isRecruiting(String keyName) {
         return Boolean.parseBoolean(redisTemplate.opsForValue().get(keyName));
+    }
+
+    // 캐시 미스 시, DB에서 모집 여부 조회
+    private boolean isRecruiting(Long recruitId) {
+        String flag = redisTemplate.opsForValue().get(getKeyName(recruitId));
+        if (flag == null) {
+            return recruitFlagService.refreshRecruitFlag(recruitId);
+        }
+        return Boolean.parseBoolean(flag);
     }
 
     private void validateRecruiting(boolean isRecruiting) {
