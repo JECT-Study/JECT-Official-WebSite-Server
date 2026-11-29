@@ -20,6 +20,7 @@ import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.assertj.core.api.Assertions.assertThat;
 
 class RecruitFlagServiceTest extends UnitTestSupport {
 
@@ -105,5 +106,38 @@ class RecruitFlagServiceTest extends UnitTestSupport {
         // then
         verify(redisTemplate).delete("RECRUIT_FLAG:1");
         verify(valueOperations).set(eq("RECRUIT_FLAG:BE"), eq("true"), any(Duration.class));
+    }
+
+    @Test
+    void 진행중인_공고가_없으면_모집_공고_flag를_갱신하지_않고_false를_반환한다() {
+        // given
+        when(recruitRepository.findActiveRecruitById(eq(1L), any(LocalDateTime.class))).thenReturn(null);
+
+        // when
+        boolean refreshed = recruitFlagService.refreshRecruitFlag(1L);
+
+        // then
+        assertThat(refreshed).isFalse();
+        verify(valueOperations, never()).set(any(), any(), any(Duration.class));
+    }
+
+    @Test
+    void 진행중인_공고가_있으면_모집_공고_flag를_갱신하고_true를_반환한다() {
+        // given
+        Recruit recruit = Recruit.builder()
+                .id(1L)
+                .semester(Semester.builder().id(1L).name("1기").build())
+                .jobFamily(JobFamily.BE)
+                .startDate(LocalDateTime.now().minusDays(1))
+                .endDate(LocalDateTime.now().plusDays(1))
+                .build();
+        when(recruitRepository.findActiveRecruitById(eq(1L), any(LocalDateTime.class))).thenReturn(recruit);
+
+        // when
+        boolean refreshed = recruitFlagService.refreshRecruitFlag(1L);
+
+        // then
+        assertThat(refreshed).isTrue();
+        verify(valueOperations).set(eq("RECRUIT_FLAG:1"), eq("true"), any(Duration.class));
     }
 }
