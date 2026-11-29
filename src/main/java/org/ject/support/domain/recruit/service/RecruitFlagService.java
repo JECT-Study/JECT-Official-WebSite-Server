@@ -38,6 +38,16 @@ public class RecruitFlagService {
         refreshJobFamilyFlag(jobFamily);
     }
 
+    // 진행 중인 공고 모집 flag 갱신 및 모집 여부 반환
+    boolean refreshRecruitFlag(Long recruitId) {
+        Recruit recruit = recruitRepository.findActiveRecruitById(recruitId, LocalDateTime.now());
+        if (recruit == null) {
+            return false;
+        }
+        setRecruitFlag(recruit);
+        return true;
+    }
+
     void refreshJobFamilyFlag(JobFamily jobFamily) {
         LocalDateTime now = LocalDateTime.now();
         LocalDateTime latestEndDate = recruitRepository.findLatestActiveRecruitEndDateByJobFamily(jobFamily, now);
