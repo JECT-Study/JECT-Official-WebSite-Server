@@ -3,6 +3,7 @@ package org.ject.support.admin.mail.config;
 import org.ject.support.admin.mail.service.MailDispatchExecutionService;
 import org.ject.support.admin.mail.service.MailDispatchScheduledActivationService;
 import org.ject.support.admin.mail.service.MailDispatchWorkerService;
+import org.ject.support.common.audit.actor.AuditActorTaskDecorator;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
@@ -22,6 +23,7 @@ public class MailDispatchWorkerConfig {
         scheduler.setPoolSize(1);
         scheduler.setThreadNamePrefix("MAIL-DISPATCH-");
         scheduler.setRemoveOnCancelPolicy(true);
+        scheduler.setTaskDecorator(new AuditActorTaskDecorator("MAIL_DISPATCH_WORKER"));
         return scheduler;
     }
 
