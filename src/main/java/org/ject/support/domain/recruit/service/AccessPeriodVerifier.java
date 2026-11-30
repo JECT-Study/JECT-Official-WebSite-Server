@@ -46,7 +46,7 @@ public class AccessPeriodVerifier {
         try {
             if (target.recruitIdParameterIndex() >= 0) {
                 Long recruitId = extractRecruitId(joinPoint, target.recruitIdParameterIndex());
-                validateRecruiting(isRecruiting(recruitId));
+                validateRecruiting(isRecruitingWithFallback(recruitId));
                 return proceed(joinPoint, circuitBreaker);
             }
 
@@ -97,7 +97,7 @@ public class AccessPeriodVerifier {
     }
 
     // 캐시 미스 시, DB에서 모집 여부 조회
-    private boolean isRecruiting(Long recruitId) {
+    private boolean isRecruitingWithFallback(Long recruitId) {
         String flag = redisTemplate.opsForValue().get(getKeyName(recruitId));
         if (flag == null) {
             return recruitFlagService.refreshRecruitFlag(recruitId);
