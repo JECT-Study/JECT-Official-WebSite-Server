@@ -63,10 +63,10 @@ class MailTemplateValidatorTest {
     @DisplayName("렌더링 후 남은 placeholder는 지원 ID와 키를 포함한 오류를 발생시킨다")
     void 렌더링_후_남은_placeholder는_지원_ID와_키를_포함한_오류를_발생시킨다() {
         assertThatThrownBy(() -> validator.validateResolvedTemplate(
-                "안녕하세요 ${waitlistNumber}님", 42L))
+                "안녕하세요 ${recruitment_name}님", 42L))
                 .isInstanceOf(MailException.class)
                 .hasMessageContaining("42")
-                .hasMessageContaining("waitlistNumber")
+                .hasMessageContaining("recruitment_name")
                 .extracting("errorCode")
                 .isEqualTo(MailErrorCode.UNRESOLVED_TEMPLATE_VARIABLE);
     }

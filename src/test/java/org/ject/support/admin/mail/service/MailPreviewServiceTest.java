@@ -25,6 +25,8 @@ import org.ject.support.base.UnitTestSupport;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mock;
 
 class MailPreviewServiceTest extends UnitTestSupport {
@@ -50,8 +52,8 @@ class MailPreviewServiceTest extends UnitTestSupport {
     @DisplayName("지원자 정보로 제목과 본문의 시스템 변수를 치환한다")
     void 지원자_정보로_제목과_본문의_시스템_변수를_치환한다() {
         MailScenario scenario = scenario(
-                "  ${name} ${semester} ${waitlistNumber}  ",
-                "${name}님, 면접 일시: 2026-02-28 10:00",
+                "  ${name} ${recruitment_name}  ",
+                "${recruitment_name} 지원자 ${name}님, 면접 일시: 2026-02-28 10:00",
                 true);
         Apply apply = submittedApply(SelectionResult.WAITLISTED, 3);
         given(mailScenarioRepository.findById(1L)).willReturn(Optional.of(scenario));
@@ -65,8 +67,8 @@ class MailPreviewServiceTest extends UnitTestSupport {
         assertThat(response.scenarioId()).isEqualTo(1L);
         assertThat(response.applyId()).isEqualTo(20L);
         assertThat(response.receiverEmail()).isEqualTo("applicant@ject.kr");
-        assertThat(response.subject()).isEqualTo("홍길동 10기 3");
-        assertThat(response.body()).isEqualTo("홍길동님, 면접 일시: 2026-02-28 10:00");
+        assertThat(response.subject()).isEqualTo("홍길동 젝트 모집");
+        assertThat(response.body()).isEqualTo("젝트 모집 지원자 홍길동님, 면접 일시: 2026-02-28 10:00");
     }
 
     @Test
@@ -83,20 +85,20 @@ class MailPreviewServiceTest extends UnitTestSupport {
                 .isEqualTo(MailErrorCode.INVALID_SUBJECT);
     }
 
-    @Test
-    @DisplayName("예비 합격자가 아니면 예비 번호 placeholder를 미해결 오류로 거부한다")
-    void 예비_합격자가_아니면_예비_번호_placeholder를_미해결_오류로_거부한다() {
-        MailScenario scenario = scenario("제목", "예비 번호: ${waitlistNumber}", true);
+    @ParameterizedTest
+    @ValueSource(strings = {"semester", "waitlistNumber"})
+    @DisplayName("기수와 예비번호 변수는 메일 미리보기에서 사용할 수 없다")
+    void 기수와_예비번호_변수는_메일_미리보기에서_사용할_수_없다(String variable) {
+        MailScenario scenario = scenario("제목", "안내: ${" + variable + "}", true);
         given(mailScenarioRepository.findById(1L)).willReturn(Optional.of(scenario));
         given(applyRepository.findByIdAndStatusWithApplicant(20L, ApplyStatus.SUBMITTED))
-                .willReturn(Optional.of(submittedApply(SelectionResult.PASSED, null)));
+                .willReturn(Optional.of(submittedApply(SelectionResult.WAITLISTED, 3)));
 
         assertThatThrownBy(() -> mailPreviewService.preview(new PreviewMailRequest(1L, 20L)))
                 .isInstanceOf(MailException.class)
-                .hasMessageContaining("20")
-                .hasMessageContaining("waitlistNumber")
+                .hasMessageContaining(variable)
                 .extracting("errorCode")
-                .isEqualTo(MailErrorCode.UNRESOLVED_TEMPLATE_VARIABLE);
+                .isEqualTo(MailErrorCode.UNSUPPORTED_TEMPLATE_VARIABLE);
     }
 
     @Test
@@ -159,6 +161,7 @@ class MailPreviewServiceTest extends UnitTestSupport {
                         .email("applicant@ject.kr")
                         .build())
                 .recruit(Recruit.builder()
+                        .title("젝트 모집")
                         .semester(Semester.builder().name("10기").build())
                         .build())
                 .applicationForm(ApplicationForm.builder().build())

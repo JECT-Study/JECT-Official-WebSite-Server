@@ -56,7 +56,7 @@ class MailDispatchPreparationServiceTest extends UnitTestSupport {
     @DisplayName("수신자의 시스템 변수를 치환한 발송 계획을 생성한다")
     void 수신자의_시스템_변수를_치환한_발송_계획을_생성한다() {
         // given
-        MailScenario scenario = scenario("${name}", "안녕하세요 ${name}");
+        MailScenario scenario = scenario("${name}", "${recruitment_name} 지원자 ${name}님 안녕하세요");
         Apply apply = apply(20L, 2L, "applicant@ject.kr", "홍길동");
         given(mailScenarioRepository.findById(1L)).willReturn(Optional.of(scenario));
         given(recruitRepository.existsById(2L)).willReturn(true);
@@ -80,7 +80,7 @@ class MailDispatchPreparationServiceTest extends UnitTestSupport {
             assertThat(target.applyId()).isEqualTo(20L);
             assertThat(target.email()).isEqualTo("applicant@ject.kr");
             assertThat(target.subject()).isEqualTo("홍길동");
-            assertThat(target.body()).isEqualTo("안녕하세요 홍길동");
+            assertThat(target.body()).isEqualTo("젝트 모집 지원자 홍길동님 안녕하세요");
         });
     }
 
@@ -277,6 +277,7 @@ class MailDispatchPreparationServiceTest extends UnitTestSupport {
                 .applicant(Applicant.builder().email(email).name(name).build())
                 .recruit(Recruit.builder()
                         .id(recruitId)
+                        .title("젝트 모집")
                         .semester(Semester.builder().name("10기").build())
                         .build())
                 .applicationForm(ApplicationForm.builder().build())

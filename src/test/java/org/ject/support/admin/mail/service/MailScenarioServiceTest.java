@@ -57,7 +57,7 @@ class MailScenarioServiceTest {
 
         MailScenarioVariableResponse response = mailScenarioService.getScenarioVariables(scenarioId);
 
-        assertThat(response.personalVariables()).containsExactly("name", "semester", "waitlistNumber");
+        assertThat(response.personalVariables()).containsExactly("name", "recruitment_name");
     }
 
     // ── createScenario ────────────────────────────────────

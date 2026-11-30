@@ -197,7 +197,7 @@ class AdminMailScenarioControllerTest extends UnitTestSupport {
         MailScenarioVariableResponse response = new MailScenarioVariableResponse(
                 scenarioId,
                 "일반 구성원 - 예비 합격 통지",
-                List.of("name", "semester")
+                List.of("name", "recruitment_name")
         );
 
         given(mailScenarioService.getScenarioVariables(scenarioId)).willReturn(response);
@@ -208,7 +208,8 @@ class AdminMailScenarioControllerTest extends UnitTestSupport {
                 .andExpect(jsonPath("$.data.scenarioId").value(scenarioId))
                 .andExpect(jsonPath("$.data.name").value("일반 구성원 - 예비 합격 통지"))
                 .andExpect(jsonPath("$.data.customVariables").doesNotExist())
-                .andExpect(jsonPath("$.data.personalVariables[0]").value("name"));
+                .andExpect(jsonPath("$.data.personalVariables[0]").value("name"))
+                .andExpect(jsonPath("$.data.personalVariables[1]").value("recruitment_name"));
     }
 
     @Test
