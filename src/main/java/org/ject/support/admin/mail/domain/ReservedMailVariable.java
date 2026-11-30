@@ -5,6 +5,5 @@ package org.ject.support.admin.mail.domain;
  */
 public enum ReservedMailVariable {
     name,
-    semester,
-    waitlistNumber;
+    recruitment_name;
 }

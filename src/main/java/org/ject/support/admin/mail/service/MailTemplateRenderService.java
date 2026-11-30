@@ -8,7 +8,6 @@ import org.ject.support.admin.mail.exception.MailErrorCode;
 import org.ject.support.admin.mail.exception.MailException;
 import org.ject.support.domain.applicant.entity.Applicant;
 import org.ject.support.domain.apply.domain.Apply;
-import org.ject.support.domain.apply.domain.SelectionResult;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -45,18 +44,13 @@ public class MailTemplateRenderService {
         return normalizedSubject;
     }
 
+    // 지원자 이름과 지원한 공고 제목을 시스템 변수로 매핑
     private Map<String, Object> buildVariables(Apply apply) {
         Map<String, Object> variables = new HashMap<>();
 
         Applicant applicant = apply.getApplicant();
         addVariable(variables, ReservedMailVariable.name.name(), applicant.getName());
-        if (apply.getRecruit() != null && apply.getRecruit().getSemester() != null) {
-            addVariable(variables, ReservedMailVariable.semester.name(), apply.getRecruit().getSemester().getName());
-        }
-        if (SelectionResult.WAITLISTED.equals(apply.getSelectionResult())) {
-            addVariable(variables, ReservedMailVariable.waitlistNumber.name(),
-                    apply.getWaitlistNumber() == null ? null : apply.getWaitlistNumber().toString());
-        }
+        addVariable(variables, ReservedMailVariable.recruitment_name.name(), apply.getRecruit().getTitle());
         return variables;
     }
 
