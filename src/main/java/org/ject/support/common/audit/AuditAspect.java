@@ -2,11 +2,11 @@ package org.ject.support.common.audit;
 
 import jakarta.persistence.EntityManager;
 import lombok.RequiredArgsConstructor;
+import org.ject.support.common.audit.actor.AuditActorResolver;
 import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.annotation.Around;
 import org.aspectj.lang.annotation.Aspect;
 import org.aspectj.lang.reflect.MethodSignature;
-import org.ject.support.common.security.AuthenticatedApplicantIdResolver;
 import org.springframework.core.DefaultParameterNameDiscoverer;
 import org.springframework.core.ParameterNameDiscoverer;
 import org.springframework.core.annotation.Order;
@@ -29,7 +29,7 @@ public class AuditAspect {
 
     private final EntityManager entityManager;
     private final ChangeHistoryRecorder changeHistoryRecorder;
-    private final AuthenticatedApplicantIdResolver applicantIdResolver;
+    private final AuditActorResolver auditActorResolver;
 
     @Around("@annotation(audit)")
     public Object around(ProceedingJoinPoint joinPoint, Audit audit) throws Throwable {
@@ -41,7 +41,7 @@ public class AuditAspect {
             audit.domain(),
             audit.action(),
             resolveTargetId(audit, joinPoint),
-            applicantIdResolver.resolveCurrentApplicantId()
+            auditActorResolver.resolveCurrentActor()
         );
 
         AuditContextHolder.set(context);

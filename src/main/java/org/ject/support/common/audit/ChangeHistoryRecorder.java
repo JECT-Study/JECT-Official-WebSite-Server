@@ -20,7 +20,7 @@ public class ChangeHistoryRecorder {
             context.getDomain(),
             context.getAction(),
             context.getTargetId(),
-            context.getActorId(),
+            context.getActor(),
             context.getDetails()
         );
 
