@@ -3,7 +3,6 @@ package org.ject.support.admin.mail.service;
 import java.util.HashMap;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
-import org.ject.support.admin.mail.domain.MailScenario;
 import org.ject.support.admin.mail.domain.ReservedMailVariable;
 import org.ject.support.admin.mail.exception.MailErrorCode;
 import org.ject.support.admin.mail.exception.MailException;
@@ -19,22 +18,17 @@ public class MailTemplateRenderService {
     private final MailTemplateEngine mailTemplateEngine;
     private final MailTemplateValidator mailTemplateValidator;
 
-    public void validate(MailScenario scenario,
-                         String subjectTemplate,
-                         String bodyTemplate,
-                         Map<String, String> inputVariables) {
+    public void validate(String subjectTemplate, String bodyTemplate) {
         mailTemplateValidator.validateSyntax(subjectTemplate);
         mailTemplateValidator.validateSyntax(bodyTemplate);
-        mailTemplateValidator.validateAllowedPlaceholders(subjectTemplate, scenario.getCustomVariables());
-        mailTemplateValidator.validateAllowedPlaceholders(bodyTemplate, scenario.getCustomVariables());
-        mailTemplateValidator.validateInputVariables(scenario.getCustomVariables(), inputVariables);
+        mailTemplateValidator.validateAllowedPlaceholders(subjectTemplate);
+        mailTemplateValidator.validateAllowedPlaceholders(bodyTemplate);
     }
 
     public RenderedMail render(Apply apply,
                                String subjectTemplate,
-                               String bodyTemplate,
-                               Map<String, String> inputVariables) {
-        Map<String, Object> variables = buildVariables(apply, inputVariables);
+                               String bodyTemplate) {
+        Map<String, Object> variables = buildVariables(apply);
         String subject = normalizeSubject(render(subjectTemplate, variables, apply.getId()));
         String body = render(bodyTemplate, variables, apply.getId());
         return new RenderedMail(subject, body);
@@ -51,11 +45,8 @@ public class MailTemplateRenderService {
         return normalizedSubject;
     }
 
-    private Map<String, Object> buildVariables(Apply apply, Map<String, String> inputVariables) {
+    private Map<String, Object> buildVariables(Apply apply) {
         Map<String, Object> variables = new HashMap<>();
-        if (inputVariables != null) {
-            variables.putAll(inputVariables);
-        }
 
         Applicant applicant = apply.getApplicant();
         addVariable(variables, ReservedMailVariable.name.name(), applicant.getName());

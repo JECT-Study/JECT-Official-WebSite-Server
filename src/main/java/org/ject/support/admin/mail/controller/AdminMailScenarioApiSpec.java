@@ -37,9 +37,9 @@ public interface AdminMailScenarioApiSpec {
     @Operation(summary = "시나리오 삭제", description = "메일 발송 시나리오를 삭제합니다.")
     void deleteScenario(@PathVariable Long scenarioId);
 
-    @Operation(summary = "시나리오 변수 목록 조회", description = "시나리오 ID로 템플릿 변수 목록(공통/개인)을 조회합니다.")
+    @Operation(summary = "시나리오 변수 목록 조회", description = "시나리오에서 사용할 시스템 변수 목록을 조회합니다.")
     MailScenarioVariableResponse getVariablesByScenario(@PathVariable Long scenarioId);
 
-    @Operation(summary = "메일 미리보기", description = "지원자와 입력 변수 기준으로 메일 제목과 본문을 미리 확인합니다.")
+    @Operation(summary = "메일 미리보기", description = "지원자 정보로 변수를 치환한 메일 제목과 본문을 확인합니다.")
     MailPreviewResponse preview(@RequestBody @Valid PreviewMailRequest request);
 }

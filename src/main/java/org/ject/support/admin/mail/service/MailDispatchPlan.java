@@ -1,7 +1,6 @@
 package org.ject.support.admin.mail.service;
 
 import java.util.List;
-import java.util.Map;
 import org.ject.support.admin.mail.domain.MailScenarioType;
 
 public record MailDispatchPlan(
@@ -11,7 +10,6 @@ public record MailDispatchPlan(
         String idempotencyKey,
         String subjectTemplate,
         String bodyTemplate,
-        Map<String, String> inputVariables,
         List<Target> targets,
         MailScenarioType scenarioTypeSnapshot
 ) {
@@ -22,10 +20,9 @@ public record MailDispatchPlan(
                             String idempotencyKey,
                             String subjectTemplate,
                             String bodyTemplate,
-                            Map<String, String> inputVariables,
                             List<Target> targets) {
         this(scenarioId, recruitId, requestedByAdminId, idempotencyKey, subjectTemplate, bodyTemplate,
-                inputVariables, targets, null);
+                targets, null);
     }
 
     public record Target(Long applyId, String email, String subject, String body, String selectionResultSnapshot) {

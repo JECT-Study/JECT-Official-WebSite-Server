@@ -12,24 +12,6 @@ public record MailScenarioVariableResponse(
         @Schema(nullable = false, requiredMode = Schema.RequiredMode.REQUIRED)
         String name,
         @Schema(nullable = false, requiredMode = Schema.RequiredMode.REQUIRED)
-        List<CustomVariableResponse> customVariables,
-        @Schema(nullable = false, requiredMode = Schema.RequiredMode.REQUIRED)
         List<String> personalVariables
 ) {
-    /**
-     * 커스텀 변수 표현 DTO입니다.
-     */
-    public record CustomVariableResponse(
-            @Schema(nullable = false, requiredMode = Schema.RequiredMode.REQUIRED)
-            String key,
-            @Schema(nullable = false, requiredMode = Schema.RequiredMode.REQUIRED)
-            String label,
-            @Schema(nullable = false, requiredMode = Schema.RequiredMode.REQUIRED)
-            String inputType,
-            @Schema(nullable = false, requiredMode = Schema.RequiredMode.REQUIRED)
-            boolean required,
-            @Schema(nullable = true, requiredMode = Schema.RequiredMode.REQUIRED)
-            String description
-    ) {
-    }
 }

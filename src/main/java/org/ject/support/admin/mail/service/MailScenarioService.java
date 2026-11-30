@@ -1,16 +1,12 @@
 package org.ject.support.admin.mail.service;
 
 import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import org.ject.support.admin.mail.domain.MailScenario;
 import org.ject.support.admin.mail.domain.MailScenarioCategory;
 import org.ject.support.admin.mail.domain.MailScenarioRepository;
 import org.ject.support.admin.mail.domain.MailScenarioType;
-import org.ject.support.admin.mail.domain.MailScenarioVariable;
 import org.ject.support.admin.mail.domain.ReservedMailVariable;
 import org.ject.support.admin.mail.dto.MailScenarioRequest;
 import org.ject.support.admin.mail.dto.MailScenarioResponse;
@@ -32,7 +28,6 @@ import org.springframework.transaction.annotation.Transactional;
 public class MailScenarioService {
 
     private final MailScenarioRepository mailScenarioRepository;
-    private final MailTemplateEngine mailTemplateEngine;
     private final MailTemplateValidator mailTemplateValidator;
 
     public Page<MailScenarioResponse> searchScenarios(MailScenarioCategory category,
@@ -48,11 +43,6 @@ public class MailScenarioService {
     public MailScenarioVariableResponse getScenarioVariables(Long scenarioId) {
         MailScenario scenario = findScenarioById(scenarioId);
 
-        List<MailScenarioVariableResponse.CustomVariableResponse> customVariables = scenario.getCustomVariables().stream()
-                .map(v -> new MailScenarioVariableResponse.CustomVariableResponse(
-                        v.getKey(), v.getLabel(), v.getInputType().name(), v.isRequired(), v.getDescription()))
-                .toList();
-
         List<String> personalVariables = Stream.of(ReservedMailVariable.values())
                 .map(Enum::name)
                 .toList();
@@ -60,19 +50,14 @@ public class MailScenarioService {
         return new MailScenarioVariableResponse(
                 scenario.getId(),
                 scenario.getName(),
-                customVariables,
                 personalVariables
         );
     }
 
     @Transactional
     public MailScenarioResponse createScenario(MailScenarioRequest request) {
-        Set<MailScenarioVariable> customVariables = request.customVariables().stream()
-                .map(MailScenarioRequest.CustomVariableRequest::toEntity)
-                .collect(Collectors.toSet());
-
         validateScenarioCodeUniquenessForCreate(request.scenarioCode());
-        validateTemplates(customVariables, request.subjectTemplate(), request.bodyTemplate());
+        validateTemplates(request.subjectTemplate(), request.bodyTemplate());
 
         MailScenario scenario = MailScenario.builder()
                 .name(request.name())
@@ -82,7 +67,6 @@ public class MailScenarioService {
                 .subjectTemplate(request.subjectTemplate())
                 .bodyTemplate(request.bodyTemplate())
                 .active(request.active())
-                .customVariables(customVariables)
                 .build();
 
         return MailScenarioResponse.from(mailScenarioRepository.save(scenario));
@@ -92,12 +76,8 @@ public class MailScenarioService {
     public MailScenarioResponse updateScenario(Long scenarioId, MailScenarioRequest request) {
         MailScenario scenario = findScenarioById(scenarioId);
 
-        Set<MailScenarioVariable> customVariables = request.customVariables().stream()
-                .map(MailScenarioRequest.CustomVariableRequest::toEntity)
-                .collect(Collectors.toSet());
-
         validateScenarioCodeUniquenessForUpdate(scenarioId, request.scenarioCode());
-        validateTemplates(customVariables, request.subjectTemplate(), request.bodyTemplate());
+        validateTemplates(request.subjectTemplate(), request.bodyTemplate());
 
         scenario.update(
                 request.name(),
@@ -106,8 +86,7 @@ public class MailScenarioService {
                 request.scenarioCode(),
                 request.subjectTemplate(),
                 request.bodyTemplate(),
-                request.active(),
-                customVariables
+                request.active()
         );
 
         return MailScenarioResponse.from(scenario);
@@ -122,16 +101,6 @@ public class MailScenarioService {
     private MailScenario findScenarioById(Long scenarioId) {
         return mailScenarioRepository.findById(scenarioId)
                 .orElseThrow(() -> new MailException(MailErrorCode.SCENARIO_NOT_FOUND));
-    }
-
-    /**
-     * 시나리오 본문 템플릿을 변수로 렌더링합니다.
-     */
-    @Transactional(readOnly = true)
-    public String renderScenario(Long scenarioId, Map<String, Object> variables) {
-        MailScenario scenario = findScenarioById(scenarioId);
-        mailTemplateValidator.validateVariables(scenario.getCustomVariables(), variables);
-        return mailTemplateEngine.render(scenario.getBodyTemplate(), variables);
     }
 
     private void validateScenarioCodeUniquenessForCreate(String scenarioCode) {
@@ -150,13 +119,13 @@ public class MailScenarioService {
         }
     }
 
-    private void validateTemplates(Set<MailScenarioVariable> customVariables, String subjectTemplate, String bodyTemplate) {
+    private void validateTemplates(String subjectTemplate, String bodyTemplate) {
         // 1. 제목/본문 템플릿의 기본 문법을 검증합니다.
         mailTemplateValidator.validateSyntax(subjectTemplate);
         mailTemplateValidator.validateSyntax(bodyTemplate);
 
         // 2. 허용된 변수만 사용했는지 검증합니다.
-        mailTemplateValidator.validateAllowedPlaceholders(subjectTemplate, customVariables);
-        mailTemplateValidator.validateAllowedPlaceholders(bodyTemplate, customVariables);
+        mailTemplateValidator.validateAllowedPlaceholders(subjectTemplate);
+        mailTemplateValidator.validateAllowedPlaceholders(bodyTemplate);
     }
 }

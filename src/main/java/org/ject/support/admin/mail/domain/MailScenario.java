@@ -1,18 +1,13 @@
 package org.ject.support.admin.mail.domain;
 
-import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
-import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
-import jakarta.persistence.JoinColumn;
 import jakarta.persistence.Table;
-import java.util.HashSet;
-import java.util.Set;
 import lombok.AccessLevel;
 import lombok.Builder;
 import lombok.Getter;
@@ -55,13 +50,6 @@ public class MailScenario extends BaseTimeEntity {
     @Column(nullable = false)
     private boolean active;
 
-    @ElementCollection
-    @CollectionTable(
-            name = "mail_scenario_variables",
-            joinColumns = @JoinColumn(name = "mail_scenario_id")
-    )
-    private Set<MailScenarioVariable> customVariables = new HashSet<>();
-
     @Builder
     public MailScenario(String name,
                         MailScenarioCategory category,
@@ -69,8 +57,7 @@ public class MailScenario extends BaseTimeEntity {
                         String scenarioCode,
                         String subjectTemplate,
                         String bodyTemplate,
-                        Boolean active,
-                        Set<MailScenarioVariable> customVariables) {
+                        Boolean active) {
         this.name = name;
         this.category = category;
         this.type = type;
@@ -78,11 +65,10 @@ public class MailScenario extends BaseTimeEntity {
         this.subjectTemplate = subjectTemplate;
         this.bodyTemplate = bodyTemplate;
         this.active = active != null ? active : true;
-        this.customVariables = customVariables != null ? customVariables : new HashSet<>();
     }
 
     /**
-     * 시나리오의 기본 정보와 템플릿/변수 구성을 갱신합니다.
+     * 시나리오의 기본 정보와 템플릿 갱신
      */
     public void update(String name,
                        MailScenarioCategory category,
@@ -90,8 +76,7 @@ public class MailScenario extends BaseTimeEntity {
                        String scenarioCode,
                        String subjectTemplate,
                        String bodyTemplate,
-                       Boolean active,
-                       Set<MailScenarioVariable> customVariables) {
+                       Boolean active) {
         this.name = name;
         this.category = category;
         this.type = type;
@@ -99,6 +84,5 @@ public class MailScenario extends BaseTimeEntity {
         this.subjectTemplate = subjectTemplate;
         this.bodyTemplate = bodyTemplate;
         this.active = active != null ? active : this.active;
-        this.customVariables = customVariables != null ? customVariables : new HashSet<>();
     }
 }
