@@ -1,5 +1,7 @@
 package org.ject.support.domain.changehistory.domain;
 
+import org.ject.support.common.audit.actor.AuditActor;
+import org.ject.support.common.audit.actor.AuditActorType;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
@@ -12,14 +14,16 @@ class ChangeHistoryTest extends TestSupport {
     void 변경이력_생성_시_작업_메타데이터가_설정된다() {
         // given & when
         ChangeHistory changeHistory = ChangeHistory.create(
-            "MEMBER", ChangeActionType.UPDATE, "7", 10L, List.of()
+            "MEMBER", ChangeActionType.UPDATE, "7", AuditActor.user(10L), List.of()
         );
 
         // then
         assertThat(changeHistory.getDomain()).isEqualTo("MEMBER");
         assertThat(changeHistory.getActionType()).isEqualTo(ChangeActionType.UPDATE);
         assertThat(changeHistory.getTargetId()).isEqualTo("7");
+        assertThat(changeHistory.getActorType()).isEqualTo(AuditActorType.USER);
         assertThat(changeHistory.getActorId()).isEqualTo(10L);
+        assertThat(changeHistory.getActorKey()).isNull();
     }
 
     @Test
@@ -29,7 +33,7 @@ class ChangeHistoryTest extends TestSupport {
 
         // when
         ChangeHistory changeHistory = ChangeHistory.create(
-            "MEMBER", ChangeActionType.UPDATE, "7", 10L, List.of(detail)
+            "MEMBER", ChangeActionType.UPDATE, "7", AuditActor.user(10L), List.of(detail)
         );
 
         // then

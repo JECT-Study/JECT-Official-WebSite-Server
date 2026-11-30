@@ -7,8 +7,10 @@ import static org.mockito.Mockito.doThrow;
 
 import java.util.List;
 import org.ject.support.base.TestSupport;
+import org.ject.support.common.audit.actor.AuditActorResolver;
+import org.ject.support.common.audit.actor.AuditActorScope;
+import org.ject.support.common.audit.actor.AuditActorType;
 import org.ject.support.common.exception.GlobalException;
-import org.ject.support.common.security.AuthenticatedApplicantIdResolver;
 import org.ject.support.common.security.CustomUserDetails;
 import org.ject.support.domain.changehistory.domain.ChangeActionType;
 import org.ject.support.domain.changehistory.domain.ChangeDetail;
@@ -35,7 +37,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 @DataJpaTest
 @Import({AuditDummyService.class, AuditDummyInnerService.class, AuditAspect.class, ChangeHistoryRecorder.class,
-    AuthenticatedApplicantIdResolver.class, AuditTransactionConfig.class, QueryDslTestConfig.class})
+    AuditActorResolver.class, AuditTransactionConfig.class, QueryDslTestConfig.class})
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
 class AuditInfrastructureIntegrationTest extends TestSupport {
@@ -59,7 +61,7 @@ class AuditInfrastructureIntegrationTest extends TestSupport {
 
     private static final Long ACTOR_ID = 42L;
 
-    // 변경이력 수집은 작업자 식별이 필수라 테스트 전에 인증 컨텍스트를 세팅한다
+    // 사용자 작업자 경로를 검증하기 위해 테스트 전에 인증 컨텍스트를 세팅한다
     @BeforeEach
     void setUpAuthentication() {
         CustomUserDetails userDetails = new CustomUserDetails("audit@test.com", ACTOR_ID, Role.SEMESTER);
@@ -86,7 +88,9 @@ class AuditInfrastructureIntegrationTest extends TestSupport {
 
         ChangeHistory history = histories.get(0);
         assertThat(history.getActionType()).isEqualTo(ChangeActionType.CREATE);
+        assertThat(history.getActorType()).isEqualTo(AuditActorType.USER);
         assertThat(history.getActorId()).isEqualTo(ACTOR_ID);
+        assertThat(history.getActorKey()).isNull();
         assertThat(history.getChangeDetails()).hasSize(1);
 
         ChangeDetail detail = history.getChangeDetails().get(0);
@@ -95,6 +99,27 @@ class AuditInfrastructureIntegrationTest extends TestSupport {
         assertThat(detail.getActionType()).isEqualTo(ChangeActionType.CREATE);
         assertThat(detail.getBeforeData()).isNull();
         assertThat(detail.getAfterData()).contains("홍길동");
+    }
+
+    @Test
+    @DisplayName("시스템 주체 범위에서 엔티티를 생성하면 시스템 작업자로 변경이력이 수집된다")
+    void 시스템_주체_범위에서_엔티티를_생성하면_시스템_작업자로_변경이력이_수집된다() {
+        // given
+        SecurityContextHolder.clearContext();
+
+        // when
+        try (AuditActorScope ignored = AuditActorScope.openSystem("RECRUIT_SCHEDULER")) {
+            auditDummyService.create("시스템작업");
+        }
+
+        // then
+        List<ChangeHistory> histories =
+            changeHistoryRepository.findAllByDomainAndTargetIdOrderByIdDesc("AUDIT_DUMMY", "시스템작업");
+        assertThat(histories).hasSize(1);
+        ChangeHistory history = histories.get(0);
+        assertThat(history.getActorType()).isEqualTo(AuditActorType.SYSTEM);
+        assertThat(history.getActorId()).isNull();
+        assertThat(history.getActorKey()).isEqualTo("RECRUIT_SCHEDULER");
     }
 
     @Test
