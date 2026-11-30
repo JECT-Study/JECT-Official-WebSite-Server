@@ -11,7 +11,7 @@ class MailDispatchOutboxTest {
     @DisplayName("발송 Outbox를 생성하면 대기 상태와 렌더링된 메일 snapshot이 저장된다")
     void 발송_Outbox를_생성하면_대기_상태와_렌더링된_메일_snapshot이_저장된다() {
         // given
-        MailDispatchJob job = MailDispatchJob.create(1L, 2L, 3L, "dispatch-key", "제목", "본문", "{}", 1);
+        MailDispatchJob job = MailDispatchJob.create(1L, 2L, 3L, "dispatch-key", "제목", "본문", 1);
 
         // when
         MailDispatchOutbox outbox = MailDispatchOutbox.createPending(
@@ -57,7 +57,7 @@ class MailDispatchOutboxTest {
 
     private MailDispatchOutbox createOutbox() {
         return MailDispatchOutbox.createPending(
-                MailDispatchJob.create(1L, 2L, 3L, "dispatch-key", "제목", "본문", "{}", 1),
+                MailDispatchJob.create(1L, 2L, 3L, "dispatch-key", "제목", "본문", 1),
                 10L,
                 "applicant@ject.kr",
                 "제목",

@@ -57,11 +57,11 @@ class MailDispatchUseCaseTest extends UnitTestSupport {
         // given
         OffsetDateTime scheduledAt = OffsetDateTime.parse("2099-10-07T10:00:00+09:00");
         ScheduleMailDispatchRequest scheduledRequest = new ScheduleMailDispatchRequest(
-                2L, 1L, List.of(1L, 2L), null, Map.of(), scheduledAt);
+                2L, 1L, List.of(1L, 2L), null, scheduledAt);
         MailDispatchPlan plan = plan();
         String fingerprint = requestFingerprintGenerator.generate(request(), scheduledAt.toInstant());
         MailDispatchJob job = MailDispatchJob.create(
-                1L, 2L, 3L, "dispatch-key", "제목", "본문", "{}", fingerprint, 2);
+                1L, 2L, 3L, "dispatch-key", "제목", "본문", fingerprint, 2);
         job.schedule(scheduledAt.toInstant());
         given(preparationService.prepare(request(), 3L, "dispatch-key")).willReturn(plan);
         given(persistenceService.createScheduledJob(plan, fingerprint, scheduledAt.toInstant())).willReturn(job);
@@ -80,7 +80,7 @@ class MailDispatchUseCaseTest extends UnitTestSupport {
     void 과거_시각의_신규_예약은_내용을_준비하거나_저장하지_않는다() {
         // given
         ScheduleMailDispatchRequest scheduledRequest = new ScheduleMailDispatchRequest(
-                2L, 1L, List.of(1L, 2L), null, Map.of(), OffsetDateTime.parse("2000-01-01T10:00:00+09:00"));
+                2L, 1L, List.of(1L, 2L), null, OffsetDateTime.parse("2000-01-01T10:00:00+09:00"));
 
         // when & then
         assertThatThrownBy(() -> mailDispatchUseCase.scheduleMail(scheduledRequest, 3L, "dispatch-key"))
@@ -95,7 +95,7 @@ class MailDispatchUseCaseTest extends UnitTestSupport {
         // given
         OffsetDateTime scheduledAt = OffsetDateTime.parse("2000-01-01T10:00:00+09:00");
         ScheduleMailDispatchRequest scheduledRequest = new ScheduleMailDispatchRequest(
-                2L, 1L, List.of(1L, 2L), null, Map.of(), scheduledAt);
+                2L, 1L, List.of(1L, 2L), null, scheduledAt);
         MailDispatchJob existing = completedJob(100L,
                 requestFingerprintGenerator.generate(request(), scheduledAt.toInstant()), 2);
         given(persistenceService.findJobByIdempotencyKey(3L, "dispatch-key")).willReturn(Optional.of(existing));
@@ -151,7 +151,7 @@ class MailDispatchUseCaseTest extends UnitTestSupport {
     void 같은_관리자와_키에_다른_요청_내용을_보내면_충돌한다() {
         // given
         SendMailDispatchRequest differentRequest = new SendMailDispatchRequest(
-                2L, 1L, List.of(1L, 2L), "다른 제목", Map.of());
+                2L, 1L, List.of(1L, 2L), "다른 제목");
         MailDispatchJob existingJob = completedJob(100L, requestFingerprintGenerator.generate(request()), 2);
         given(persistenceService.findJobByIdempotencyKey(3L, "dispatch-key"))
                 .willReturn(Optional.of(existingJob));
@@ -168,12 +168,12 @@ class MailDispatchUseCaseTest extends UnitTestSupport {
     void 순서만_다른_재요청은_기존_작업을_반환한다() {
         // given
         SendMailDispatchRequest originalRequest = new SendMailDispatchRequest(
-                2L, 1L, List.of(1L, 2L), "제목", Map.of("A", "첫 번째", "B", "두 번째"));
+                2L, 1L, List.of(1L, 2L), "제목");
         Map<String, String> reorderedVariables = new LinkedHashMap<>();
         reorderedVariables.put("B", "두 번째");
         reorderedVariables.put("A", "첫 번째");
         SendMailDispatchRequest reorderedRequest = new SendMailDispatchRequest(
-                2L, 1L, List.of(2L, 1L), "제목", reorderedVariables);
+                2L, 1L, List.of(2L, 1L), "제목");
         String originalFingerprint = requestFingerprintGenerator.generate(originalRequest);
         MailDispatchJob existingJob = completedJob(100L, originalFingerprint, 2);
         MailDispatchResponse response = MailDispatchResponse.from(existingJob);
@@ -200,10 +200,9 @@ class MailDispatchUseCaseTest extends UnitTestSupport {
                 "dispatch-key",
                 "제목 템플릿",
                 "본문 템플릿",
-                Map.of(),
                 List.of(new MailDispatchPlan.Target(1L, "one@ject.kr", "제목", "본문")));
         MailDispatchJob otherAdminJob = MailDispatchJob.create(
-                1L, 2L, 4L, "dispatch-key", "제목", "본문", "{}", 1);
+                1L, 2L, 4L, "dispatch-key", "제목", "본문", 1);
         ReflectionTestUtils.setField(otherAdminJob, "id", 101L);
         MailDispatchResponse response = new MailDispatchResponse(
                 101L, MailDispatchJobStatus.COMPLETED, 1, 0, 1, 0, 0);
@@ -228,7 +227,7 @@ class MailDispatchUseCaseTest extends UnitTestSupport {
     void fingerprint가_없는_기존_작업은_요청을_충돌로_거부한다() {
         // given
         SendMailDispatchRequest differentRequest = new SendMailDispatchRequest(
-                2L, 1L, List.of(1L, 2L), "다른 제목", Map.of());
+                2L, 1L, List.of(1L, 2L), "다른 제목");
         MailDispatchJob existingJob = completedJob(100L, null, 2);
         given(persistenceService.findJobByIdempotencyKey(3L, "dispatch-key"))
                 .willReturn(Optional.of(existingJob));
@@ -327,7 +326,7 @@ class MailDispatchUseCaseTest extends UnitTestSupport {
     }
 
     private SendMailDispatchRequest request() {
-        return new SendMailDispatchRequest(2L, 1L, List.of(1L, 2L), null, Map.of());
+        return new SendMailDispatchRequest(2L, 1L, List.of(1L, 2L), null);
     }
 
     private MailDispatchPlan plan() {
@@ -338,7 +337,6 @@ class MailDispatchUseCaseTest extends UnitTestSupport {
                 "dispatch-key",
                 "제목 템플릿",
                 "본문 템플릿",
-                Map.of(),
                 List.of(
                         new MailDispatchPlan.Target(1L, "one@ject.kr", "첫 번째", "본문 1"),
                         new MailDispatchPlan.Target(2L, "two@ject.kr", "두 번째", "본문 2")
@@ -347,7 +345,7 @@ class MailDispatchUseCaseTest extends UnitTestSupport {
 
     private MailDispatchJob completedJob(Long id, String fingerprint, int targetCount) {
         MailDispatchJob job = MailDispatchJob.create(
-                1L, 2L, 3L, "dispatch-key", "제목", "본문", "{}", fingerprint, targetCount);
+                1L, 2L, 3L, "dispatch-key", "제목", "본문", fingerprint, targetCount);
         ReflectionTestUtils.setField(job, "id", id);
         job.startProcessing();
         for (int index = 0; index < targetCount; index++) {

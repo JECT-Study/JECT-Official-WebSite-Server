@@ -79,7 +79,7 @@ class MailDispatchClaimServiceMysqlTest extends TestSupport {
     void 확정된_요청_제한은_30초_후에만_다시_획득한다() {
         // given
         MailDispatchJob job = jobRepository.saveAndFlush(MailDispatchJob.create(
-                1L, 2L, 3L, UUID.randomUUID().toString(), "제목", "본문", "{}", 1));
+                1L, 2L, 3L, UUID.randomUUID().toString(), "제목", "본문", 1));
         targetRepository.saveAndFlush(MailDispatchTarget.pending(job, 10L, "applicant@ject.kr"));
         MailDispatchOutbox outbox = outboxRepository.saveAndFlush(MailDispatchOutbox.createPending(
                 job, 10L, "applicant@ject.kr", "제목", "본문"));
@@ -125,7 +125,7 @@ class MailDispatchClaimServiceMysqlTest extends TestSupport {
     void 두_번째_거부는_60초_대기하고_세_번째_거부는_최종_실패로_종료한다() {
         // given
         MailDispatchJob job = jobRepository.saveAndFlush(MailDispatchJob.create(
-                1L, 2L, 3L, UUID.randomUUID().toString(), "제목", "본문", "{}", 1));
+                1L, 2L, 3L, UUID.randomUUID().toString(), "제목", "본문", 1));
         targetRepository.saveAndFlush(MailDispatchTarget.pending(job, 10L, "applicant@ject.kr"));
         MailDispatchOutbox outbox = outboxRepository.saveAndFlush(MailDispatchOutbox.createPending(
                 job, 10L, "applicant@ject.kr", "제목", "본문"));
@@ -168,7 +168,7 @@ class MailDispatchClaimServiceMysqlTest extends TestSupport {
     void 만료된_실행은_재획득하지_않고_불확실_결과로_격리한다() {
         // given
         MailDispatchJob job = jobRepository.saveAndFlush(MailDispatchJob.create(
-                1L, 2L, 3L, UUID.randomUUID().toString(), "제목", "본문", "{}", 1));
+                1L, 2L, 3L, UUID.randomUUID().toString(), "제목", "본문", 1));
         targetRepository.saveAndFlush(MailDispatchTarget.pending(job, 10L, "applicant@ject.kr"));
         MailDispatchOutbox outbox = outboxRepository.saveAndFlush(MailDispatchOutbox.createPending(
                 job, 10L, "applicant@ject.kr", "제목", "본문"));
@@ -195,7 +195,7 @@ class MailDispatchClaimServiceMysqlTest extends TestSupport {
     void 동시_실행자_중_한_실행자만_같은_대상을_획득한다(boolean retry) throws Exception {
         // given
         MailDispatchJob job = jobRepository.saveAndFlush(MailDispatchJob.create(
-                1L, 2L, 3L, UUID.randomUUID().toString(), "제목", "본문", "{}", 1));
+                1L, 2L, 3L, UUID.randomUUID().toString(), "제목", "본문", 1));
         targetRepository.saveAndFlush(MailDispatchTarget.pending(job, 10L, "applicant@ject.kr"));
         MailDispatchOutbox outbox = outboxRepository.saveAndFlush(MailDispatchOutbox.createPending(
                 job, 10L, "applicant@ject.kr", "제목", "본문"));
@@ -239,7 +239,7 @@ class MailDispatchClaimServiceMysqlTest extends TestSupport {
     void 유효한_lease는_격리하지_않고_기존_결과_경로로_덮어쓸_수_없다() {
         // given
         MailDispatchJob job = jobRepository.saveAndFlush(MailDispatchJob.create(
-                1L, 2L, 3L, UUID.randomUUID().toString(), "제목", "본문", "{}", 1));
+                1L, 2L, 3L, UUID.randomUUID().toString(), "제목", "본문", 1));
         targetRepository.saveAndFlush(MailDispatchTarget.pending(job, 10L, "applicant@ject.kr"));
         MailDispatchOutbox outbox = outboxRepository.saveAndFlush(MailDispatchOutbox.createPending(
                 job, 10L, "applicant@ject.kr", "제목", "본문"));
@@ -257,7 +257,7 @@ class MailDispatchClaimServiceMysqlTest extends TestSupport {
     void 만료된_결과는_성공으로_덮어쓰지_않고_관리자에게_불확실_건수를_제공한다() {
         // given
         MailDispatchJob job = jobRepository.saveAndFlush(MailDispatchJob.create(
-                1L, 2L, 3L, UUID.randomUUID().toString(), "제목", "본문", "{}", 2));
+                1L, 2L, 3L, UUID.randomUUID().toString(), "제목", "본문", 2));
         targetRepository.saveAndFlush(MailDispatchTarget.pending(job, 10L, "first@ject.kr"));
         targetRepository.saveAndFlush(MailDispatchTarget.pending(job, 20L, "second@ject.kr"));
         MailDispatchOutbox first = outboxRepository.saveAndFlush(MailDispatchOutbox.createPending(
@@ -299,7 +299,7 @@ class MailDispatchClaimServiceMysqlTest extends TestSupport {
     void 유효한_claim의_확정_실패는_안전한_코드로_한_번만_집계한다() {
         // given
         MailDispatchJob job = jobRepository.saveAndFlush(MailDispatchJob.create(
-                1L, 2L, 3L, UUID.randomUUID().toString(), "제목", "본문", "{}", 1));
+                1L, 2L, 3L, UUID.randomUUID().toString(), "제목", "본문", 1));
         targetRepository.saveAndFlush(MailDispatchTarget.pending(job, 10L, "applicant@ject.kr"));
         MailDispatchOutbox outbox = outboxRepository.saveAndFlush(MailDispatchOutbox.createPending(
                 job, 10L, "applicant@ject.kr", "제목", "본문"));
@@ -327,7 +327,7 @@ class MailDispatchClaimServiceMysqlTest extends TestSupport {
     void 결과_DB_기록_실패는_집계를_롤백하고_lease_만료_후_격리한다() {
         // given
         MailDispatchJob job = jobRepository.saveAndFlush(MailDispatchJob.create(
-                1L, 2L, 3L, UUID.randomUUID().toString(), "제목", "본문", "{}", 1));
+                1L, 2L, 3L, UUID.randomUUID().toString(), "제목", "본문", 1));
         targetRepository.saveAndFlush(MailDispatchTarget.pending(job, 91L, "applicant@ject.kr"));
         MailDispatchOutbox outbox = outboxRepository.saveAndFlush(MailDispatchOutbox.createPending(
                 job, 91L, "applicant@ject.kr", "제목", "본문"));
@@ -366,7 +366,7 @@ class MailDispatchClaimServiceMysqlTest extends TestSupport {
     void 기존_동기_실행의_미확정_대상은_획득하지_않고_격리한다() {
         // given
         MailDispatchJob job = MailDispatchJob.create(
-                1L, 2L, 3L, UUID.randomUUID().toString(), "제목", "본문", "{}", 1);
+                1L, 2L, 3L, UUID.randomUUID().toString(), "제목", "본문", 1);
         job.startProcessing();
         job = jobRepository.saveAndFlush(job);
         targetRepository.saveAndFlush(MailDispatchTarget.pending(job, 10L, "applicant@ject.kr"));
@@ -388,7 +388,7 @@ class MailDispatchClaimServiceMysqlTest extends TestSupport {
     void 서로_다른_대상의_동시_성공_기록은_작업_집계를_잃지_않는다() throws Exception {
         // given
         MailDispatchJob job = jobRepository.saveAndFlush(MailDispatchJob.create(
-                1L, 2L, 3L, UUID.randomUUID().toString(), "제목", "본문", "{}", 2));
+                1L, 2L, 3L, UUID.randomUUID().toString(), "제목", "본문", 2));
         targetRepository.saveAndFlush(MailDispatchTarget.pending(job, 10L, "first@ject.kr"));
         targetRepository.saveAndFlush(MailDispatchTarget.pending(job, 20L, "second@ject.kr"));
         MailDispatchOutbox first = outboxRepository.saveAndFlush(MailDispatchOutbox.createPending(

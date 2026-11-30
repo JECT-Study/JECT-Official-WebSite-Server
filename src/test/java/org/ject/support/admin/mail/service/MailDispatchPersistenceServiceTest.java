@@ -7,7 +7,6 @@ import static org.mockito.Mockito.verify;
 
 import java.time.Instant;
 import java.util.List;
-import java.util.Map;
 import org.ject.support.admin.mail.domain.MailDispatchJob;
 import org.ject.support.admin.mail.domain.MailDispatchOutbox;
 import org.ject.support.admin.mail.domain.MailDispatchTarget;
@@ -15,7 +14,6 @@ import org.ject.support.admin.mail.repository.MailDispatchJobRepository;
 import org.ject.support.admin.mail.repository.MailDispatchOutboxRepository;
 import org.ject.support.admin.mail.repository.MailDispatchTargetRepository;
 import org.ject.support.base.UnitTestSupport;
-import org.ject.support.common.util.Map2JsonSerializer;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -34,9 +32,6 @@ class MailDispatchPersistenceServiceTest extends UnitTestSupport {
     @Mock
     private MailDispatchOutboxRepository mailDispatchOutboxRepository;
 
-    @Mock
-    private Map2JsonSerializer map2JsonSerializer;
-
     @InjectMocks
     private MailDispatchPersistenceService mailDispatchPersistenceService;
 
@@ -52,9 +47,7 @@ class MailDispatchPersistenceServiceTest extends UnitTestSupport {
                 "dispatch-key",
                 "제목 템플릿",
                 "본문 템플릿",
-                Map.of("MESSAGE", "안내"),
                 List.of(new MailDispatchPlan.Target(10L, "applicant@ject.kr", "제목", "본문")));
-        given(map2JsonSerializer.serializeAsString(plan.inputVariables())).willReturn("{\"MESSAGE\":\"안내\"}");
         given(mailDispatchJobRepository.save(any(MailDispatchJob.class))).willAnswer(invocation -> {
             MailDispatchJob job = invocation.getArgument(0);
             ReflectionTestUtils.setField(job, "id", 100L);
@@ -71,7 +64,6 @@ class MailDispatchPersistenceServiceTest extends UnitTestSupport {
         assertThat(savedJob.getIdempotencyKey()).isEqualTo("dispatch-key");
         assertThat(savedJob.getSubjectTemplate()).isEqualTo("제목 템플릿");
         assertThat(savedJob.getBodyTemplate()).isEqualTo("본문 템플릿");
-        assertThat(savedJob.getInputVariablesJson()).isEqualTo("{\"MESSAGE\":\"안내\"}");
         assertThat(savedJob.getRequestFingerprint()).isEqualTo("fingerprint");
         assertThat(savedJob.getTargetCount()).isEqualTo(1);
 
@@ -105,10 +97,8 @@ class MailDispatchPersistenceServiceTest extends UnitTestSupport {
                 "scheduled-key",
                 "제목 템플릿",
                 "본문 템플릿",
-                Map.of(),
                 List.of(new MailDispatchPlan.Target(
                         10L, "applicant@ject.kr", "제목", "본문", "PASSED")));
-        given(map2JsonSerializer.serializeAsString(plan.inputVariables())).willReturn("{}");
         given(mailDispatchJobRepository.save(any(MailDispatchJob.class))).willAnswer(invocation -> {
             MailDispatchJob job = invocation.getArgument(0);
             ReflectionTestUtils.setField(job, "id", 101L);

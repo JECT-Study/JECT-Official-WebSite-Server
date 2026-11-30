@@ -150,7 +150,7 @@ class MailDispatchUseCaseMysqlIntegrationTest extends TestSupport {
         Long requestedByAdminId = 5L;
         String idempotencyKey = "all-failed-dispatch-key";
         SendMailDispatchRequest request = new SendMailDispatchRequest(
-                2L, 1L, List.of(10L, 20L), "안내 제목", Map.of());
+                2L, 1L, List.of(10L, 20L), "안내 제목");
         MailDispatchPlan plan = new MailDispatchPlan(
                 1L,
                 2L,
@@ -158,7 +158,6 @@ class MailDispatchUseCaseMysqlIntegrationTest extends TestSupport {
                 idempotencyKey,
                 "안내 제목",
                 "안내 본문",
-                Map.of(),
                 List.of(
                         new MailDispatchPlan.Target(10L, "first@ject.kr", "안내 제목", "안내 본문"),
                         new MailDispatchPlan.Target(20L, "second@ject.kr", "안내 제목", "안내 본문"))
@@ -183,9 +182,9 @@ class MailDispatchUseCaseMysqlIntegrationTest extends TestSupport {
     }
 
     @Test
-    @DisplayName("큰 입력 변수와 최대 500명 대상 요청을 저장하고 같은 요청을 재사용한다")
+    @DisplayName("큰 본문과 최대 500명 대상 요청을 저장하고 같은 요청을 재사용한다")
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
-    void 큰_입력_변수와_최대_500명_대상_요청을_저장하고_같은_요청을_재사용한다() {
+    void 큰_본문과_최대_500명_대상_요청을_저장하고_같은_요청을_재사용한다() {
         // given
         Long requestedByAdminId = 4L;
         String idempotencyKey = "large-dispatch-key";
@@ -193,17 +192,15 @@ class MailDispatchUseCaseMysqlIntegrationTest extends TestSupport {
         List<Long> applyIds = LongStream.range(1_000_000_000L, 1_000_000_500L)
                 .boxed()
                 .toList();
-        Map<String, String> inputVariables = Map.of("MESSAGE", message);
         SendMailDispatchRequest request = new SendMailDispatchRequest(
-                2L, 1L, applyIds, "안내 제목", inputVariables);
+                2L, 1L, applyIds, "안내 제목");
         MailDispatchPlan plan = new MailDispatchPlan(
                 1L,
                 2L,
                 requestedByAdminId,
                 idempotencyKey,
                 "안내 제목",
-                "{{MESSAGE}}",
-                inputVariables,
+                message,
                 applyIds.stream()
                         .map(applyId -> new MailDispatchPlan.Target(
                                 applyId, "applicant@ject.kr", "안내 제목", message))
@@ -232,7 +229,7 @@ class MailDispatchUseCaseMysqlIntegrationTest extends TestSupport {
         Long requestedByAdminId = 3L;
         String idempotencyKey = "dispatch-key";
         SendMailDispatchRequest request = new SendMailDispatchRequest(
-                2L, 1L, List.of(10L), "새 제목", Map.of());
+                2L, 1L, List.of(10L), "새 제목");
         MailDispatchPlan plan = new MailDispatchPlan(
                 1L,
                 2L,
@@ -240,7 +237,6 @@ class MailDispatchUseCaseMysqlIntegrationTest extends TestSupport {
                 idempotencyKey,
                 "새 제목",
                 "새 본문",
-                Map.of(),
                 List.of(new MailDispatchPlan.Target(10L, "applicant@ject.kr", "새 제목", "새 본문"))
         );
         given(preparationService.prepare(request, requestedByAdminId, idempotencyKey))
@@ -252,7 +248,6 @@ class MailDispatchUseCaseMysqlIntegrationTest extends TestSupport {
                             idempotencyKey,
                             "기존 제목",
                             "기존 본문",
-                            "{}",
                             "existing-fingerprint",
                             1
                     ));
@@ -278,9 +273,9 @@ class MailDispatchUseCaseMysqlIntegrationTest extends TestSupport {
     void 불확실한_결과는_실패와_구분해_조회하고_같은_요청에서_재발송하지_않는다(RuntimeException exception) {
         // given
         SendMailDispatchRequest request = new SendMailDispatchRequest(
-                2L, 1L, List.of(31L, 32L), "제목", Map.of());
+                2L, 1L, List.of(31L, 32L), "제목");
         String key = "uncertain-dispatch-key-" + exception.getClass().getSimpleName();
-        MailDispatchPlan plan = new MailDispatchPlan(1L, 2L, 3L, key, "제목", "본문", Map.of(),
+        MailDispatchPlan plan = new MailDispatchPlan(1L, 2L, 3L, key, "제목", "본문",
                 List.of(new MailDispatchPlan.Target(31L, "uncertain@ject.kr", "제목", "본문"),
                         new MailDispatchPlan.Target(32L, "success@ject.kr", "제목", "본문")));
         given(preparationService.prepare(request, 3L, key)).willReturn(plan);
@@ -325,8 +320,8 @@ class MailDispatchUseCaseMysqlIntegrationTest extends TestSupport {
     void 즉시_발송도_claim을_커밋한_뒤_DB_트랜잭션_없이_SES를_호출한다() {
         // given
         String key = "claim-before-send";
-        SendMailDispatchRequest request = new SendMailDispatchRequest(2L, 1L, List.of(41L), "제목", Map.of());
-        MailDispatchPlan plan = new MailDispatchPlan(1L, 2L, 3L, key, "제목", "본문", Map.of(),
+        SendMailDispatchRequest request = new SendMailDispatchRequest(2L, 1L, List.of(41L), "제목");
+        MailDispatchPlan plan = new MailDispatchPlan(1L, 2L, 3L, key, "제목", "본문",
                 List.of(new MailDispatchPlan.Target(41L, "claimed@ject.kr", "제목", "본문")));
         given(preparationService.prepare(request, 3L, key)).willReturn(plan);
         doAnswer(invocation -> {
@@ -353,8 +348,8 @@ class MailDispatchUseCaseMysqlIntegrationTest extends TestSupport {
     void 확정_실패를_기록하고_나머지_대상은_계속_처리한다(EmailErrorCode errorCode) {
         // given
         String key = "confirmed-failure-" + errorCode.name();
-        SendMailDispatchRequest request = new SendMailDispatchRequest(2L, 1L, List.of(71L, 72L), "제목", Map.of());
-        MailDispatchPlan plan = new MailDispatchPlan(1L, 2L, 3L, key, "제목", "본문", Map.of(),
+        SendMailDispatchRequest request = new SendMailDispatchRequest(2L, 1L, List.of(71L, 72L), "제목");
+        MailDispatchPlan plan = new MailDispatchPlan(1L, 2L, 3L, key, "제목", "본문",
                 List.of(new MailDispatchPlan.Target(71L, "failed@ject.kr", "제목", "본문"),
                         new MailDispatchPlan.Target(72L, "remaining@ject.kr", "제목", "본문")));
         given(preparationService.prepare(request, 3L, key)).willReturn(plan);
@@ -380,8 +375,8 @@ class MailDispatchUseCaseMysqlIntegrationTest extends TestSupport {
     void SES_성공_후_DB_기록에_실패하면_재발송하지_않고_만료_후_격리한다() {
         // given
         String key = "result-record-failure";
-        SendMailDispatchRequest request = new SendMailDispatchRequest(2L, 1L, List.of(51L), "제목", Map.of());
-        MailDispatchPlan plan = new MailDispatchPlan(1L, 2L, 3L, key, "제목", "본문", Map.of(),
+        SendMailDispatchRequest request = new SendMailDispatchRequest(2L, 1L, List.of(51L), "제목");
+        MailDispatchPlan plan = new MailDispatchPlan(1L, 2L, 3L, key, "제목", "본문",
                 List.of(new MailDispatchPlan.Target(51L, "accepted@ject.kr", "제목", "본문")));
         given(preparationService.prepare(request, 3L, key)).willReturn(plan);
         jdbcTemplate.execute("ALTER TABLE mail_dispatch_outbox ADD CONSTRAINT simulated_execution_result_failure "
@@ -419,8 +414,7 @@ class MailDispatchUseCaseMysqlIntegrationTest extends TestSupport {
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     void 두_실행자가_같은_대상을_처리해도_저장된_snapshot으로_한_번만_발송한다() throws Exception {
         // given
-        MailDispatchPlan plan = new MailDispatchPlan(1L, 2L, 3L, "concurrent-execution", "원본 제목", "원본 본문",
-                Map.of(), List.of(new MailDispatchPlan.Target(61L, "snapshot@ject.kr", "저장된 제목", "저장된 본문")));
+        MailDispatchPlan plan = new MailDispatchPlan(1L, 2L, 3L, "concurrent-execution", "원본 제목", "원본 본문", List.of(new MailDispatchPlan.Target(61L, "snapshot@ject.kr", "저장된 제목", "저장된 본문")));
         var job = persistenceService.createJob(plan, "fixture");
         var outbox = outboxRepository.findByDispatchJobIdAndApplyId(job.getId(), 61L).orElseThrow();
         CountDownLatch sendStarted = new CountDownLatch(1);
@@ -457,8 +451,8 @@ class MailDispatchUseCaseMysqlIntegrationTest extends TestSupport {
     void worker_활성화_요청은_발송_의도를_저장하고_외부_호출을_기다리지_않는다() {
         // given
         String key = "async-submission";
-        var request = new SendMailDispatchRequest(2L, 1L, List.of(81L), "제목", Map.of());
-        var plan = new MailDispatchPlan(1L, 2L, 3L, key, "제목", "본문", Map.of(),
+        var request = new SendMailDispatchRequest(2L, 1L, List.of(81L), "제목");
+        var plan = new MailDispatchPlan(1L, 2L, 3L, key, "제목", "본문",
                 List.of(new MailDispatchPlan.Target(81L, "queued@ject.kr", "저장된 제목", "저장된 본문")));
         given(preparationService.prepare(request, 3L, key)).willReturn(plan);
 
@@ -774,14 +768,12 @@ class MailDispatchUseCaseMysqlIntegrationTest extends TestSupport {
         Instant scheduledAt = Instant.now().plus(Duration.ofMinutes(10))
                 .truncatedTo(java.time.temporal.ChronoUnit.SECONDS);
         ScheduleMailDispatchRequest request = new ScheduleMailDispatchRequest(
-                2L, 1L, applyIds, "예약 제목", Map.of(), OffsetDateTime.ofInstant(scheduledAt, ZoneOffset.UTC));
-        MailDispatchPlan plan = new MailDispatchPlan(1L, 2L, 3L, key, "원본 제목 템플릿", "원본 본문 템플릿",
-                Map.of(), applyIds.stream().map(applyId -> new MailDispatchPlan.Target(
+                2L, 1L, applyIds, "예약 제목", OffsetDateTime.ofInstant(scheduledAt, ZoneOffset.UTC));
+        MailDispatchPlan plan = new MailDispatchPlan(1L, 2L, 3L, key, "원본 제목 템플릿", "원본 본문 템플릿", applyIds.stream().map(applyId -> new MailDispatchPlan.Target(
                         applyId, "scheduled-" + applyId + "@ject.kr", "저장된 제목 " + applyId,
                         "저장된 본문 " + applyId, SelectionResult.PASSED.name())).toList(), scenarioType);
         given(preparationService.prepare(new SendMailDispatchRequest(
-                request.recruitId(), request.scenarioId(), request.applyIds(), request.subjectOverride(),
-                request.inputVariables()), 3L, key)).willReturn(plan);
+                request.recruitId(), request.scenarioId(), request.applyIds(), request.subjectOverride()), 3L, key)).willReturn(plan);
         mailDispatchUseCase.scheduleMail(request, 3L, key);
         return mailDispatchJobRepository.findByRequestedByAdminIdAndIdempotencyKey(3L, key).orElseThrow();
     }

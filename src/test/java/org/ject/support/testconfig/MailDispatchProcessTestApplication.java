@@ -76,7 +76,7 @@ public class MailDispatchProcessTestApplication {
         var context = application.run("--spring.config.name=mail-process-test", "--spring.profiles.active=process-test");
         if ("save-and-halt".equals(mode)) {
             context.getBean(MailDispatchPersistenceService.class).createJob(new MailDispatchPlan(
-                    1L, 2L, 3L, args[1], "제목", "본문", Map.of(),
+                    1L, 2L, 3L, args[1], "제목", "본문",
                     List.of(new MailDispatchPlan.Target(10L, "recipient@example.com", "저장된 제목", "저장된 본문"))),
                     "process-fixture");
             // 저장 트랜잭션 커밋 직후 shutdown hook·finally 없이 프로세스 중단

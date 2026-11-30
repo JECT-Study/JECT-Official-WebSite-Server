@@ -193,11 +193,11 @@ class AdminMailDispatchSecurityTest extends ApplicationPeriodTest {
     }
 
     private String validRequest() {
-        return "{\"recruitId\":2,\"scenarioId\":1,\"applyIds\":[10],\"inputVariables\":{}}";
+        return "{\"recruitId\":2,\"scenarioId\":1,\"applyIds\":[10]}";
     }
 
     private String validScheduledRequest() {
-        return "{\"recruitId\":2,\"scenarioId\":1,\"applyIds\":[10],\"inputVariables\":{},"
+        return "{\"recruitId\":2,\"scenarioId\":1,\"applyIds\":[10],"
                 + "\"scheduledAt\":\"2026-10-07T10:00:00+09:00\"}";
     }
 }

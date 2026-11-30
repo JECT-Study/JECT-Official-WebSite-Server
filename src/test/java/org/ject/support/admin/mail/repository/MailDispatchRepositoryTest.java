@@ -36,7 +36,7 @@ class MailDispatchRepositoryTest extends TestSupport {
     void 발송_작업과_대상_이력을_함께_저장하고_조회한다() {
         // given
         MailDispatchJob job = mailDispatchJobRepository.saveAndFlush(
-                MailDispatchJob.create(1L, 2L, 3L, "dispatch-key", "제목", "본문", "{}", 1));
+                MailDispatchJob.create(1L, 2L, 3L, "dispatch-key", "제목", "본문", 1));
         MailDispatchTarget target = mailDispatchTargetRepository.saveAndFlush(
                 MailDispatchTarget.pending(job, 10L, "applicant@ject.kr"));
 
@@ -61,11 +61,11 @@ class MailDispatchRepositoryTest extends TestSupport {
     void 같은_키를_다른_관리자에게_분리하고_fingerprint를_저장한다() {
         // given
         MailDispatchJob firstAdminJob = mailDispatchJobRepository.saveAndFlush(
-                MailDispatchJob.create(1L, 2L, 3L, "shared-key", "제목", "본문", "{}", "first", 1));
+                MailDispatchJob.create(1L, 2L, 3L, "shared-key", "제목", "본문", "first", 1));
         MailDispatchJob secondAdminJob = mailDispatchJobRepository.saveAndFlush(
-                MailDispatchJob.create(1L, 2L, 4L, "shared-key", "제목", "본문", "{}", "second", 1));
+                MailDispatchJob.create(1L, 2L, 4L, "shared-key", "제목", "본문", "second", 1));
         MailDispatchJob legacyJob = mailDispatchJobRepository.saveAndFlush(
-                MailDispatchJob.create(1L, 2L, 3L, "legacy-key", "제목", "본문", "{}", 1));
+                MailDispatchJob.create(1L, 2L, 3L, "legacy-key", "제목", "본문", 1));
 
         // when & then
         assertThat(mailDispatchJobRepository
@@ -241,7 +241,7 @@ class MailDispatchRepositoryTest extends TestSupport {
     private MailDispatchJob saveJob(Long adminId, Long recruitId, String idempotencyKey,
                                     LocalDateTime requestedAt) {
         MailDispatchJob job = MailDispatchJob.create(
-                1L, recruitId, adminId, idempotencyKey, "제목", "본문", "{}", 1);
+                1L, recruitId, adminId, idempotencyKey, "제목", "본문", 1);
         ReflectionTestUtils.setField(job, "requestedAt", requestedAt);
         return mailDispatchJobRepository.saveAndFlush(job);
     }
