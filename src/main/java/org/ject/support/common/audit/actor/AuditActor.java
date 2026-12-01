@@ -10,8 +10,9 @@ public record AuditActor(AuditActorType type, Long actorId, String systemKey) {
         if (type == AuditActorType.USER && (actorId == null || systemKey != null)) {
             throw new IllegalArgumentException("USER 작업자는 actorId만 가져야 합니다.");
         }
-        if (type == AuditActorType.SYSTEM && (systemKey == null || systemKey.isBlank() || actorId != null)) {
-            throw new IllegalArgumentException("SYSTEM 작업자는 systemKey만 가져야 합니다.");
+        if (type == AuditActorType.SYSTEM
+            && (systemKey == null || systemKey.isBlank() || systemKey.length() > 100 || actorId != null)) {
+            throw new IllegalArgumentException("SYSTEM 작업자 정보가 올바르지 않습니다.");
         }
     }
 
