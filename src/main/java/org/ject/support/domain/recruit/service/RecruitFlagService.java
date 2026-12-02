@@ -16,6 +16,9 @@ import static org.ject.support.domain.recruit.dto.Constants.RECRUIT_FLAG_PREFIX;
 @RequiredArgsConstructor
 public class RecruitFlagService {
 
+    // 지연된 요청 차단을 위한 무효화 값 유지 시간
+    private static final Duration FLAG_INVALIDATION_TTL = Duration.ofMinutes(2);
+
     private final RedisTemplate<String, String> redisTemplate;
     private final RecruitRepository recruitRepository;
 
@@ -32,20 +35,11 @@ public class RecruitFlagService {
     }
 
     public void deleteRecruitFlag(Long recruitId, JobFamily jobFamily) {
+        // 모집 플래그가 재활성화되지 않도록 무효화 값 유지
         if (recruitId != null) {
-            redisTemplate.delete(getRecruitFlagKey(recruitId));
+            redisTemplate.opsForValue().set(getRecruitFlagKey(recruitId), Boolean.FALSE.toString(), FLAG_INVALIDATION_TTL);
         }
         refreshJobFamilyFlag(jobFamily);
-    }
-
-    // 진행 중인 공고 모집 flag 갱신 및 모집 여부 반환
-    boolean refreshRecruitFlag(Long recruitId) {
-        Recruit recruit = recruitRepository.findActiveRecruitById(recruitId, LocalDateTime.now());
-        if (recruit == null) {
-            return false;
-        }
-        setRecruitFlag(recruit);
-        return true;
     }
 
     void refreshJobFamilyFlag(JobFamily jobFamily) {
@@ -63,6 +57,28 @@ public class RecruitFlagService {
         }
 
         redisTemplate.opsForValue().set(getRecruitFlagKey(jobFamily), Boolean.TRUE.toString(), timeToLive);
+    }
+
+    // 진행 중인 공고 모집 flag 갱신 및 모집 여부 반환
+    boolean refreshRecruitFlag(Long recruitId) {
+        Recruit recruit = recruitRepository.findActiveRecruitById(recruitId, LocalDateTime.now());
+        if (recruit == null) {
+            return false;
+        }
+
+        Duration timeToLive = Duration.between(LocalDateTime.now(), recruit.getEndDate());
+        if (timeToLive.isZero() || timeToLive.isNegative()) {
+            return false;
+        }
+
+        String key = getRecruitFlagKey(recruitId);
+        Boolean restored = redisTemplate.opsForValue().setIfAbsent(key, Boolean.TRUE.toString(), timeToLive);
+        if (Boolean.TRUE.equals(restored)) {
+            return true;
+        }
+
+        // 복구 경합 시, 모집 상태 확인
+        return Boolean.parseBoolean(redisTemplate.opsForValue().get(key));
     }
 
     private String getRecruitFlagKey(Long recruitId) {
