@@ -16,7 +16,8 @@ import java.lang.reflect.Method;
 import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.reflect.MethodSignature;
 import org.ject.support.base.UnitTestSupport;
-import org.ject.support.common.security.AuthenticatedApplicantIdResolver;
+import org.ject.support.common.audit.actor.AuditActor;
+import org.ject.support.common.audit.actor.AuditActorResolver;
 import org.ject.support.domain.changehistory.domain.ChangeActionType;
 import org.ject.support.domain.changehistory.domain.ChangeDetail;
 import org.junit.jupiter.api.AfterEach;
@@ -38,7 +39,7 @@ class AuditAspectTest extends UnitTestSupport {
     private ChangeHistoryRecorder changeHistoryRecorder;
 
     @Mock
-    private AuthenticatedApplicantIdResolver applicantIdResolver;
+    private AuditActorResolver auditActorResolver;
 
     @Mock
     private ProceedingJoinPoint joinPoint;
@@ -56,7 +57,7 @@ class AuditAspectTest extends UnitTestSupport {
         // given
         Audit audit = annotatedAudit("noTarget");
         when(joinPoint.proceed()).thenReturn("result");
-        when(applicantIdResolver.resolveCurrentApplicantId()).thenReturn(42L);
+        when(auditActorResolver.resolveCurrentActor()).thenReturn(AuditActor.user(42L));
 
         // when
         Object result = auditAspect.around(joinPoint, audit);
@@ -71,7 +72,7 @@ class AuditAspectTest extends UnitTestSupport {
         assertThat(recorded.getDomain()).isEqualTo("MEMBER");
         assertThat(recorded.getAction()).isEqualTo(ChangeActionType.UPDATE);
         assertThat(recorded.getTargetId()).isNull();
-        assertThat(recorded.getActorId()).isEqualTo(42L);
+        assertThat(recorded.getActor()).isEqualTo(AuditActor.user(42L));
 
         assertThat(AuditContextHolder.get()).isNull();
     }
@@ -143,7 +144,7 @@ class AuditAspectTest extends UnitTestSupport {
     @Test
     void 바깥_컨텍스트가_있으면_내부_호출은_컨텍스트를_덮어쓰거나_정리하지_않는다() throws Throwable {
         // given
-        AuditContext outerContext = new AuditContext("OUTER", ChangeActionType.DELETE, "1", 42L);
+        AuditContext outerContext = new AuditContext("OUTER", ChangeActionType.DELETE, "1", AuditActor.user(42L));
         AuditContextHolder.set(outerContext);
         Audit innerAudit = annotatedAudit("inner");
         when(joinPoint.proceed()).thenAnswer(invocation -> {
@@ -157,7 +158,7 @@ class AuditAspectTest extends UnitTestSupport {
         // then
         assertThat(result).isEqualTo("inner-result");
         assertThat(AuditContextHolder.get()).isSameAs(outerContext);
-        verify(applicantIdResolver, never()).resolveCurrentApplicantId();
+        verify(auditActorResolver, never()).resolveCurrentActor();
         verify(entityManager, never()).flush();
         verify(changeHistoryRecorder, never()).record(any());
     }
@@ -168,7 +169,7 @@ class AuditAspectTest extends UnitTestSupport {
         Audit outerAudit = annotatedAudit("noTarget");
         Audit innerAudit = annotatedAudit("inner");
         ProceedingJoinPoint innerJoinPoint = mock(ProceedingJoinPoint.class);
-        when(applicantIdResolver.resolveCurrentApplicantId()).thenReturn(42L);
+        when(auditActorResolver.resolveCurrentActor()).thenReturn(AuditActor.user(42L));
         ChangeDetail innerDetail = ChangeDetail.create("Applicant", "1", ChangeActionType.DELETE, "{}", null);
         ChangeDetail outerDetail = ChangeDetail.create("Apply", "1", ChangeActionType.UPDATE, "{}", "{}");
         when(innerJoinPoint.proceed()).thenAnswer(invocation -> {
@@ -196,7 +197,7 @@ class AuditAspectTest extends UnitTestSupport {
         assertThat(recorded.getAction()).isEqualTo(ChangeActionType.UPDATE);
         assertThat(recorded.getDetails()).containsExactly(innerDetail, outerDetail);
 
-        verify(applicantIdResolver, times(1)).resolveCurrentApplicantId();
+        verify(auditActorResolver, times(1)).resolveCurrentActor();
         verify(entityManager, times(1)).flush();
         assertThat(AuditContextHolder.get()).isNull();
     }
@@ -204,7 +205,7 @@ class AuditAspectTest extends UnitTestSupport {
     @Test
     void 내부_호출에서_예외가_발생해도_바깥_컨텍스트는_유지된다() throws Throwable {
         // given
-        AuditContext outerContext = new AuditContext("OUTER", ChangeActionType.DELETE, "1", 42L);
+        AuditContext outerContext = new AuditContext("OUTER", ChangeActionType.DELETE, "1", AuditActor.user(42L));
         AuditContextHolder.set(outerContext);
         Audit innerAudit = annotatedAudit("inner");
         when(joinPoint.proceed()).thenThrow(new IllegalStateException("inner failure"));

@@ -17,6 +17,8 @@ import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import org.ject.support.domain.base.BaseTimeEntity;
+import org.ject.support.common.audit.actor.AuditActor;
+import org.ject.support.common.audit.actor.AuditActorType;
 
 @Entity
 @Getter
@@ -39,8 +41,15 @@ public class ChangeHistory extends BaseTimeEntity {
     @Column(name = "target_id", length = 100)
     private String targetId;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "actor_type", length = 20, nullable = false)
+    private AuditActorType actorType;
+
     @Column(name = "actor_id")
     private Long actorId;
+
+    @Column(name = "actor_key", length = 100)
+    private String actorKey;
 
     @Builder.Default
     @OneToMany(mappedBy = "changeHistory", cascade = CascadeType.ALL, orphanRemoval = true)
@@ -50,14 +59,16 @@ public class ChangeHistory extends BaseTimeEntity {
         String domain,
         ChangeActionType actionType,
         String targetId,
-        Long actorId,
+        AuditActor actor,
         List<ChangeDetail> changeDetails
     ) {
         ChangeHistory changeHistory = ChangeHistory.builder()
             .domain(domain)
             .actionType(actionType)
             .targetId(targetId)
-            .actorId(actorId)
+            .actorType(actor.type())
+            .actorId(actor.actorId())
+            .actorKey(actor.systemKey())
             .build();
         changeDetails.forEach(changeHistory::addChangeDetail);
         return changeHistory;

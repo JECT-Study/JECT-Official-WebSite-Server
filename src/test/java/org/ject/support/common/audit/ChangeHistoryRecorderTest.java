@@ -4,9 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 
 import org.ject.support.base.UnitTestSupport;
+import org.ject.support.common.audit.actor.AuditActor;
 import org.ject.support.domain.changehistory.domain.ChangeActionType;
 import org.ject.support.domain.changehistory.domain.ChangeDetail;
 import org.ject.support.domain.changehistory.domain.ChangeHistory;
@@ -27,7 +27,7 @@ class ChangeHistoryRecorderTest extends UnitTestSupport {
     @Test
     void 수집된_변경_상세가_없으면_이력을_저장하지_않는다() {
         // given
-        AuditContext context = new AuditContext("MEMBER", ChangeActionType.UPDATE, "7", 10L);
+        AuditContext context = new AuditContext("MEMBER", ChangeActionType.UPDATE, "7", AuditActor.user(10L));
 
         // when
         changeHistoryRecorder.record(context);
@@ -39,7 +39,7 @@ class ChangeHistoryRecorderTest extends UnitTestSupport {
     @Test
     void 수집된_변경_상세가_있으면_컨텍스트_정보로_이력을_저장한다() {
         // given
-        AuditContext context = new AuditContext("MEMBER", ChangeActionType.UPDATE, "7", 10L);
+        AuditContext context = new AuditContext("MEMBER", ChangeActionType.UPDATE, "7", AuditActor.user(10L));
         context.addDetail(ChangeDetail.create("Member", "7", ChangeActionType.UPDATE, "{}", "{}"));
 
         // when
