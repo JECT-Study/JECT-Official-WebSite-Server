@@ -1,18 +1,21 @@
 package org.ject.support.common.audit.actor;
 
-import java.util.Objects;
+import org.ject.support.common.audit.exception.AuditErrorCode;
+import org.ject.support.common.audit.exception.AuditException;
 
 // 변경이력에 기록할 사용자 또는 시스템 변경 주체를 표현한다.
 public record AuditActor(AuditActorType type, Long actorId, String systemKey) {
 
     public AuditActor {
-        Objects.requireNonNull(type, "type");
+        if (type == null) {
+            throw new AuditException(AuditErrorCode.INVALID_AUDIT_ACTOR);
+        }
         if (type == AuditActorType.USER && (actorId == null || systemKey != null)) {
-            throw new IllegalArgumentException("USER 작업자는 actorId만 가져야 합니다.");
+            throw new AuditException(AuditErrorCode.INVALID_AUDIT_ACTOR);
         }
         if (type == AuditActorType.SYSTEM
             && (systemKey == null || systemKey.isBlank() || systemKey.length() > 100 || actorId != null)) {
-            throw new IllegalArgumentException("SYSTEM 작업자 정보가 올바르지 않습니다.");
+            throw new AuditException(AuditErrorCode.INVALID_AUDIT_ACTOR);
         }
     }
 
