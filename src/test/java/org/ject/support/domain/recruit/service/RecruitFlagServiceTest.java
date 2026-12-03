@@ -85,7 +85,7 @@ class RecruitFlagServiceTest extends UnitTestSupport {
     }
 
     @Test
-    void 모집_공고_flag는_무효화하고_직군_flag는_제거한다() {
+    void 모집_공고_flag와_직군_flag를_무효화한다() {
         // given
         when(recruitRepository.findLatestActiveRecruitEndDateByJobFamily(eq(JobFamily.BE), any(LocalDateTime.class)))
                 .thenReturn(null);
@@ -94,7 +94,7 @@ class RecruitFlagServiceTest extends UnitTestSupport {
         recruitFlagService.deleteRecruitFlag(1L, JobFamily.BE);
 
         // then
-        verify(redisTemplate).delete("RECRUIT_FLAG:BE");
+        verify(valueOperations).set(eq("RECRUIT_FLAG:BE"), eq("false"), any(Duration.class));
         verify(valueOperations).set(eq("RECRUIT_FLAG:1"), eq("false"), any(Duration.class));
     }
 
@@ -159,14 +159,44 @@ class RecruitFlagServiceTest extends UnitTestSupport {
         when(recruitRepository.findActiveRecruits(any(LocalDateTime.class))).thenReturn(List.of(recruit));
         when(recruitRepository.findLatestActiveRecruitEndDateByJobFamily(eq(JobFamily.BE), any(LocalDateTime.class)))
                 .thenReturn(recruit.getEndDate());
+        when(valueOperations.setIfAbsent(eq("RECRUIT_FLAG:BE"), eq("true"), any(Duration.class))).thenReturn(true);
 
         // when
         boolean refreshed = recruitFlagService.refreshActiveJobFamilyFlags();
 
         // then
         assertThat(refreshed).isTrue();
-        verify(valueOperations).set(eq("RECRUIT_FLAG:BE"), eq("true"), any(Duration.class));
+        verify(valueOperations).setIfAbsent(eq("RECRUIT_FLAG:BE"), eq("true"), any(Duration.class));
         verify(valueOperations, never()).set(eq("RECRUIT_FLAG:1"), any(), any(Duration.class));
+    }
+
+    @Test
+    void 캐시_미스로_조회한_직군의_마지막_공고가_삭제되면_이전_결과로_직군_플래그를_덮어쓰지_않는다() {
+        // given
+        Recruit recruit = Recruit.builder()
+                .id(1L)
+                .semester(Semester.builder().id(1L).name("1기").build())
+                .jobFamily(JobFamily.BE)
+                .startDate(LocalDateTime.now().minusDays(1))
+                .endDate(LocalDateTime.now().plusDays(1))
+                .build();
+        when(recruitRepository.findActiveRecruits(any(LocalDateTime.class))).thenReturn(List.of(recruit));
+        when(recruitRepository.findLatestActiveRecruitEndDateByJobFamily(eq(JobFamily.BE), any(LocalDateTime.class)))
+                .thenAnswer(invocation -> {
+                    recruitFlagService.deleteRecruitFlag(1L, JobFamily.BE);
+                    return recruit.getEndDate();
+                })
+                .thenReturn(null);
+
+        // when
+        boolean refreshed = recruitFlagService.refreshActiveJobFamilyFlags();
+
+        // then
+        assertThat(refreshed).isFalse();
+        InOrder inOrder = inOrder(valueOperations);
+        inOrder.verify(valueOperations).set(eq("RECRUIT_FLAG:BE"), eq("false"), any(Duration.class));
+        inOrder.verify(valueOperations).setIfAbsent(eq("RECRUIT_FLAG:BE"), eq("true"), any(Duration.class));
+        verify(valueOperations, never()).set(eq("RECRUIT_FLAG:BE"), eq("true"), any(Duration.class));
     }
 
     @Test

@@ -46,18 +46,35 @@ public class RecruitFlagService {
     void refreshJobFamilyFlag(JobFamily jobFamily) {
         LocalDateTime now = LocalDateTime.now();
         LocalDateTime latestEndDate = recruitRepository.findLatestActiveRecruitEndDateByJobFamily(jobFamily, now);
+        // 직군 플래그가 재활성화되지 않도록 무효화 값 유지
         if (latestEndDate == null) {
-            redisTemplate.delete(getRecruitFlagKey(jobFamily));
+            redisTemplate.opsForValue().set(getRecruitFlagKey(jobFamily), Boolean.FALSE.toString(), FLAG_INVALIDATION_TTL);
             return;
         }
 
         Duration timeToLive = Duration.between(now, latestEndDate);
         if (timeToLive.isZero() || timeToLive.isNegative()) {
-            redisTemplate.delete(getRecruitFlagKey(jobFamily));
+            redisTemplate.opsForValue().set(getRecruitFlagKey(jobFamily), Boolean.FALSE.toString(), FLAG_INVALIDATION_TTL);
             return;
         }
 
         redisTemplate.opsForValue().set(getRecruitFlagKey(jobFamily), Boolean.TRUE.toString(), timeToLive);
+    }
+
+    // 무효화 값을 덮어쓰지 않도록 직군 flag 복구 및 모집 여부 반환
+    private boolean restoreJobFamilyFlag(JobFamily jobFamily) {
+        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime latestEndDate = recruitRepository.findLatestActiveRecruitEndDateByJobFamily(jobFamily, now);
+        if (latestEndDate == null) {
+            return false;
+        }
+
+        Duration timeToLive = Duration.between(now, latestEndDate);
+        if (timeToLive.isZero() || timeToLive.isNegative()) {
+            return false;
+        }
+
+        return restoreFlagIfAbsent(getRecruitFlagKey(jobFamily), timeToLive);
     }
 
     // 진행 중인 공고 모집 flag 갱신 및 모집 여부 반환
@@ -72,7 +89,26 @@ public class RecruitFlagService {
             return false;
         }
 
-        String key = getRecruitFlagKey(recruitId);
+        return restoreFlagIfAbsent(getRecruitFlagKey(recruitId), timeToLive);
+    }
+
+    // 진행 중인 공고의 직군 flag 갱신 및 모집 여부 반환
+    boolean refreshActiveJobFamilyFlags() {
+        List<JobFamily> jobFamilies = recruitRepository.findActiveRecruits(LocalDateTime.now()).stream()
+                .map(Recruit::getJobFamily)
+                .distinct()
+                .toList();
+
+        for (JobFamily jobFamily : jobFamilies) {
+            if (restoreJobFamilyFlag(jobFamily)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    // 무효화 값을 덮어쓰지 않도록 flag 복구 및 모집 여부 반환
+    private boolean restoreFlagIfAbsent(String key, Duration timeToLive) {
         Boolean restored = redisTemplate.opsForValue().setIfAbsent(key, Boolean.TRUE.toString(), timeToLive);
         if (Boolean.TRUE.equals(restored)) {
             return true;
@@ -80,16 +116,6 @@ public class RecruitFlagService {
 
         // 복구 경합 시, 모집 상태 확인
         return Boolean.parseBoolean(redisTemplate.opsForValue().get(key));
-    }
-
-    // 진행 중인 공고의 직군 flag 갱신 및 모집 여부 반환
-    boolean refreshActiveJobFamilyFlags() {
-        List<Recruit> recruits = recruitRepository.findActiveRecruits(LocalDateTime.now());
-        recruits.stream()
-                .map(Recruit::getJobFamily)
-                .distinct()
-                .forEach(this::refreshJobFamilyFlag);
-        return !recruits.isEmpty();
     }
 
     private String getRecruitFlagKey(Long recruitId) {
