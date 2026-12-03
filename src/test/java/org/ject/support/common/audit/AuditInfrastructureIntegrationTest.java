@@ -10,7 +10,8 @@ import org.ject.support.base.TestSupport;
 import org.ject.support.common.audit.actor.AuditActorResolver;
 import org.ject.support.common.audit.actor.AuditActorScope;
 import org.ject.support.common.audit.actor.AuditActorType;
-import org.ject.support.common.exception.GlobalException;
+import org.ject.support.common.audit.exception.AuditException;
+import org.ject.support.common.audit.exception.AuditErrorCode;
 import org.ject.support.common.security.CustomUserDetails;
 import org.ject.support.domain.changehistory.domain.ChangeActionType;
 import org.ject.support.domain.changehistory.domain.ChangeDetail;
@@ -278,7 +279,9 @@ class AuditInfrastructureIntegrationTest extends TestSupport {
 
         // when & then
         assertThatThrownBy(() -> auditDummyService.create("인증없음"))
-            .isInstanceOf(GlobalException.class);
+            .isInstanceOf(AuditException.class)
+            .extracting(exception -> ((AuditException) exception).getErrorCode())
+            .isEqualTo(AuditErrorCode.AUDIT_ACTOR_RESOLUTION_FAILED);
 
         assertThat(dummyEntityRepository.findAll())
             .extracting(AuditDummyEntity::getName)
