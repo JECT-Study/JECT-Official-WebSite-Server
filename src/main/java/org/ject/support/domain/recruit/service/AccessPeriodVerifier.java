@@ -26,6 +26,7 @@ import org.springframework.stereotype.Component;
 public class AccessPeriodVerifier {
     private final RedisTemplate<String, String> redisTemplate;
     private final RedisCacheCircuitBreakerProvider circuitBreakerProvider;
+    private final RecruitFlagService recruitFlagService;
 
     @Around("@annotation(org.ject.support.common.util.PeriodAccessible) && @annotation(target)")
     public Object checkRecruitmentPeriod(ProceedingJoinPoint joinPoint, PeriodAccessible target) throws Throwable {
@@ -45,15 +46,13 @@ public class AccessPeriodVerifier {
         try {
             if (target.recruitIdParameterIndex() >= 0) {
                 Long recruitId = extractRecruitId(joinPoint, target.recruitIdParameterIndex());
-                validateRecruiting(isRecruiting(getKeyName(recruitId)));
+                validateRecruiting(isRecruitingWithFallback(recruitId));
                 return proceed(joinPoint, circuitBreaker);
             }
 
             // 모든 직군에 대한 요청인 경우, 하나의 어떤 RECRUIT_FLAG만 있어도 허용
             if (target.permitAllJob()) {
-                boolean isAnyRecruiting = Arrays.stream(JobFamily.values())
-                        .anyMatch(jobFamily -> isRecruiting(getKeyName(jobFamily.name())));
-                validateRecruiting(isAnyRecruiting);
+                validateRecruiting(isAnyRecruitingWithFallback());
             } else {
                 // 특정 직군을 파라미터로 받은 경우, 해당 직군에 대한 모집 여부로 판단
                 JobFamily jobFamily = extractJobFamily(joinPoint);
@@ -93,6 +92,22 @@ public class AccessPeriodVerifier {
 
     private boolean isRecruiting(String keyName) {
         return Boolean.parseBoolean(redisTemplate.opsForValue().get(keyName));
+    }
+
+    // 캐시 미스 시, DB에서 모집 여부 조회
+    private boolean isRecruitingWithFallback(Long recruitId) {
+        String flag = redisTemplate.opsForValue().get(getKeyName(recruitId));
+        if (flag == null) {
+            return recruitFlagService.refreshRecruitFlag(recruitId);
+        }
+        return Boolean.parseBoolean(flag);
+    }
+
+    // 모집 중인 직군 flag가 없으면, DB에서 모집 여부 조회
+    private boolean isAnyRecruitingWithFallback() {
+        boolean isAnyRecruiting = Arrays.stream(JobFamily.values())
+                .anyMatch(jobFamily -> isRecruiting(getKeyName(jobFamily.name())));
+        return isAnyRecruiting || recruitFlagService.refreshActiveJobFamilyFlags();
     }
 
     private void validateRecruiting(boolean isRecruiting) {
