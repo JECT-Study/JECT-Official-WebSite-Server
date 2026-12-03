@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 
 import java.time.Duration;
 import java.time.LocalDateTime;
+import java.util.List;
 
 import static org.ject.support.domain.recruit.dto.Constants.RECRUIT_FLAG_PREFIX;
 
@@ -79,6 +80,16 @@ public class RecruitFlagService {
 
         // 복구 경합 시, 모집 상태 확인
         return Boolean.parseBoolean(redisTemplate.opsForValue().get(key));
+    }
+
+    // 진행 중인 공고의 직군 flag 갱신 및 모집 여부 반환
+    boolean refreshActiveJobFamilyFlags() {
+        List<Recruit> recruits = recruitRepository.findActiveRecruits(LocalDateTime.now());
+        recruits.stream()
+                .map(Recruit::getJobFamily)
+                .distinct()
+                .forEach(this::refreshJobFamilyFlag);
+        return !recruits.isEmpty();
     }
 
     private String getRecruitFlagKey(Long recruitId) {
