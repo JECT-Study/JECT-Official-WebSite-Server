@@ -1,5 +1,6 @@
 package org.ject.support.common.schedule;
 
+import org.ject.support.common.audit.actor.AuditActorTaskDecorator;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.scheduling.TaskScheduler;
@@ -17,6 +18,7 @@ public class SchedulingConfig {
         ThreadPoolTaskScheduler scheduler = new ThreadPoolTaskScheduler();
         scheduler.setPoolSize(1);
         scheduler.setThreadNamePrefix(PREFIX);
+        scheduler.setTaskDecorator(new AuditActorTaskDecorator("RECRUIT_SCHEDULER"));
         scheduler.initialize();
         return scheduler;
     }
