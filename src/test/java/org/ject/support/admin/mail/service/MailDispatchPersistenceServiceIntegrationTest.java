@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.List;
-import java.util.Map;
 import org.ject.support.admin.mail.domain.MailDispatchJob;
 import org.ject.support.admin.mail.domain.MailDispatchJobStatus;
 import org.ject.support.admin.mail.domain.MailDispatchOutbox;
@@ -171,7 +170,7 @@ class MailDispatchPersistenceServiceIntegrationTest extends TestSupport {
     void Outbox가_없는_기존_작업의_발송_결과도_기록한다() {
         // given
         MailDispatchJob job = mailDispatchJobRepository.saveAndFlush(
-                MailDispatchJob.create(1L, 2L, 3L, "legacy-key", "제목", "본문", "{}", 2));
+                MailDispatchJob.create(1L, 2L, 3L, "legacy-key", "제목", "본문", 2));
         mailDispatchTargetRepository.saveAllAndFlush(List.of(
                 MailDispatchTarget.pending(job, 10L, "sent@ject.kr"),
                 MailDispatchTarget.pending(job, 11L, "failed@ject.kr")));
@@ -207,7 +206,6 @@ class MailDispatchPersistenceServiceIntegrationTest extends TestSupport {
                 idempotencyKey,
                 "제목 템플릿",
                 "본문 템플릿",
-                Map.of("MESSAGE", "안내"),
                 List.of(new MailDispatchPlan.Target(10L, "applicant@ject.kr", "렌더링된 제목", body)));
     }
 }

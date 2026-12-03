@@ -1,10 +1,7 @@
 package org.ject.support.admin.mail.service;
 
-import java.util.Collections;
 import java.util.HashSet;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.ject.support.admin.mail.domain.MailScenario;
 import org.ject.support.admin.mail.domain.MailScenarioRepository;
@@ -44,9 +41,7 @@ public class MailDispatchPreparationService {
         String subjectTemplate = request.subjectOverride() == null
                 ? scenario.getSubjectTemplate()
                 : request.subjectOverride();
-        Map<String, String> inputVariables = copyInputVariables(request.inputVariables());
-        mailTemplateRenderService.validate(
-                scenario, subjectTemplate, scenario.getBodyTemplate(), inputVariables);
+        mailTemplateRenderService.validate(subjectTemplate, scenario.getBodyTemplate());
 
         List<Apply> applies = applyRepository.findAllByIdAndStatusWithApplicantRecruitAndForm(
                 request.applyIds(), ApplyStatus.SUBMITTED);
@@ -55,7 +50,7 @@ public class MailDispatchPreparationService {
 
         // 지원자별 변수를 치환한 결과를 발송 대상에 저장합니다.
         List<MailDispatchPlan.Target> targets = applies.stream()
-                .map(apply -> prepareTarget(apply, subjectTemplate, scenario.getBodyTemplate(), inputVariables))
+                .map(apply -> prepareTarget(apply, subjectTemplate, scenario.getBodyTemplate()))
                 .toList();
 
         return new MailDispatchPlan(
@@ -65,7 +60,6 @@ public class MailDispatchPreparationService {
                 idempotencyKey,
                 subjectTemplate,
                 scenario.getBodyTemplate(),
-                inputVariables,
                 targets,
                 scenario.getType()
         );
@@ -73,10 +67,9 @@ public class MailDispatchPreparationService {
 
     private MailDispatchPlan.Target prepareTarget(Apply apply,
                                                   String subjectTemplate,
-                                                  String bodyTemplate,
-                                                  Map<String, String> inputVariables) {
+                                                  String bodyTemplate) {
         MailTemplateRenderService.RenderedMail rendered = mailTemplateRenderService.render(
-                apply, subjectTemplate, bodyTemplate, inputVariables);
+                apply, subjectTemplate, bodyTemplate);
         return new MailDispatchPlan.Target(
                 apply.getId(), apply.getApplicant().getEmail(), rendered.subject(), rendered.body(),
                 apply.getSelectionResult().name());
@@ -111,13 +104,5 @@ public class MailDispatchPreparationService {
                 || applies.stream().anyMatch(apply -> !recruitId.equals(apply.getRecruit().getId()))) {
             throw new MailException(MailErrorCode.INVALID_DISPATCH_TARGETS);
         }
-    }
-
-    private Map<String, String> copyInputVariables(Map<String, String> inputVariables) {
-        if (inputVariables == null) {
-            return Map.of();
-        }
-        // 요청 맵을 복사해 이후 변경이 발송 계획에 영향을 주지 않도록 합니다.
-        return Collections.unmodifiableMap(new LinkedHashMap<>(inputVariables));
     }
 }

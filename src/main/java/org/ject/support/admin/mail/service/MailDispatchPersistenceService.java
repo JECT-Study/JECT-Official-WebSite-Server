@@ -13,7 +13,6 @@ import org.ject.support.admin.mail.exception.MailException;
 import org.ject.support.admin.mail.repository.MailDispatchJobRepository;
 import org.ject.support.admin.mail.repository.MailDispatchOutboxRepository;
 import org.ject.support.admin.mail.repository.MailDispatchTargetRepository;
-import org.ject.support.common.util.Map2JsonSerializer;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -24,7 +23,6 @@ public class MailDispatchPersistenceService {
     private final MailDispatchJobRepository mailDispatchJobRepository;
     private final MailDispatchTargetRepository mailDispatchTargetRepository;
     private final MailDispatchOutboxRepository mailDispatchOutboxRepository;
-    private final Map2JsonSerializer map2JsonSerializer;
 
     @Transactional
     public MailDispatchJob createJob(MailDispatchPlan plan, String requestFingerprint) {
@@ -51,7 +49,6 @@ public class MailDispatchPersistenceService {
                 plan.idempotencyKey(),
                 plan.subjectTemplate(),
                 plan.bodyTemplate(),
-                map2JsonSerializer.serializeAsString(plan.inputVariables()),
                 requestFingerprint,
                 plan.targets().size(),
                 scheduledAt == null ? null : plan.scenarioTypeSnapshot()

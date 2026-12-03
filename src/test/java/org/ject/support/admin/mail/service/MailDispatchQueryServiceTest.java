@@ -191,7 +191,7 @@ class MailDispatchQueryServiceTest extends UnitTestSupport {
 
     private MailDispatchJob createJob(Long jobId, Long adminId) {
         MailDispatchJob job = MailDispatchJob.create(
-                1L, 2L, adminId, "key-" + jobId, "제목", "본문", "{}", 1);
+                1L, 2L, adminId, "key-" + jobId, "제목", "본문", 1);
         org.springframework.test.util.ReflectionTestUtils.setField(job, "id", jobId);
         return job;
     }

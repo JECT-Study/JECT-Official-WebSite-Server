@@ -10,7 +10,6 @@ import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
 import org.ject.support.admin.mail.domain.MailDispatchJobStatus;
@@ -230,7 +229,7 @@ class MailDispatchTransitionMetricsMysqlTest extends TestSupport {
     }
 
     private MailDispatchPlan plan() {
-        return new MailDispatchPlan(1L, 2L, 3L, UUID.randomUUID().toString(), "템플릿 제목", "템플릿 본문", Map.of(),
+        return new MailDispatchPlan(1L, 2L, 3L, UUID.randomUUID().toString(), "템플릿 제목", "템플릿 본문",
                 List.of(new MailDispatchPlan.Target(10L, "private@example.com", "비공개 제목", "비공개 본문")));
     }
 

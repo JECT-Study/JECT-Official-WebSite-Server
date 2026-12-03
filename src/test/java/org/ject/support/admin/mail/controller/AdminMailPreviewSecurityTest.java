@@ -35,7 +35,7 @@ class AdminMailPreviewSecurityTest extends ApplicationPeriodTest {
     void 인증되지_않은_사용자는_메일_미리보기를_조회할_수_없다() throws Exception {
         mockMvc.perform(post("/admin/mails/scenarios/preview")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"scenarioId\":1,\"applyId\":20,\"inputVariables\":{}}"))
+                        .content("{\"scenarioId\":1,\"applyId\":20}"))
                 .andExpect(status().isUnauthorized());
     }
 
@@ -45,7 +45,7 @@ class AdminMailPreviewSecurityTest extends ApplicationPeriodTest {
     void 일반_사용자는_메일_미리보기를_조회할_수_없다() throws Exception {
         mockMvc.perform(post("/admin/mails/scenarios/preview")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"scenarioId\":1,\"applyId\":20,\"inputVariables\":{}}"))
+                        .content("{\"scenarioId\":1,\"applyId\":20}"))
                 .andExpect(status().isUnauthorized());
     }
 
@@ -58,7 +58,7 @@ class AdminMailPreviewSecurityTest extends ApplicationPeriodTest {
 
         mockMvc.perform(post("/admin/mails/scenarios/preview")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"scenarioId\":1,\"applyId\":20,\"inputVariables\":{}}"))
+                        .content("{\"scenarioId\":1,\"applyId\":20}"))
                 .andExpect(status().isOk());
     }
 }

@@ -23,7 +23,6 @@ import org.ject.support.admin.mail.domain.MailDispatchTarget;
 import org.ject.support.admin.mail.domain.MailDispatchTargetStatus;
 import org.ject.support.admin.mail.domain.MailScenarioCategory;
 import org.ject.support.admin.mail.domain.MailScenarioType;
-import org.ject.support.admin.mail.domain.VariableInputType;
 import org.ject.support.admin.mail.dto.MailDispatchJobResponse;
 import org.ject.support.admin.mail.dto.MailDispatchJobSearchCondition;
 import org.ject.support.admin.mail.dto.MailDispatchResponse;
@@ -116,32 +115,28 @@ class MailDispatchQueryMysqlTest extends TestSupport {
     }
 
     @Test
-    void 예약_후_템플릿과_입력_변수를_수정하고_삭제해도_확정_내용을_보존한다() {
+    void 예약_후_템플릿을_수정하고_삭제해도_확정_내용을_보존한다() {
         // given
         var scenario = scenarioService.createScenario(new MailScenarioRequest(
                 "예약 안내", MailScenarioCategory.GENERAL, MailScenarioType.ETC,
                 "SNAPSHOT_" + UUID.randomUUID().toString().replace("-", ""),
-                "${place} 안내", "장소: ${place}", true,
-                List.of(new MailScenarioRequest.CustomVariableRequest(
-                        "place", "장소", VariableInputType.TEXT, true, "모임 장소"))));
+                "${name} 안내", "수신자: ${name}", true));
         var scheduledAt = OffsetDateTime.parse("2099-10-07T10:00:00+09:00").toInstant();
         var job = persistenceService.createScheduledJob(new MailDispatchPlan(
-                scenario.id(), 2L, 3L, "frozen-content", "${place} 안내", "장소: ${place}",
-                Map.of("place", "서울"), List.of(new MailDispatchPlan.Target(
+                scenario.id(), 2L, 3L, "frozen-content", "${name} 안내", "수신자: ${name}",
+                List.of(new MailDispatchPlan.Target(
                         10L, "scheduled@example.com",
-                        templateEngine.render("${place} 안내", Map.of("place", "서울")),
-                        scenarioService.renderScenario(scenario.id(), Map.of("place", "서울")), "PASSED")),
+                        templateEngine.render("${name} 안내", Map.of("name", "홍길동")),
+                        templateEngine.render(scenario.bodyTemplate(), Map.of("name", "홍길동")), "PASSED")),
                 scenario.type()),
                 "frozen-fingerprint", scheduledAt);
 
         // when
         scenarioService.updateScenario(scenario.id(), new MailScenarioRequest(
                 "수정 안내", MailScenarioCategory.GENERAL, MailScenarioType.FIRST_PASS,
-                scenario.scenarioCode(), "변경 제목", "변경 본문", true, List.of()));
-        assertThat(scenarioService.getScenarioVariables(scenario.id()).customVariables()).isEmpty();
-        assertThat(scenarioService.renderScenario(scenario.id(), Map.of())).isEqualTo("변경 본문");
+                scenario.scenarioCode(), "변경 제목", "변경 본문", true));
         assertThat(outboxRepository.findByDispatchJobIdAndApplyId(job.getId(), 10L)).get()
-                .extracting(MailDispatchOutbox::getBody).isEqualTo("장소: 서울");
+                .extracting(MailDispatchOutbox::getBody).isEqualTo("수신자: 홍길동");
         scenarioService.deleteScenario(scenario.id());
 
         // then
@@ -152,14 +147,13 @@ class MailDispatchQueryMysqlTest extends TestSupport {
         assertThat(queryService.getJob(3L, job.getId()).scheduledAt()).isEqualTo(scheduledAt);
         assertThat(outboxRepository.findByDispatchJobIdAndApplyId(job.getId(), 10L)).get().satisfies(saved -> {
             assertThat(saved.getEmail()).isEqualTo("scheduled@example.com");
-            assertThat(saved.getSubject()).isEqualTo("서울 안내");
-            assertThat(saved.getBody()).isEqualTo("장소: 서울");
+            assertThat(saved.getSubject()).isEqualTo("홍길동 안내");
+            assertThat(saved.getBody()).isEqualTo("수신자: 홍길동");
         });
         assertThat(jobRepository.findById(job.getId())).get().satisfies(saved -> {
             assertThat(saved.getScenarioTypeSnapshot()).isEqualTo(MailScenarioType.ETC);
-            assertThat(saved.getSubjectTemplate()).isEqualTo("${place} 안내");
-            assertThat(saved.getBodyTemplate()).isEqualTo("장소: ${place}");
-            assertThat(saved.getInputVariablesJson()).isEqualTo("{\"place\":\"서울\"}");
+            assertThat(saved.getSubjectTemplate()).isEqualTo("${name} 안내");
+            assertThat(saved.getBodyTemplate()).isEqualTo("수신자: ${name}");
         });
     }
 
@@ -264,7 +258,7 @@ class MailDispatchQueryMysqlTest extends TestSupport {
         // given
         var scheduledAt = OffsetDateTime.parse("2099-10-07T10:00:00+09:00").toInstant();
         var job = persistenceService.createScheduledJob(new MailDispatchPlan(
-                1L, 2L, 3L, "scheduled-key", "예약 제목", "예약 본문", Map.of(),
+                1L, 2L, 3L, "scheduled-key", "예약 제목", "예약 본문",
                 List.of(new MailDispatchPlan.Target(
                         10L, "scheduled@example.com", "확정 제목", "확정 본문", "PASSED"))),
                 "scheduled-fingerprint", scheduledAt);
@@ -312,7 +306,7 @@ class MailDispatchQueryMysqlTest extends TestSupport {
     void 과거_이력과_미시도_대상을_구분하고_다른_작업의_재시도_정보를_섞지_않는다() {
         // given
         var legacy = jobRepository.save(MailDispatchJob.create(
-                1L, 2L, 3L, "legacy-key", "과거 제목", "과거 본문", "{}", 2));
+                1L, 2L, 3L, "legacy-key", "과거 제목", "과거 본문", 2));
         targetRepository.save(MailDispatchTarget.pending(legacy, 10L, "legacy@example.com"));
         targetRepository.save(MailDispatchTarget.pending(legacy, 20L, "pending@example.com"));
         outboxRepository.save(MailDispatchOutbox.createPending(
@@ -514,7 +508,7 @@ class MailDispatchQueryMysqlTest extends TestSupport {
 
     private MailDispatchJob createScheduledJob(Long adminId) {
         return persistenceService.createScheduledJob(new MailDispatchPlan(
-                1L, 2L, adminId, UUID.randomUUID().toString(), "예약 제목", "예약 본문", Map.of(),
+                1L, 2L, adminId, UUID.randomUUID().toString(), "예약 제목", "예약 본문",
                 List.of(new MailDispatchPlan.Target(
                         10L, "scheduled@example.com", "확정 제목", "확정 본문", "PASSED"))),
                 "scheduled-fingerprint", OffsetDateTime.parse("2099-10-07T10:00:00+09:00").toInstant());
@@ -522,7 +516,7 @@ class MailDispatchQueryMysqlTest extends TestSupport {
 
     private MailDispatchJob createJob(Long adminId, Long recruitId, Long... applyIds) {
         return persistenceService.createJob(new MailDispatchPlan(
-                1L, recruitId, adminId, UUID.randomUUID().toString(), "비공개 제목", "비공개 본문", Map.of(),
+                1L, recruitId, adminId, UUID.randomUUID().toString(), "비공개 제목", "비공개 본문",
                 List.of(applyIds).stream().map(applyId -> new MailDispatchPlan.Target(
                         applyId, applyId + "@example.com", "비공개 제목", "비공개 본문")).toList()), "fixture");
     }

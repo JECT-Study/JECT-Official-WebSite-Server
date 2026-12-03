@@ -68,6 +68,22 @@ class MailDispatchOutboxMigrationTest extends TestSupport {
             Flyway.configure()
                     .dataSource(MYSQL.getJdbcUrl(), MYSQL.getUsername(), MYSQL.getPassword())
                     .load().migrate();
+
+            // 사용자 변수 정의와 발송 입력값 저장 구조 제거 확인
+            try (Statement statement = connection.createStatement();
+                 ResultSet resultSet = statement.executeQuery("""
+                         SELECT
+                             (SELECT COUNT(*) FROM information_schema.tables
+                              WHERE table_schema = DATABASE() AND table_name = 'mail_scenario_variables') AS variable_tables,
+                             (SELECT COUNT(*) FROM information_schema.columns
+                              WHERE table_schema = DATABASE() AND table_name = 'mail_dispatch_job'
+                                AND column_name = 'input_variables_json') AS variable_columns
+                         """)) {
+                assertThat(resultSet.next()).isTrue();
+                assertThat(resultSet.getInt("variable_tables")).isZero();
+                assertThat(resultSet.getInt("variable_columns")).isZero();
+            }
+
             try (Statement statement = connection.createStatement();
                  ResultSet resultSet = statement.executeQuery("""
                          SELECT status, attempt_count, next_attempt_at

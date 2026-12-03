@@ -14,7 +14,6 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CountDownLatch;
@@ -515,7 +514,7 @@ class MailDispatchRecoveryMysqlTest extends TestSupport {
     }
 
     private MailDispatchPlan plan(Long... applyIds) {
-        return new MailDispatchPlan(1L, 2L, 3L, UUID.randomUUID().toString(), "제목", "본문", Map.of(),
+        return new MailDispatchPlan(1L, 2L, 3L, UUID.randomUUID().toString(), "제목", "본문",
                 List.of(applyIds).stream().map(applyId -> new MailDispatchPlan.Target(
                         applyId, applyId + "@ject.kr", "저장된 제목", "저장된 본문")).toList());
     }

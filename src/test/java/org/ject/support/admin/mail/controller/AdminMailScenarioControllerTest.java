@@ -16,14 +16,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Map;
 import org.ject.support.admin.mail.domain.MailScenarioCategory;
 import org.ject.support.admin.mail.domain.MailScenarioType;
-import org.ject.support.admin.mail.domain.VariableInputType;
 import org.ject.support.admin.mail.dto.MailPreviewResponse;
 import org.ject.support.admin.mail.dto.PreviewMailRequest;
 import org.ject.support.admin.mail.dto.MailScenarioRequest;
-import org.ject.support.admin.mail.dto.MailScenarioRequest.CustomVariableRequest;
 import org.ject.support.admin.mail.dto.MailScenarioResponse;
 import org.ject.support.admin.mail.dto.MailScenarioVariableResponse;
 import org.ject.support.admin.mail.exception.MailErrorCode;
@@ -77,12 +74,7 @@ class AdminMailScenarioControllerTest extends UnitTestSupport {
         // given
         MailScenarioResponse scenarioResponse = new MailScenarioResponse(
                 1L, "테스트 시나리오", MailScenarioCategory.CLUB_MEMBER, MailScenarioType.ETC,
-                "TEST_SCENARIO", "[JECT] ${RECRUIT_NAME}", "${name}", true, LocalDateTime.now(),
-                List.of(
-                        new MailScenarioResponse.CustomVariableResponse("RECRUIT_NAME", "모집명", "TEXT", true, null),
-                        new MailScenarioResponse.CustomVariableResponse("INTERVIEW_AT", "면접 일시", "DATE_TIME", true, null)
-                )
-        );
+                "TEST_SCENARIO", "[JECT] ${name}", "${name}", true, LocalDateTime.now());
         given(mailScenarioService.searchScenarios(
                 isNull(MailScenarioCategory.class),
                 isNull(MailScenarioType.class),
@@ -96,7 +88,7 @@ class AdminMailScenarioControllerTest extends UnitTestSupport {
                 .andExpect(jsonPath("$.data.content[0].name").value(scenarioResponse.name()))
                 .andExpect(jsonPath("$.data.content[0].category").value(scenarioResponse.category().name()))
                 .andExpect(jsonPath("$.data.content[0].type").value(scenarioResponse.type().name()))
-                .andExpect(jsonPath("$.data.content[0].customVariables[1].inputType").value("DATE_TIME"));
+                .andExpect(jsonPath("$.data.content[0].customVariables").doesNotExist());
 
         ArgumentCaptor<Pageable> pageableCaptor = ArgumentCaptor.forClass(Pageable.class);
         verify(mailScenarioService).searchScenarios(
@@ -116,8 +108,7 @@ class AdminMailScenarioControllerTest extends UnitTestSupport {
         // given
         MailScenarioResponse scenarioResponse = new MailScenarioResponse(
                 1L, "테스트 시나리오", MailScenarioCategory.CLUB_MEMBER, MailScenarioType.REJECT,
-                "TEST_SCENARIO", "제목", "본문", true, LocalDateTime.now(), List.of()
-        );
+                "TEST_SCENARIO", "제목", "본문", true, LocalDateTime.now());
         given(mailScenarioService.searchScenarios(
                 eq(MailScenarioCategory.CLUB_MEMBER),
                 eq(MailScenarioType.REJECT),
@@ -150,14 +141,10 @@ class AdminMailScenarioControllerTest extends UnitTestSupport {
         // given
         MailScenarioRequest request = new MailScenarioRequest(
                 "새 시나리오", MailScenarioCategory.CLUB_MEMBER, MailScenarioType.ETC, "NEW_SCENARIO",
-                "[JECT] ${RECRUIT_NAME}", "${name}", true, 
-                List.of(new CustomVariableRequest("RECRUIT_NAME", "모집명", VariableInputType.TEXT, true, null))
-        );
+                "[JECT] ${name}", "${name}", true);
         MailScenarioResponse response = new MailScenarioResponse(
                 1L, "새 시나리오", MailScenarioCategory.CLUB_MEMBER, MailScenarioType.ETC,
-                "NEW_SCENARIO", "[JECT] ${RECRUIT_NAME}", "${name}", true, LocalDateTime.now(),
-                List.of(new MailScenarioResponse.CustomVariableResponse("RECRUIT_NAME", "모집명", "TEXT", true, null))
-        );
+                "NEW_SCENARIO", "[JECT] ${name}", "${name}", true, LocalDateTime.now());
         given(mailScenarioService.createScenario(any(MailScenarioRequest.class))).willReturn(response);
 
         // w            hen & then
@@ -177,14 +164,10 @@ class AdminMailScenarioControllerTest extends UnitTestSupport {
         Long scenarioId = 1L;
         MailScenarioRequest request = new MailScenarioRequest(
                 "수정 시나리오", MailScenarioCategory.MAKERS, MailScenarioType.FINAL_PASS, "UPDATED_SCENARIO",
-                "[JECT] ${RECRUIT_NAME}", "${name}", false, 
-                List.of(new CustomVariableRequest("RECRUIT_NAME", "모집명", VariableInputType.DATE_TIME, true, null))
-        );
+                "[JECT] ${name}", "${name}", false);
         MailScenarioResponse response = new MailScenarioResponse(
                 scenarioId, "수정 시나리오", MailScenarioCategory.MAKERS, MailScenarioType.FINAL_PASS,
-                "UPDATED_SCENARIO", "[JECT] ${RECRUIT_NAME}", "${name}", false, LocalDateTime.now(),
-                List.of(new MailScenarioResponse.CustomVariableResponse("RECRUIT_NAME", "모집명", "DATE_TIME", true, null))
-        );
+                "UPDATED_SCENARIO", "[JECT] ${name}", "${name}", false, LocalDateTime.now());
         given(mailScenarioService.updateScenario(eq(scenarioId), any(MailScenarioRequest.class))).willReturn(response);
 
         // when & then
@@ -195,7 +178,7 @@ class AdminMailScenarioControllerTest extends UnitTestSupport {
                 .andExpect(jsonPath("$.data.name").value("수정 시나리오"))
                 .andExpect(jsonPath("$.data.category").value(MailScenarioCategory.MAKERS.name()))
                 .andExpect(jsonPath("$.data.type").value(MailScenarioType.FINAL_PASS.name()))
-                .andExpect(jsonPath("$.data.customVariables[0].inputType").value("DATE_TIME"));
+                .andExpect(jsonPath("$.data.customVariables").doesNotExist());
     }
 
     @Test
@@ -214,8 +197,7 @@ class AdminMailScenarioControllerTest extends UnitTestSupport {
         MailScenarioVariableResponse response = new MailScenarioVariableResponse(
                 scenarioId,
                 "일반 구성원 - 예비 합격 통지",
-                List.of(new MailScenarioVariableResponse.CustomVariableResponse("INTERVIEW_AT", "면접 일시", "DATE_TIME", true, null)),
-                List.of("name", "semester")
+                List.of("name", "recruitment_name")
         );
 
         given(mailScenarioService.getScenarioVariables(scenarioId)).willReturn(response);
@@ -225,16 +207,16 @@ class AdminMailScenarioControllerTest extends UnitTestSupport {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.scenarioId").value(scenarioId))
                 .andExpect(jsonPath("$.data.name").value("일반 구성원 - 예비 합격 통지"))
-                .andExpect(jsonPath("$.data.customVariables[0].key").value("INTERVIEW_AT"))
-                .andExpect(jsonPath("$.data.customVariables[0].inputType").value("DATE_TIME"))
-                .andExpect(jsonPath("$.data.personalVariables[0]").value("name"));
+                .andExpect(jsonPath("$.data.customVariables").doesNotExist())
+                .andExpect(jsonPath("$.data.personalVariables[0]").value("name"))
+                .andExpect(jsonPath("$.data.personalVariables[1]").value("recruitment_name"));
     }
 
     @Test
     @DisplayName("지원자 기준으로 메일 미리보기 결과를 반환한다")
     void 지원자_기준으로_메일_미리보기_결과를_반환한다() throws Exception {
         // given
-        PreviewMailRequest request = new PreviewMailRequest(1L, 20L, Map.of("MESSAGE", "안내 내용"));
+        PreviewMailRequest request = new PreviewMailRequest(1L, 20L);
         MailPreviewResponse response = new MailPreviewResponse(
                 1L, 20L, "applicant@ject.kr", "홍길동님 안내", "안내 내용");
         given(mailPreviewService.preview(any(PreviewMailRequest.class))).willReturn(response);
@@ -254,35 +236,11 @@ class AdminMailScenarioControllerTest extends UnitTestSupport {
     }
 
     @Test
-    @DisplayName("날짜와 시간 입력 변수 타입을 생성 요청과 응답에서 유지한다")
-    void 날짜와_시간_입력_변수_타입을_생성_요청과_응답에서_유지한다() throws Exception {
-        MailScenarioRequest request = new MailScenarioRequest(
-                "면접 안내", MailScenarioCategory.CLUB_MEMBER, MailScenarioType.ETC, "INTERVIEW_NOTICE",
-                "면접 안내", "면접 일시: ${INTERVIEW_AT}", true,
-                List.of(new CustomVariableRequest("INTERVIEW_AT", "면접 일시", VariableInputType.DATE_TIME, true, null))
-        );
-        MailScenarioResponse response = new MailScenarioResponse(
-                1L, "면접 안내", MailScenarioCategory.CLUB_MEMBER, MailScenarioType.ETC,
-                "INTERVIEW_NOTICE", "면접 안내", "면접 일시: ${INTERVIEW_AT}", true, LocalDateTime.now(),
-                List.of(new MailScenarioResponse.CustomVariableResponse("INTERVIEW_AT", "면접 일시", "DATE_TIME", true, null))
-        );
-        given(mailScenarioService.createScenario(any(MailScenarioRequest.class))).willReturn(response);
-
-        mockMvc.perform(post("/admin/mails/scenarios")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.data.customVariables[0].inputType").value("DATE_TIME"));
-    }
-
-    @Test
     @DisplayName("중복 시나리오 코드 생성 시 409 Conflict를 반환한다")
     void createScenario_duplicateCode() throws Exception {
         MailScenarioRequest request = new MailScenarioRequest(
                 "새 시나리오", MailScenarioCategory.CLUB_MEMBER, MailScenarioType.ETC, "DUP_CODE",
-                "[JECT] ${RECRUIT_NAME}", "${name}", true, 
-                List.of(new CustomVariableRequest("RECRUIT_NAME", "모집명", VariableInputType.TEXT, true, null))
-        );
+                "[JECT] ${name}", "${name}", true);
         given(mailScenarioService.createScenario(any(MailScenarioRequest.class)))
                 .willThrow(new MailException(MailErrorCode.DUPLICATE_SCENARIO_CODE)); // MAIL-5, CONFLICT
 
@@ -298,9 +256,7 @@ class AdminMailScenarioControllerTest extends UnitTestSupport {
     void createScenario_unsupportedTemplateVariable() throws Exception {
         MailScenarioRequest request = new MailScenarioRequest(
                 "새 시나리오", MailScenarioCategory.CLUB_MEMBER, MailScenarioType.ETC, "NEW_SCENARIO",
-                "[JECT] ${UNKNOWN}", "${name}", true, 
-                List.of()
-        );
+                "[JECT] ${UNKNOWN}", "${name}", true);
         given(mailScenarioService.createScenario(any(MailScenarioRequest.class)))
                 .willThrow(new MailException(MailErrorCode.UNSUPPORTED_TEMPLATE_VARIABLE)); // MAIL-3, BAD_REQUEST
 
@@ -316,9 +272,7 @@ class AdminMailScenarioControllerTest extends UnitTestSupport {
     void createScenario_invalidTemplateSyntax() throws Exception {
         MailScenarioRequest request = new MailScenarioRequest(
                 "새 시나리오", MailScenarioCategory.CLUB_MEMBER, MailScenarioType.ETC, "NEW_SCENARIO",
-                "[JECT] ${UNCLOSED", "${name}", true, 
-                List.of()
-        );
+                "[JECT] ${UNCLOSED", "${name}", true);
         given(mailScenarioService.createScenario(any(MailScenarioRequest.class)))
                 .willThrow(new MailException(MailErrorCode.INVALID_TEMPLATE_SYNTAX)); // MAIL-2, BAD_REQUEST
 

@@ -21,7 +21,6 @@ class MailDispatchJobTest {
                 "dispatch-key",
                 "제목 템플릿",
                 "본문 템플릿",
-                "{}",
                 2);
 
         // when & then
@@ -92,7 +91,7 @@ class MailDispatchJobTest {
     void 대상_건수가_0이면_발송_작업을_생성하지_않는다() {
         // when & then
         assertThatThrownBy(() -> MailDispatchJob.create(
-                1L, 2L, 3L, "dispatch-key", "제목", "본문", "{}", 0))
+                1L, 2L, 3L, "dispatch-key", "제목", "본문", 0))
                 .isInstanceOf(MailException.class)
                 .extracting("errorCode")
                 .isEqualTo(MailErrorCode.INVALID_DISPATCH_TARGET_COUNT);
@@ -103,13 +102,13 @@ class MailDispatchJobTest {
     void 대상_건수가_음수이면_발송_작업을_생성하지_않는다() {
         // when & then
         assertThatThrownBy(() -> MailDispatchJob.create(
-                1L, 2L, 3L, "dispatch-key", "제목", "본문", "{}", -1))
+                1L, 2L, 3L, "dispatch-key", "제목", "본문", -1))
                 .isInstanceOf(MailException.class)
                 .extracting("errorCode")
                 .isEqualTo(MailErrorCode.INVALID_DISPATCH_TARGET_COUNT);
     }
 
     private MailDispatchJob createJob(int targetCount) {
-        return MailDispatchJob.create(1L, 2L, 3L, "dispatch-key", "제목", "본문", "{}", targetCount);
+        return MailDispatchJob.create(1L, 2L, 3L, "dispatch-key", "제목", "본문", targetCount);
     }
 }

@@ -15,7 +15,6 @@ import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.util.List;
-import java.util.Map;
 import org.ject.support.admin.mail.domain.MailDispatchJobStatus;
 import org.ject.support.admin.mail.domain.MailDispatchTargetStatus;
 import org.ject.support.admin.mail.dto.MailDispatchJobResponse;
@@ -92,7 +91,7 @@ class AdminMailDispatchControllerTest extends UnitTestSupport {
     @DisplayName("메일 발송 요청을 받아 결과를 반환한다")
     void 메일_발송_요청을_받아_결과를_반환한다() throws Exception {
         // given
-        SendMailDispatchRequest request = new SendMailDispatchRequest(2L, 1L, List.of(10L), null, Map.of());
+        SendMailDispatchRequest request = new SendMailDispatchRequest(2L, 1L, List.of(10L), null);
         MailDispatchResponse response = new MailDispatchResponse(
                 100L, MailDispatchJobStatus.COMPLETED, 1, 0, 1, 0, 0);
         given(mailDispatchUseCase.sendMail(
@@ -116,7 +115,7 @@ class AdminMailDispatchControllerTest extends UnitTestSupport {
     void 예약_요청을_받아_SCHEDULED_작업을_생성한다() throws Exception {
         // given
         ScheduleMailDispatchRequest request = new ScheduleMailDispatchRequest(
-                2L, 1L, List.of(10L), "안내 메일", Map.of("date", "2026-10-10"),
+                2L, 1L, List.of(10L), "안내 메일",
                 OffsetDateTime.parse("2026-10-07T10:00:00+09:00"));
         MailDispatchResponse response = new MailDispatchResponse(
                 100L, MailDispatchJobStatus.SCHEDULED, 1, 0, 0, 0, 0);
@@ -182,7 +181,7 @@ class AdminMailDispatchControllerTest extends UnitTestSupport {
                         .contentType(MediaType.APPLICATION_JSON)
                         .header("Idempotency-Key", "scheduled-key")
                         .content("""
-                                {"recruitId":2,"scenarioId":1,"applyIds":[10],"inputVariables":{}}
+                                {"recruitId":2,"scenarioId":1,"applyIds":[10]}
                                 """))
                 .andExpect(status().isBadRequest());
     }
@@ -192,7 +191,7 @@ class AdminMailDispatchControllerTest extends UnitTestSupport {
     void 과거_예약_시각을_서비스_오류_MAIL_22로_거부한다() throws Exception {
         // given
         ScheduleMailDispatchRequest request = new ScheduleMailDispatchRequest(
-                2L, 1L, List.of(10L), null, Map.of(), OffsetDateTime.parse("2026-10-05T10:00:00+09:00"));
+                2L, 1L, List.of(10L), null, OffsetDateTime.parse("2026-10-05T10:00:00+09:00"));
         given(mailDispatchUseCase.scheduleMail(
                 any(ScheduleMailDispatchRequest.class), eq(50L), eq("scheduled-key")))
                 .willThrow(new MailException(MailErrorCode.INVALID_SCHEDULED_AT));
@@ -369,7 +368,7 @@ class AdminMailDispatchControllerTest extends UnitTestSupport {
     void Idempotency_Key가_없으면_메일_발송_요청을_거부한다() throws Exception {
         // given
         SendMailDispatchRequest request = new SendMailDispatchRequest(
-                2L, 1L, List.of(10L), null, Map.of());
+                2L, 1L, List.of(10L), null);
 
         // when & then
         mockMvc.perform(post("/admin/mails/dispatches")
@@ -383,7 +382,7 @@ class AdminMailDispatchControllerTest extends UnitTestSupport {
     void 발송_대상이_501개면_요청을_거부한다() throws Exception {
         // given
         SendMailDispatchRequest request = new SendMailDispatchRequest(
-                2L, 1L, java.util.stream.LongStream.rangeClosed(1, 501).boxed().toList(), null, Map.of());
+                2L, 1L, java.util.stream.LongStream.rangeClosed(1, 501).boxed().toList(), null);
 
         // when & then
         mockMvc.perform(post("/admin/mails/dispatches")

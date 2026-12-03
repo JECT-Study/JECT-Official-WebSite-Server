@@ -79,9 +79,6 @@ public class MailDispatchJob extends BaseTimeEntity {
     @Column(name = "body_template", nullable = false, columnDefinition = "TEXT")
     private String bodyTemplate;
 
-    @Column(name = "input_variables_json", columnDefinition = "TEXT")
-    private String inputVariablesJson;
-
     @Column(name = "request_fingerprint", columnDefinition = "TEXT")
     private String requestFingerprint;
 
@@ -106,7 +103,6 @@ public class MailDispatchJob extends BaseTimeEntity {
                             String idempotencyKey,
                             String subjectTemplate,
                             String bodyTemplate,
-                            String inputVariablesJson,
                             String requestFingerprint,
                             int targetCount,
                             MailScenarioType scenarioTypeSnapshot) {
@@ -117,7 +113,6 @@ public class MailDispatchJob extends BaseTimeEntity {
         this.idempotencyKey = idempotencyKey;
         this.subjectTemplate = subjectTemplate;
         this.bodyTemplate = bodyTemplate;
-        this.inputVariablesJson = inputVariablesJson;
         this.requestFingerprint = requestFingerprint;
         this.targetCount = targetCount;
         this.status = MailDispatchJobStatus.REQUESTED;
@@ -130,7 +125,6 @@ public class MailDispatchJob extends BaseTimeEntity {
                                          String idempotencyKey,
                                          String subjectTemplate,
                                          String bodyTemplate,
-                                         String inputVariablesJson,
                                          int targetCount) {
         return create(
                 scenarioId,
@@ -139,7 +133,6 @@ public class MailDispatchJob extends BaseTimeEntity {
                 idempotencyKey,
                 subjectTemplate,
                 bodyTemplate,
-                inputVariablesJson,
                 null,
                 targetCount
         );
@@ -151,11 +144,10 @@ public class MailDispatchJob extends BaseTimeEntity {
                                          String idempotencyKey,
                                          String subjectTemplate,
                                          String bodyTemplate,
-                                         String inputVariablesJson,
                                          String requestFingerprint,
                                          int targetCount) {
         return create(scenarioId, recruitId, requestedByAdminId, idempotencyKey, subjectTemplate, bodyTemplate,
-                inputVariablesJson, requestFingerprint, targetCount, null);
+                requestFingerprint, targetCount, null);
     }
 
     public static MailDispatchJob create(Long scenarioId,
@@ -164,7 +156,6 @@ public class MailDispatchJob extends BaseTimeEntity {
                                          String idempotencyKey,
                                          String subjectTemplate,
                                          String bodyTemplate,
-                                         String inputVariablesJson,
                                          String requestFingerprint,
                                          int targetCount,
                                          MailScenarioType scenarioTypeSnapshot) {
@@ -178,7 +169,6 @@ public class MailDispatchJob extends BaseTimeEntity {
                 idempotencyKey,
                 subjectTemplate,
                 bodyTemplate,
-                inputVariablesJson,
                 requestFingerprint,
                 targetCount,
                 scenarioTypeSnapshot

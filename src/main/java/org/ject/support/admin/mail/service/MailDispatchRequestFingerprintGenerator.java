@@ -30,9 +30,6 @@ public class MailDispatchRequestFingerprintGenerator {
                 ? null
                 : request.applyIds().stream().sorted(Comparator.nullsFirst(Long::compareTo)).toList();
         payload.put("applyIds", applyIds);
-        payload.put("inputVariables", request.inputVariables() == null
-                ? Map.of()
-                : new TreeMap<>(request.inputVariables()));
         payload.put("recruitId", request.recruitId());
         payload.put("scenarioId", request.scenarioId());
         payload.put("subjectOverride", request.subjectOverride());

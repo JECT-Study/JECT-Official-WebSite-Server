@@ -32,15 +32,12 @@ public class MailPreviewService {
         Apply apply = findSubmittedApply(request.applyId());
 
         mailTemplateRenderService.validate(
-                scenario,
                 scenario.getSubjectTemplate(),
-                scenario.getBodyTemplate(),
-                request.inputVariables());
+                scenario.getBodyTemplate());
         MailTemplateRenderService.RenderedMail rendered = mailTemplateRenderService.render(
                 apply,
                 scenario.getSubjectTemplate(),
-                scenario.getBodyTemplate(),
-                request.inputVariables());
+                scenario.getBodyTemplate());
 
         return new MailPreviewResponse(
                 request.scenarioId(),
