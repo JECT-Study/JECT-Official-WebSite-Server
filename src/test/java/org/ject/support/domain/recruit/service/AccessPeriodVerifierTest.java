@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.anyString;
 import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import io.github.resilience4j.circuitbreaker.CircuitBreaker;
@@ -134,13 +136,28 @@ class AccessPeriodVerifierTest extends UnitTestSupport {
 
         // then
         assertThat(result).isEqualTo("OK");
+        verify(recruitFlagService, never()).refreshActiveJobFamilyFlags();
+    }
+
+    @Test
+    void 직군_플래그가_없어도_진행중인_공고가_있으면_permitAllJob이_true면_통과() throws Throwable {
+        // given
+        when(target.permitAllJob()).thenReturn(true); // 모든 직군에 대한 요청
+        when(recruitFlagService.refreshActiveJobFamilyFlags()).thenReturn(true);
+        when(joinPoint.proceed()).thenReturn("OK");
+
+        // when
+        Object result = accessPeriodVerifier.checkRecruitmentPeriod(joinPoint, target);
+
+        // then
+        assertThat(result).isEqualTo("OK");
     }
 
     @Test
     void 모집중인_직군이_없는_상태에서_permitAllJob이_true이면_실패() {
         // given
         when(target.permitAllJob()).thenReturn(true); // 모든 직군에 대한 요청
-        when(valueOperations.get(anyString())).thenReturn("false");
+        when(recruitFlagService.refreshActiveJobFamilyFlags()).thenReturn(false);
 
         // when, then
         assertThatThrownBy(() -> accessPeriodVerifier.checkRecruitmentPeriod(joinPoint, target))

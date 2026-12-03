@@ -15,6 +15,7 @@ import org.springframework.data.redis.core.ValueOperations;
 
 import java.time.Duration;
 import java.time.LocalDateTime;
+import java.util.List;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -143,6 +144,29 @@ class RecruitFlagServiceTest extends UnitTestSupport {
         // then
         assertThat(refreshed).isTrue();
         verify(valueOperations).setIfAbsent(eq("RECRUIT_FLAG:1"), eq("true"), any(Duration.class));
+    }
+
+    @Test
+    void 진행중인_공고가_있으면_직군_flag만_갱신하고_true를_반환한다() {
+        // given
+        Recruit recruit = Recruit.builder()
+                .id(1L)
+                .semester(Semester.builder().id(1L).name("1기").build())
+                .jobFamily(JobFamily.BE)
+                .startDate(LocalDateTime.now().minusDays(1))
+                .endDate(LocalDateTime.now().plusDays(1))
+                .build();
+        when(recruitRepository.findActiveRecruits(any(LocalDateTime.class))).thenReturn(List.of(recruit));
+        when(recruitRepository.findLatestActiveRecruitEndDateByJobFamily(eq(JobFamily.BE), any(LocalDateTime.class)))
+                .thenReturn(recruit.getEndDate());
+
+        // when
+        boolean refreshed = recruitFlagService.refreshActiveJobFamilyFlags();
+
+        // then
+        assertThat(refreshed).isTrue();
+        verify(valueOperations).set(eq("RECRUIT_FLAG:BE"), eq("true"), any(Duration.class));
+        verify(valueOperations, never()).set(eq("RECRUIT_FLAG:1"), any(), any(Duration.class));
     }
 
     @Test
