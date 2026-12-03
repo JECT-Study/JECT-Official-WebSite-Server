@@ -2,13 +2,12 @@ package org.ject.support.admin.mail.controller;
 
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.ject.support.admin.mail.domain.MailScenarioCategory;
-import org.ject.support.admin.mail.domain.MailScenarioType;
 import org.ject.support.admin.mail.dto.MailScenarioRequest;
 import org.ject.support.admin.mail.dto.MailScenarioResponse;
 import org.ject.support.admin.mail.dto.MailScenarioVariableResponse;
 import org.ject.support.admin.mail.dto.MailPreviewResponse;
 import org.ject.support.admin.mail.dto.PreviewMailRequest;
+import org.ject.support.admin.mail.dto.SearchMailScenarioRequest;
 import org.ject.support.admin.mail.service.MailPreviewService;
 import org.ject.support.admin.mail.service.MailScenarioService;
 import org.springframework.data.domain.Page;
@@ -16,12 +15,12 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -36,10 +35,9 @@ public class AdminMailScenarioController implements AdminMailScenarioApiSpec {
     @Override
     @GetMapping
     public Page<MailScenarioResponse> searchScenarios(
-            @RequestParam(required = false) final MailScenarioCategory category,
-            @RequestParam(required = false) final MailScenarioType type,
+            @ModelAttribute @Valid SearchMailScenarioRequest request,
             final Pageable pageable) {
-        return mailScenarioService.searchScenarios(category, type, pageable);
+        return mailScenarioService.searchScenarios(request, pageable);
     }
 
     @Override

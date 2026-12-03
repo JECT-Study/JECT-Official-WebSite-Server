@@ -5,8 +5,9 @@ import static org.ject.support.admin.mail.domain.QMailScenario.mailScenario;
 import com.querydsl.core.types.dsl.BooleanExpression;
 import com.querydsl.jpa.impl.JPAQueryFactory;
 import java.util.List;
-import java.util.Optional;
+import java.util.Set;
 import lombok.RequiredArgsConstructor;
+import org.ject.support.admin.mail.dto.SearchMailScenarioRequest;
 import org.ject.support.common.data.PageResponse;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -19,12 +20,11 @@ public class MailScenarioQueryRepositoryImpl implements MailScenarioQueryReposit
     private final JPAQueryFactory queryFactory;
 
     @Override
-    public Page<MailScenario> findScenarios(MailScenarioCategory category,
-                                            MailScenarioType type,
+    public Page<MailScenario> findScenarios(SearchMailScenarioRequest request,
                                             Pageable pageable) {
         List<MailScenario> content = queryFactory
                 .selectFrom(mailScenario)
-                .where(eqCategory(category), eqType(type))
+                .where(categoryIn(request.category()), typeIn(request.type()))
                 .orderBy(mailScenario.createdAt.desc(), mailScenario.id.desc())
                 .offset(pageable.getOffset())
                 .limit(pageable.getPageSize())
@@ -33,21 +33,17 @@ public class MailScenarioQueryRepositoryImpl implements MailScenarioQueryReposit
         Long total = queryFactory
                 .select(mailScenario.count())
                 .from(mailScenario)
-                .where(eqCategory(category), eqType(type))
+                .where(categoryIn(request.category()), typeIn(request.type()))
                 .fetchOne();
 
         return PageResponse.from(content, pageable, total != null ? total : 0L);
     }
 
-    private BooleanExpression eqCategory(MailScenarioCategory category) {
-        return Optional.ofNullable(category)
-                .map(mailScenario.category::eq)
-                .orElse(null);
+    private BooleanExpression categoryIn(Set<MailScenarioCategory> categories) {
+        return categories == null || categories.isEmpty() ? null : mailScenario.category.in(categories);
     }
 
-    private BooleanExpression eqType(MailScenarioType type) {
-        return Optional.ofNullable(type)
-                .map(mailScenario.type::eq)
-                .orElse(null);
+    private BooleanExpression typeIn(Set<MailScenarioType> types) {
+        return types == null || types.isEmpty() ? null : mailScenario.type.in(types);
     }
 }
