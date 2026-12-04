@@ -11,13 +11,12 @@ import org.ject.support.admin.account.dto.AdminAccountSearchCondition;
 import org.ject.support.admin.component.AdminMemberComponent;
 import org.ject.support.admin.exception.AdminErrorCode;
 import org.ject.support.admin.exception.AdminException;
+import org.ject.support.common.response.CursorPageResponse;
 import org.ject.support.domain.applicant.entity.Applicant;
 import org.ject.support.domain.applicant.entity.ApplicantEditor;
 import org.ject.support.domain.applicant.repository.ApplicantRepository;
 import org.ject.support.domain.member.MemberStatus;
 import org.ject.support.domain.member.Role;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -33,11 +32,19 @@ public class AdminAccountService {
     private final AdminMemberComponent adminMemberComponent;
     private final PasswordEncoder passwordEncoder;
 
-    public Page<AdminAccountResponse> findAccounts(final AdminAccountSearchCondition condition,
-                                                   final Pageable pageable) {
+    // 관리자 계정과 필터에 맞는 전체 개수를 커서 기반으로 조회
+    public CursorPageResponse<AdminAccountResponse> findAccounts(final AdminAccountSearchCondition condition) {
         validateBackofficeRoles(condition.roles());
-        return applicantRepository.findAccounts(condition, pageable)
-                .map(AdminAccountResponse::from);
+        int size = condition.getSizeOrDefault();
+        var accounts = applicantRepository.findAccounts(condition, size + 1);
+        boolean hasNext = accounts.size() > size;
+        var pageContent = hasNext ? accounts.subList(0, size) : accounts;
+        Long nextCursor = hasNext ? pageContent.get(pageContent.size() - 1).id() : null;
+        List<AdminAccountResponse> content = pageContent.stream()
+                .map(AdminAccountResponse::from)
+                .toList();
+        long totalCount = applicantRepository.countAccounts(condition);
+        return CursorPageResponse.of(content, size, hasNext, nextCursor, totalCount);
     }
 
     @Transactional
