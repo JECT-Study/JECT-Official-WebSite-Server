@@ -157,7 +157,7 @@ class MailScenarioServiceTest {
         // given
         MailScenarioRequest request = new MailScenarioRequest(
                 "안내", MailScenarioCategory.GENERAL, MailScenarioType.ETC,
-                "CUSTOM_VARIABLE", "안내 제목", "안내 링크: ${link}", true);
+                "CUSTOM_VARIABLE", "안내 제목", "안내 링크: {link}", true);
 
         // when & then
         assertThatThrownBy(() -> mailScenarioService.createScenario(request))
@@ -219,7 +219,7 @@ class MailScenarioServiceTest {
                 MailScenarioCategory.GENERAL,
                 MailScenarioType.ETC,
                 "CODE",
-                "안녕 ${OLD_VAR}", 
+                "안녕 {OLD_VAR}",
                 "본문",
                 true);
 

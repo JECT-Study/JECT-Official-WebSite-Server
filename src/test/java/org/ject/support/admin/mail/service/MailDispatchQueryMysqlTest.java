@@ -120,13 +120,13 @@ class MailDispatchQueryMysqlTest extends TestSupport {
         var scenario = scenarioService.createScenario(new MailScenarioRequest(
                 "예약 안내", MailScenarioCategory.GENERAL, MailScenarioType.ETC,
                 "SNAPSHOT_" + UUID.randomUUID().toString().replace("-", ""),
-                "${name} 안내", "수신자: ${name}", true));
+                "{name} 안내", "수신자: {name}", true));
         var scheduledAt = OffsetDateTime.parse("2099-10-07T10:00:00+09:00").toInstant();
         var job = persistenceService.createScheduledJob(new MailDispatchPlan(
-                scenario.id(), 2L, 3L, "frozen-content", "${name} 안내", "수신자: ${name}",
+                scenario.id(), 2L, 3L, "frozen-content", "{name} 안내", "수신자: {name}",
                 List.of(new MailDispatchPlan.Target(
                         10L, "scheduled@example.com",
-                        templateEngine.render("${name} 안내", Map.of("name", "홍길동")),
+                        templateEngine.render("{name} 안내", Map.of("name", "홍길동")),
                         templateEngine.render(scenario.bodyTemplate(), Map.of("name", "홍길동")), "PASSED")),
                 scenario.type()),
                 "frozen-fingerprint", scheduledAt);
@@ -152,8 +152,8 @@ class MailDispatchQueryMysqlTest extends TestSupport {
         });
         assertThat(jobRepository.findById(job.getId())).get().satisfies(saved -> {
             assertThat(saved.getScenarioTypeSnapshot()).isEqualTo(MailScenarioType.ETC);
-            assertThat(saved.getSubjectTemplate()).isEqualTo("${name} 안내");
-            assertThat(saved.getBodyTemplate()).isEqualTo("수신자: ${name}");
+            assertThat(saved.getSubjectTemplate()).isEqualTo("{name} 안내");
+            assertThat(saved.getBodyTemplate()).isEqualTo("수신자: {name}");
         });
     }
 

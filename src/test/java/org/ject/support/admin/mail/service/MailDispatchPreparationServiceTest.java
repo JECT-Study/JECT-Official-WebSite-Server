@@ -56,7 +56,7 @@ class MailDispatchPreparationServiceTest extends UnitTestSupport {
     @DisplayName("수신자의 시스템 변수를 치환한 발송 계획을 생성한다")
     void 수신자의_시스템_변수를_치환한_발송_계획을_생성한다() {
         // given
-        MailScenario scenario = scenario("${name}", "${recruitment_name} 지원자 ${name}님 안녕하세요");
+        MailScenario scenario = scenario("{name}", "{recruitment_name} 지원자 {name}님 안녕하세요");
         Apply apply = apply(20L, 2L, "applicant@ject.kr", "홍길동");
         given(mailScenarioRepository.findById(1L)).willReturn(Optional.of(scenario));
         given(recruitRepository.existsById(2L)).willReturn(true);
@@ -65,7 +65,7 @@ class MailDispatchPreparationServiceTest extends UnitTestSupport {
 
         // when
         MailDispatchPlan plan = mailDispatchPreparationService.prepare(
-                new SendMailDispatchRequest(2L, 1L, List.of(20L), "  ${name}  "),
+                new SendMailDispatchRequest(2L, 1L, List.of(20L), "  {name}  "),
                 3L,
                 "dispatch-key");
 
@@ -74,7 +74,7 @@ class MailDispatchPreparationServiceTest extends UnitTestSupport {
         assertThat(plan.recruitId()).isEqualTo(2L);
         assertThat(plan.requestedByAdminId()).isEqualTo(3L);
         assertThat(plan.idempotencyKey()).isEqualTo("dispatch-key");
-        assertThat(plan.subjectTemplate()).isEqualTo("  ${name}  ");
+        assertThat(plan.subjectTemplate()).isEqualTo("  {name}  ");
         assertThat(plan.scenarioTypeSnapshot()).isEqualTo(MailScenarioType.ETC);
         assertThat(plan.targets()).singleElement().satisfies(target -> {
             assertThat(target.applyId()).isEqualTo(20L);
@@ -243,7 +243,7 @@ class MailDispatchPreparationServiceTest extends UnitTestSupport {
     void 마지막_대상의_시스템_변수가_미해결이면_전체_발송_계획을_거부한다() {
         // given
         given(mailScenarioRepository.findById(1L))
-                .willReturn(Optional.of(scenario("안내 제목", "안녕하세요 ${name}")));
+                .willReturn(Optional.of(scenario("안내 제목", "안녕하세요 {name}")));
         given(recruitRepository.existsById(2L)).willReturn(true);
         given(applyRepository.findAllByIdAndStatusWithApplicantRecruitAndForm(
                 List.of(20L, 21L), ApplyStatus.SUBMITTED))

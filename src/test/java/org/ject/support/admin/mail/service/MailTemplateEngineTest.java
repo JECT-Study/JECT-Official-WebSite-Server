@@ -14,7 +14,7 @@ class MailTemplateEngineTest {
     @DisplayName("템플릿의 변수를 제공된 맵의 값으로 치환한다")
     void render_Success() {
         // given
-        String template = "Hello, ${name}! Welcome to ${project}.";
+        String template = "Hello, {name}! Welcome to {project}.";
         Map<String, Object> variables = Map.of(
                 "name", "Antigravity",
                 "project", "JECT"
@@ -39,26 +39,26 @@ class MailTemplateEngineTest {
     @DisplayName("매칭되는 변수가 없으면 플레이스홀더를 그대로 유지한다 (기본 동작)")
     void render_NoMatch() {
         // given
-        String template = "Hello, ${name}!";
+        String template = "Hello, {name}!";
         Map<String, Object> variables = Map.of("title", "Mr.");
 
         // when
         String result = engine.render(template, variables);
 
         // then
-        assertThat(result).isEqualTo("Hello, ${name}!");
+        assertThat(result).isEqualTo("Hello, {name}!");
     }
 
     @Test
     @DisplayName("치환 변수 맵이 null이어도 예외 없이 템플릿을 반환한다")
     void render_NullVariables() {
         // given
-        String template = "Hello, ${name}!";
+        String template = "Hello, {name}!";
 
         // when
         String result = engine.render(template, null);
 
         // then
-        assertThat(result).isEqualTo("Hello, ${name}!");
+        assertThat(result).isEqualTo("Hello, {name}!");
     }
 }
