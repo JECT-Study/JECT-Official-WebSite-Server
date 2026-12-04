@@ -43,6 +43,19 @@ public class RecruitFlagService {
         refreshJobFamilyFlag(jobFamily);
     }
 
+    public boolean isRecruiting(JobFamily jobFamily) {
+        return Boolean.parseBoolean(redisTemplate.opsForValue().get(getRecruitFlagKey(jobFamily)));
+    }
+
+    // 캐시 미스 시, DB에서 모집 여부 조회
+    public boolean isRecruitingWithFallback(Long recruitId) {
+        String flag = redisTemplate.opsForValue().get(getRecruitFlagKey(recruitId));
+        if (flag == null) {
+            return refreshRecruitFlag(recruitId);
+        }
+        return Boolean.parseBoolean(flag);
+    }
+
     void refreshJobFamilyFlag(JobFamily jobFamily) {
         LocalDateTime now = LocalDateTime.now();
         LocalDateTime latestEndDate = recruitRepository.findLatestActiveRecruitEndDateByJobFamily(jobFamily, now);

@@ -15,8 +15,6 @@ import org.ject.support.common.exception.GlobalErrorCode;
 import org.ject.support.common.exception.GlobalException;
 import org.ject.support.common.util.PeriodAccessible;
 import org.ject.support.domain.member.JobFamily;
-import org.ject.support.domain.recruit.dto.Constants;
-import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Component;
 
 @Slf4j
@@ -24,7 +22,6 @@ import org.springframework.stereotype.Component;
 @Component
 @RequiredArgsConstructor
 public class AccessPeriodVerifier {
-    private final RedisTemplate<String, String> redisTemplate;
     private final RedisCacheCircuitBreakerProvider circuitBreakerProvider;
     private final RecruitFlagService recruitFlagService;
 
@@ -46,7 +43,7 @@ public class AccessPeriodVerifier {
         try {
             if (target.recruitIdParameterIndex() >= 0) {
                 Long recruitId = extractRecruitId(joinPoint, target.recruitIdParameterIndex());
-                validateRecruiting(isRecruitingWithFallback(recruitId));
+                validateRecruiting(recruitFlagService.isRecruitingWithFallback(recruitId));
                 return proceed(joinPoint, circuitBreaker);
             }
 
@@ -56,7 +53,7 @@ public class AccessPeriodVerifier {
             } else {
                 // 특정 직군을 파라미터로 받은 경우, 해당 직군에 대한 모집 여부로 판단
                 JobFamily jobFamily = extractJobFamily(joinPoint);
-                validateRecruiting(isRecruiting(getKeyName(jobFamily.name())));
+                validateRecruiting(recruitFlagService.isRecruiting(jobFamily));
             }
 
             return proceed(joinPoint, circuitBreaker);
@@ -82,31 +79,10 @@ public class AccessPeriodVerifier {
         return result;
     }
 
-    private String getKeyName(String jobFamilyName) {
-        return String.format("%s%s", Constants.RECRUIT_FLAG_PREFIX, jobFamilyName);
-    }
-
-    private String getKeyName(Long recruitId) {
-        return String.format("%s%s", Constants.RECRUIT_FLAG_PREFIX, recruitId);
-    }
-
-    private boolean isRecruiting(String keyName) {
-        return Boolean.parseBoolean(redisTemplate.opsForValue().get(keyName));
-    }
-
-    // 캐시 미스 시, DB에서 모집 여부 조회
-    private boolean isRecruitingWithFallback(Long recruitId) {
-        String flag = redisTemplate.opsForValue().get(getKeyName(recruitId));
-        if (flag == null) {
-            return recruitFlagService.refreshRecruitFlag(recruitId);
-        }
-        return Boolean.parseBoolean(flag);
-    }
-
     // 모집 중인 직군 flag가 없으면, DB에서 모집 여부 조회
     private boolean isAnyRecruitingWithFallback() {
         boolean isAnyRecruiting = Arrays.stream(JobFamily.values())
-                .anyMatch(jobFamily -> isRecruiting(getKeyName(jobFamily.name())));
+                .anyMatch(recruitFlagService::isRecruiting);
         return isAnyRecruiting || recruitFlagService.refreshActiveJobFamilyFlags();
     }
 

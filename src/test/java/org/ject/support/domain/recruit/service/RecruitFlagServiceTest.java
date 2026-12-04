@@ -113,6 +113,102 @@ class RecruitFlagServiceTest extends UnitTestSupport {
     }
 
     @Test
+    void 직군_flag가_true이면_true를_반환한다() {
+        // given
+        when(valueOperations.get("RECRUIT_FLAG:BE")).thenReturn("true");
+
+        // when
+        boolean recruiting = recruitFlagService.isRecruiting(JobFamily.BE);
+
+        // then
+        assertThat(recruiting).isTrue();
+    }
+
+    @Test
+    void 직군_flag가_false이면_false를_반환한다() {
+        // given
+        when(valueOperations.get("RECRUIT_FLAG:BE")).thenReturn("false");
+
+        // when
+        boolean recruiting = recruitFlagService.isRecruiting(JobFamily.BE);
+
+        // then
+        assertThat(recruiting).isFalse();
+    }
+
+    @Test
+    void 직군_flag가_없으면_false를_반환한다() {
+        // given
+        when(valueOperations.get("RECRUIT_FLAG:BE")).thenReturn(null);
+
+        // when
+        boolean recruiting = recruitFlagService.isRecruiting(JobFamily.BE);
+
+        // then
+        assertThat(recruiting).isFalse();
+    }
+
+    @Test
+    void 모집_공고_flag가_true이면_진행중인_공고를_조회하지_않고_true를_반환한다() {
+        // given
+        when(valueOperations.get("RECRUIT_FLAG:1")).thenReturn("true");
+
+        // when
+        boolean recruiting = recruitFlagService.isRecruitingWithFallback(1L);
+
+        // then
+        assertThat(recruiting).isTrue();
+        verifyNoInteractions(recruitRepository);
+    }
+
+    @Test
+    void 모집_공고_flag가_있으면_진행중인_공고를_조회하지_않고_flag_값을_반환한다() {
+        // given
+        when(valueOperations.get("RECRUIT_FLAG:1")).thenReturn("false");
+
+        // when
+        boolean recruiting = recruitFlagService.isRecruitingWithFallback(1L);
+
+        // then
+        assertThat(recruiting).isFalse();
+        verifyNoInteractions(recruitRepository);
+    }
+
+    @Test
+    void 모집_공고_flag가_없어도_진행중인_공고면_true를_반환한다() {
+        // given
+        Recruit recruit = Recruit.builder()
+                .id(1L)
+                .semester(Semester.builder().id(1L).name("1기").build())
+                .jobFamily(JobFamily.BE)
+                .startDate(LocalDateTime.now().minusDays(1))
+                .endDate(LocalDateTime.now().plusDays(1))
+                .build();
+        when(valueOperations.get("RECRUIT_FLAG:1")).thenReturn(null);
+        when(recruitRepository.findActiveRecruitById(eq(1L), any(LocalDateTime.class))).thenReturn(recruit);
+        when(valueOperations.setIfAbsent(eq("RECRUIT_FLAG:1"), eq("true"), any(Duration.class))).thenReturn(true);
+
+        // when
+        boolean recruiting = recruitFlagService.isRecruitingWithFallback(1L);
+
+        // then
+        assertThat(recruiting).isTrue();
+    }
+
+    @Test
+    void 모집_공고_flag가_없고_진행중인_공고가_아니면_false를_반환한다() {
+        // given
+        when(valueOperations.get("RECRUIT_FLAG:1")).thenReturn(null);
+        when(recruitRepository.findActiveRecruitById(eq(1L), any(LocalDateTime.class))).thenReturn(null);
+
+        // when
+        boolean recruiting = recruitFlagService.isRecruitingWithFallback(1L);
+
+        // then
+        assertThat(recruiting).isFalse();
+    }
+
+    @Test
     void 진행중인_공고가_없으면_모집_공고_flag를_갱신하지_않고_false를_반환한다() {
         // given
         when(recruitRepository.findActiveRecruitById(eq(1L), any(LocalDateTime.class))).thenReturn(null);
