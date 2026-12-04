@@ -80,8 +80,8 @@ class MailDispatchRepositoryTest extends TestSupport {
     }
 
     @Test
-    @DisplayName("관리자와 조건 없이 발송 작업을 최신순 페이지 조회한다")
-    void 관리자와_조건_없이_발송_작업을_최신순_페이지_조회한다() {
+    @DisplayName("관리자와 조건 없이 발송 작업을 최신순 커서 조회한다")
+    void 관리자와_조건_없이_발송_작업을_최신순_커서_조회한다() {
         // given
         MailDispatchJob oldest = saveJob(3L, 2L, "dispatch-key-oldest", LocalDateTime.of(2026, 9, 20, 10, 0));
         MailDispatchJob firstTie = saveJob(3L, 2L, "dispatch-key-first-tie", LocalDateTime.of(2026, 9, 21, 10, 0));
@@ -91,19 +91,16 @@ class MailDispatchRepositoryTest extends TestSupport {
                 3L, 1L, "dispatch-key-other-recruit", LocalDateTime.of(2026, 9, 19, 10, 0));
 
         // when
-        Page<MailDispatchJob> result = mailDispatchJobRepository.findJobs(
-                3L, new MailDispatchJobSearchCondition(null, null), PageRequest.of(0, 2));
-        Page<MailDispatchJob> nextPage = mailDispatchJobRepository.findJobs(
-                3L, new MailDispatchJobSearchCondition(null, null), PageRequest.of(1, 2));
+        List<MailDispatchJob> result = mailDispatchJobRepository.findJobs(
+                3L, new MailDispatchJobSearchCondition(null, null, null, 2), 2);
+        List<MailDispatchJob> nextPage = mailDispatchJobRepository.findJobs(
+                3L, new MailDispatchJobSearchCondition(null, null, firstTie.getId(), 2), 2);
 
         // then
-        assertThat(result.getContent()).containsExactly(secondTie, firstTie);
-        assertThat(result.getTotalElements()).isEqualTo(4);
-        assertThat(result.getTotalPages()).isEqualTo(2);
-        assertThat(result.hasNext()).isTrue();
-        assertThat(nextPage.getContent()).containsExactly(oldest, otherRecruit);
-        assertThat(nextPage.getNumber()).isEqualTo(1);
-        assertThat(nextPage.hasNext()).isFalse();
+        assertThat(result).containsExactly(secondTie, firstTie);
+        assertThat(nextPage).containsExactly(oldest, otherRecruit);
+        assertThat(mailDispatchJobRepository.countJobs(
+                3L, new MailDispatchJobSearchCondition(null, null, firstTie.getId(), 2))).isEqualTo(4);
         assertThat(oldest.getRequestedAt()).isBefore(firstTie.getRequestedAt());
     }
 
@@ -115,12 +112,13 @@ class MailDispatchRepositoryTest extends TestSupport {
         saveJob(3L, 1L, "dispatch-key-recruit-other", LocalDateTime.of(2026, 9, 23, 10, 0));
 
         // when
-        Page<MailDispatchJob> result = mailDispatchJobRepository.findJobs(
-                3L, new MailDispatchJobSearchCondition(2L, null), PageRequest.of(0, 10));
+        List<MailDispatchJob> result = mailDispatchJobRepository.findJobs(
+                3L, new MailDispatchJobSearchCondition(2L, null, null, 10), 10);
 
         // then
-        assertThat(result.getContent()).containsExactly(matching);
-        assertThat(result.getTotalElements()).isEqualTo(1);
+        assertThat(result).containsExactly(matching);
+        assertThat(mailDispatchJobRepository.countJobs(3L,
+                new MailDispatchJobSearchCondition(2L, null, null, 10))).isEqualTo(1);
     }
 
     @Test
@@ -133,13 +131,13 @@ class MailDispatchRepositoryTest extends TestSupport {
         saveCompletedJob(2L, 2L, "dispatch-key-status-other-admin", LocalDateTime.of(2026, 9, 24, 10, 0));
 
         // when
-        Page<MailDispatchJob> result = mailDispatchJobRepository.findJobs(
-                3L, new MailDispatchJobSearchCondition(null, MailDispatchJobStatus.COMPLETED),
-                PageRequest.of(0, 10));
+        List<MailDispatchJob> result = mailDispatchJobRepository.findJobs(
+                3L, new MailDispatchJobSearchCondition(null, MailDispatchJobStatus.COMPLETED, null, 10), 10);
 
         // then
-        assertThat(result.getContent()).containsExactly(matching);
-        assertThat(result.getTotalElements()).isEqualTo(1);
+        assertThat(result).containsExactly(matching);
+        assertThat(mailDispatchJobRepository.countJobs(3L,
+                new MailDispatchJobSearchCondition(null, MailDispatchJobStatus.COMPLETED, null, 10))).isEqualTo(1);
     }
 
     @Test
@@ -152,13 +150,13 @@ class MailDispatchRepositoryTest extends TestSupport {
         saveCompletedJob(3L, 1L, "dispatch-key-both-recruit-other", LocalDateTime.of(2026, 9, 24, 10, 0));
 
         // when
-        Page<MailDispatchJob> result = mailDispatchJobRepository.findJobs(
-                3L, new MailDispatchJobSearchCondition(2L, MailDispatchJobStatus.COMPLETED),
-                PageRequest.of(0, 10));
+        List<MailDispatchJob> result = mailDispatchJobRepository.findJobs(
+                3L, new MailDispatchJobSearchCondition(2L, MailDispatchJobStatus.COMPLETED, null, 10), 10);
 
         // then
-        assertThat(result.getContent()).containsExactly(matching);
-        assertThat(result.getTotalElements()).isEqualTo(1);
+        assertThat(result).containsExactly(matching);
+        assertThat(mailDispatchJobRepository.countJobs(3L,
+                new MailDispatchJobSearchCondition(2L, MailDispatchJobStatus.COMPLETED, null, 10))).isEqualTo(1);
     }
 
     @Test

@@ -38,84 +38,59 @@ class MailDispatchQueryServiceTest extends UnitTestSupport {
     private MailDispatchQueryService mailDispatchQueryService;
 
     @Test
-    @DisplayName("관리자 본인의 발송 작업 목록을 최신순 페이지로 조회한다")
-    void 관리자_본인의_발송_작업_목록을_최신순_페이지로_조회한다() {
+    @DisplayName("관리자 본인의 발송 작업 목록을 최신순 커서로 조회한다")
+    void 관리자_본인의_발송_작업_목록을_최신순_커서로_조회한다() {
         // given
-        Long adminId = 50L;
-        PageRequest pageable = PageRequest.of(0, 10);
-        MailDispatchJob job = createJob(100L, adminId);
-        given(mailDispatchJobRepository.findJobs(
-                adminId, new MailDispatchJobSearchCondition(null, null), pageable))
-                .willReturn(new PageImpl<>(List.of(job), pageable, 1));
+        var condition = new MailDispatchJobSearchCondition(2L, MailDispatchJobStatus.REQUESTED, null, 1);
+        given(mailDispatchJobRepository.findJobs(50L, condition, 2))
+                .willReturn(List.of(createJob(100L, 50L), createJob(99L, 50L)));
+        given(mailDispatchJobRepository.countJobs(50L, condition)).willReturn(3L);
 
         // when
-        Page<MailDispatchJobResponse> result = mailDispatchQueryService.searchJobs(
-                adminId, new MailDispatchJobSearchCondition(null, null), pageable);
+        var result = mailDispatchQueryService.searchJobs(50L, condition);
 
         // then
-        assertThat(result.getContent()).singleElement().satisfies(response -> {
-            assertThat(response.dispatchJobId()).isEqualTo(100L);
-            assertThat(response.requestedByAdminId()).isEqualTo(adminId);
-            assertThat(response.status()).isEqualTo(MailDispatchJobStatus.REQUESTED);
-        });
-        assertThat(result.getTotalElements()).isEqualTo(1);
-        assertThat(result.getNumber()).isZero();
+        assertThat(result.content()).extracting(MailDispatchJobResponse::dispatchJobId).containsExactly(100L);
+        assertThat(result.size()).isEqualTo(1);
+        assertThat(result.hasNext()).isTrue();
+        assertThat(result.nextCursor()).isEqualTo(100L);
+        assertThat(result.totalCount()).isEqualTo(3);
     }
 
     @Test
-    @DisplayName("모집 공고와 작업 상태로 발송 작업을 필터링한다")
-    void 모집_공고와_작업_상태로_발송_작업을_필터링한다() {
+    @DisplayName("마지막 페이지에서도 필터에 맞는 전체 개수를 유지한다")
+    void 마지막_페이지에서도_필터에_맞는_전체_개수를_유지한다() {
         // given
-        Long adminId = 50L;
-        PageRequest pageable = PageRequest.of(1, 10);
-        MailDispatchJob job = createJob(100L, adminId);
-        given(mailDispatchJobRepository.findJobs(
-                adminId, new MailDispatchJobSearchCondition(2L, MailDispatchJobStatus.COMPLETED), pageable))
-                .willReturn(new PageImpl<>(List.of(job), pageable, 11));
+        var condition = new MailDispatchJobSearchCondition(2L, MailDispatchJobStatus.REQUESTED, 100L, 1);
+        given(mailDispatchJobRepository.findJobs(50L, condition, 2)).willReturn(List.of(createJob(99L, 50L)));
+        given(mailDispatchJobRepository.countJobs(50L, condition)).willReturn(3L);
 
         // when
-        Page<MailDispatchJobResponse> result = mailDispatchQueryService.searchJobs(
-                adminId, new MailDispatchJobSearchCondition(2L, MailDispatchJobStatus.COMPLETED), pageable);
+        var result = mailDispatchQueryService.searchJobs(50L, condition);
 
         // then
-        assertThat(result.getNumber()).isEqualTo(1);
-        assertThat(result.getSize()).isEqualTo(10);
-        assertThat(result.getTotalElements()).isEqualTo(11);
-        assertThat(result.getContent()).hasSize(1);
+        assertThat(result.content()).extracting(MailDispatchJobResponse::dispatchJobId).containsExactly(99L);
+        assertThat(result.hasNext()).isFalse();
+        assertThat(result.nextCursor()).isNull();
+        assertThat(result.totalCount()).isEqualTo(3);
     }
 
     @Test
-    @DisplayName("모집 공고만으로 발송 작업을 필터링하면 조건에 맞는 결과를 반환한다")
-    void 모집_공고만으로_발송_작업을_필터링하면_조건에_맞는_결과를_반환한다() {
+    @DisplayName("발송 이력이 없으면 기본 조회 개수와 빈 목록을 반환한다")
+    void 발송_이력이_없으면_기본_조회_개수와_빈_목록을_반환한다() {
         // given
-        PageRequest pageable = PageRequest.of(0, 10);
-        given(mailDispatchJobRepository.findJobs(
-                50L, new MailDispatchJobSearchCondition(2L, null), pageable))
-                .willReturn(Page.empty(pageable));
+        var condition = new MailDispatchJobSearchCondition(null, null, null, null);
+        given(mailDispatchJobRepository.findJobs(50L, condition, 31)).willReturn(List.of());
 
         // when
-        Page<MailDispatchJobResponse> result = mailDispatchQueryService.searchJobs(
-                50L, new MailDispatchJobSearchCondition(2L, null), pageable);
+        var result = mailDispatchQueryService.searchJobs(50L, condition);
 
         // then
-        assertThat(result).isEmpty();
-    }
-
-    @Test
-    @DisplayName("작업 상태만으로 발송 작업을 필터링하면 조건에 맞는 결과를 반환한다")
-    void 작업_상태만으로_발송_작업을_필터링하면_조건에_맞는_결과를_반환한다() {
-        // given
-        PageRequest pageable = PageRequest.of(0, 10);
-        given(mailDispatchJobRepository.findJobs(
-                50L, new MailDispatchJobSearchCondition(null, MailDispatchJobStatus.FAILED), pageable))
-                .willReturn(Page.empty(pageable));
-
-        // when
-        Page<MailDispatchJobResponse> result = mailDispatchQueryService.searchJobs(
-                50L, new MailDispatchJobSearchCondition(null, MailDispatchJobStatus.FAILED), pageable);
-
-        // then
-        assertThat(result).isEmpty();
+        assertThat(result.content()).isEmpty();
+        assertThat(result.size()).isEqualTo(30);
+        assertThat(result.hasNext()).isFalse();
+        assertThat(result.nextCursor()).isNull();
+        assertThat(result.totalCount()).isZero();
     }
 
     @Test
