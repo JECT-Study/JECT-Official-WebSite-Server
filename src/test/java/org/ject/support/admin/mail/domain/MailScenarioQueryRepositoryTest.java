@@ -48,12 +48,12 @@ class MailScenarioQueryRepositoryTest {
     }
 
     @Test
-    void 등록일_내림차순으로_커서를_조회한다() {
+    void ID_내림차순으로_커서를_조회한다() {
         // given
         mailScenarioRepository.saveAll(List.of(
-                scenario("첫 번째", MailScenarioCategory.GENERAL, MailScenarioType.ETC, 1),
+                scenario("첫 번째", MailScenarioCategory.GENERAL, MailScenarioType.ETC, 3),
                 scenario("두 번째", MailScenarioCategory.GENERAL, MailScenarioType.ETC, 2),
-                scenario("세 번째", MailScenarioCategory.GENERAL, MailScenarioType.ETC, 2)
+                scenario("세 번째", MailScenarioCategory.GENERAL, MailScenarioType.ETC, 1)
         ));
 
         // when
