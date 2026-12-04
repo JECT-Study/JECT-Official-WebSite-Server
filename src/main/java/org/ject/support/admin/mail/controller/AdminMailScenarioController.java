@@ -10,8 +10,7 @@ import org.ject.support.admin.mail.dto.PreviewMailRequest;
 import org.ject.support.admin.mail.dto.SearchMailScenarioRequest;
 import org.ject.support.admin.mail.service.MailPreviewService;
 import org.ject.support.admin.mail.service.MailScenarioService;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
+import org.ject.support.common.response.CursorPageResponse;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -34,10 +33,9 @@ public class AdminMailScenarioController implements AdminMailScenarioApiSpec {
 
     @Override
     @GetMapping
-    public Page<MailScenarioResponse> searchScenarios(
-            @ModelAttribute @Valid SearchMailScenarioRequest request,
-            final Pageable pageable) {
-        return mailScenarioService.searchScenarios(request, pageable);
+    public CursorPageResponse<MailScenarioResponse> searchScenarios(
+            @ModelAttribute @Valid SearchMailScenarioRequest request) {
+        return mailScenarioService.searchScenarios(request);
     }
 
     @Override

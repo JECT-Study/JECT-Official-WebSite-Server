@@ -9,11 +9,8 @@ import org.ject.support.admin.mail.dto.MailScenarioVariableResponse;
 import org.ject.support.admin.mail.dto.MailPreviewResponse;
 import org.ject.support.admin.mail.dto.PreviewMailRequest;
 import org.ject.support.admin.mail.dto.SearchMailScenarioRequest;
+import org.ject.support.common.response.CursorPageResponse;
 import org.springdoc.core.annotations.ParameterObject;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort.Direction;
-import org.springframework.data.web.PageableDefault;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -22,9 +19,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 public interface AdminMailScenarioApiSpec {
 
     @Operation(summary = "메일 템플릿 목록 조회", description = "메일 템플릿을 구분과 타입으로 필터링하여 최신순으로 조회합니다.")
-    Page<MailScenarioResponse> searchScenarios(
-            @ParameterObject @ModelAttribute @Valid SearchMailScenarioRequest request,
-            @PageableDefault(size = 10, sort = "createdAt", direction = Direction.DESC) Pageable pageable);
+    CursorPageResponse<MailScenarioResponse> searchScenarios(
+            @ParameterObject @ModelAttribute @Valid SearchMailScenarioRequest request);
 
     @Operation(summary = "시나리오 생성", description = "새로운 메일 발송 시나리오를 생성합니다.")
     MailScenarioResponse createScenario(@RequestBody @Valid MailScenarioRequest request);
