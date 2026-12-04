@@ -3,18 +3,21 @@ package org.ject.support.admin.mail.controller;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
-import org.ject.support.admin.mail.domain.MailDispatchJobStatus;
 import org.ject.support.admin.mail.domain.MailDispatchTargetStatus;
 import org.ject.support.admin.mail.dto.MailDispatchJobResponse;
+import org.ject.support.admin.mail.dto.MailDispatchJobSearchCondition;
 import org.ject.support.admin.mail.dto.MailDispatchResponse;
 import org.ject.support.admin.mail.dto.MailDispatchTargetResponse;
 import org.ject.support.admin.mail.dto.ScheduleMailDispatchRequest;
 import org.ject.support.admin.mail.dto.SendMailDispatchRequest;
+import org.ject.support.common.response.CursorPageResponse;
 import org.ject.support.common.security.AuthPrincipal;
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort.Direction;
 import org.springframework.data.web.PageableDefault;
+import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
@@ -24,11 +27,9 @@ import org.springframework.web.bind.annotation.RequestParam;
 public interface AdminMailDispatchApiSpec {
 
     @Operation(summary = "단체 메일 발송 작업 목록 조회", description = "관리자 본인의 발송 작업을 최신순으로 조회합니다.")
-    Page<MailDispatchJobResponse> searchJobs(
+    CursorPageResponse<MailDispatchJobResponse> searchJobs(
             @AuthPrincipal Long requestedByAdminId,
-            @RequestParam(required = false) Long recruitId,
-            @RequestParam(required = false) MailDispatchJobStatus status,
-            @PageableDefault(size = 10, sort = "requestedAt", direction = Direction.DESC) Pageable pageable);
+            @ParameterObject @ModelAttribute @Valid MailDispatchJobSearchCondition condition);
 
     @Operation(summary = "단체 메일 발송 작업 상세 조회", description = "관리자 본인의 발송 작업 요약을 조회합니다.")
     MailDispatchJobResponse getJob(
