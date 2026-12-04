@@ -30,17 +30,13 @@ import org.ject.support.admin.mail.service.MailScenarioService;
 import org.ject.support.base.UnitTestSupport;
 import org.ject.support.common.exception.GlobalExceptionHandler;
 import org.ject.support.common.response.ResponseWrapper;
+import org.ject.support.common.response.CursorPageResponse;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
-import org.springframework.data.domain.PageImpl;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
-import org.springframework.data.web.PageableHandlerMethodArgumentResolver;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -63,22 +59,20 @@ class AdminMailScenarioControllerTest extends UnitTestSupport {
     @BeforeEach
     void setUp() {
         mockMvc = MockMvcBuilders.standaloneSetup(adminMailScenarioController)
-                .setCustomArgumentResolvers(new PageableHandlerMethodArgumentResolver())
                 .setControllerAdvice(new GlobalExceptionHandler(), new ResponseWrapper())
                 .build();
     }
 
     @Test
-    @DisplayName("메일 템플릿 목록을 기본 페이지 조건으로 조회한다")
-    void 메일_템플릿_목록을_기본_페이지_조건으로_조회한다() throws Exception {
+    @DisplayName("메일 템플릿 목록을 기본 커서 조건으로 조회한다")
+    void 메일_템플릿_목록을_기본_커서_조건으로_조회한다() throws Exception {
         // given
         MailScenarioResponse scenarioResponse = new MailScenarioResponse(
                 1L, "테스트 시나리오", MailScenarioCategory.CLUB_MEMBER, MailScenarioType.ETC,
                 "TEST_SCENARIO", "[JECT] ${name}", "${name}", true, LocalDateTime.now());
         given(mailScenarioService.searchScenarios(
-                any(SearchMailScenarioRequest.class),
-                any(Pageable.class)
-        )).willReturn(new PageImpl<>(List.of(scenarioResponse), PageRequest.of(0, 10), 1));
+                any(SearchMailScenarioRequest.class)
+        )).willReturn(CursorPageResponse.of(List.of(scenarioResponse), 30, false, null, 1));
 
         // when & then
         mockMvc.perform(get("/admin/mails/scenarios"))
@@ -87,20 +81,19 @@ class AdminMailScenarioControllerTest extends UnitTestSupport {
                 .andExpect(jsonPath("$.data.content[0].name").value(scenarioResponse.name()))
                 .andExpect(jsonPath("$.data.content[0].category").value(scenarioResponse.category().name()))
                 .andExpect(jsonPath("$.data.content[0].type").value(scenarioResponse.type().name()))
-                .andExpect(jsonPath("$.data.content[0].customVariables").doesNotExist());
+                .andExpect(jsonPath("$.data.content[0].customVariables").doesNotExist())
+                .andExpect(jsonPath("$.data.size").value(30))
+                .andExpect(jsonPath("$.data.totalCount").value(1))
+                .andExpect(jsonPath("$.data.hasNext").value(false));
 
         ArgumentCaptor<SearchMailScenarioRequest> requestCaptor = ArgumentCaptor.forClass(SearchMailScenarioRequest.class);
-        ArgumentCaptor<Pageable> pageableCaptor = ArgumentCaptor.forClass(Pageable.class);
         verify(mailScenarioService).searchScenarios(
-                requestCaptor.capture(),
-                pageableCaptor.capture()
+                requestCaptor.capture()
         );
         assertThat(requestCaptor.getValue().category()).isNull();
         assertThat(requestCaptor.getValue().type()).isNull();
-        Pageable pageable = pageableCaptor.getValue();
-        assertThat(pageable.getPageSize()).isEqualTo(10);
-        assertThat(pageable.getSort())
-                .containsExactly(Sort.Order.desc("createdAt"));
+        assertThat(requestCaptor.getValue().cursor()).isNull();
+        assertThat(requestCaptor.getValue().getSizeOrDefault()).isEqualTo(30);
     }
 
     @Test
@@ -111,32 +104,43 @@ class AdminMailScenarioControllerTest extends UnitTestSupport {
                 1L, "테스트 시나리오", MailScenarioCategory.CLUB_MEMBER, MailScenarioType.REJECT,
                 "TEST_SCENARIO", "제목", "본문", true, LocalDateTime.now());
         given(mailScenarioService.searchScenarios(
-                any(SearchMailScenarioRequest.class),
-                any(Pageable.class)
-        )).willReturn(new PageImpl<>(List.of(scenarioResponse), PageRequest.of(1, 10), 11));
+                any(SearchMailScenarioRequest.class)
+        )).willReturn(CursorPageResponse.of(List.of(scenarioResponse), 10, true, 1L, 11));
 
         // when & then
         mockMvc.perform(get("/admin/mails/scenarios")
                         .param("category", "CLUB_MEMBER", "MAKERS")
                         .param("type", "REJECT", "FIRST_PASS")
-                        .param("page", "1")
+                        .param("cursor", "2")
                         .param("size", "10"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.content[0].type").value(MailScenarioType.REJECT.name()))
-                .andExpect(jsonPath("$.data.number").value(1))
-                .andExpect(jsonPath("$.data.size").value(10));
+                .andExpect(jsonPath("$.data.size").value(10))
+                .andExpect(jsonPath("$.data.totalCount").value(11))
+                .andExpect(jsonPath("$.data.nextCursor").value(1));
 
         ArgumentCaptor<SearchMailScenarioRequest> requestCaptor = ArgumentCaptor.forClass(SearchMailScenarioRequest.class);
-        ArgumentCaptor<Pageable> pageableCaptor = ArgumentCaptor.forClass(Pageable.class);
         verify(mailScenarioService).searchScenarios(
-                requestCaptor.capture(),
-                pageableCaptor.capture()
+                requestCaptor.capture()
         );
         assertThat(requestCaptor.getValue().category())
                 .containsExactlyInAnyOrder(MailScenarioCategory.CLUB_MEMBER, MailScenarioCategory.MAKERS);
         assertThat(requestCaptor.getValue().type())
                 .containsExactlyInAnyOrder(MailScenarioType.REJECT, MailScenarioType.FIRST_PASS);
-        assertThat(pageableCaptor.getValue().getPageNumber()).isEqualTo(1);
+        assertThat(requestCaptor.getValue().cursor()).isEqualTo(2L);
+        assertThat(requestCaptor.getValue().size()).isEqualTo(10);
+    }
+
+    @Test
+    @DisplayName("유효하지 않은 커서와 조회 개수는 거부한다")
+    void 유효하지_않은_커서와_조회_개수는_거부한다() throws Exception {
+        // when & then
+        mockMvc.perform(get("/admin/mails/scenarios").param("cursor", "0"))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(get("/admin/mails/scenarios").param("size", "0"))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(get("/admin/mails/scenarios").param("size", "101"))
+                .andExpect(status().isBadRequest());
     }
 
     @Test

@@ -1,18 +1,22 @@
 package org.ject.support.admin.mail.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.util.ReflectionTestUtils.setField;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
 
+import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import org.ject.support.admin.mail.domain.MailScenario;
 import org.ject.support.admin.mail.domain.MailScenarioCategory;
 import org.ject.support.admin.mail.domain.MailScenarioRepository;
 import org.ject.support.admin.mail.domain.MailScenarioType;
 import org.ject.support.admin.mail.dto.MailScenarioRequest;
+import org.ject.support.admin.mail.dto.SearchMailScenarioRequest;
 import org.ject.support.admin.mail.dto.MailScenarioResponse;
 import org.ject.support.admin.mail.dto.MailScenarioVariableResponse;
 import org.ject.support.admin.mail.exception.MailErrorCode;
@@ -36,6 +40,72 @@ class MailScenarioServiceTest {
 
     @Spy
     private MailTemplateValidator mailTemplateValidator = new MailTemplateValidator();
+
+    @Test
+    @DisplayName("요청 개수만큼 템플릿을 반환하고 다음 커서를 제공한다")
+    void 요청_개수만큼_템플릿을_반환하고_다음_커서를_제공한다() {
+        // given
+        var request = new SearchMailScenarioRequest(null, null, null, 1);
+        MailScenario first = MailScenario.builder().name("첫 번째")
+                .category(MailScenarioCategory.CLUB_MEMBER).type(MailScenarioType.REJECT)
+                .scenarioCode("첫 번째").subjectTemplate("제목").bodyTemplate("본문").active(true).build();
+        MailScenario second = MailScenario.builder().name("두 번째")
+                .category(MailScenarioCategory.CLUB_MEMBER).type(MailScenarioType.REJECT)
+                .scenarioCode("두 번째").subjectTemplate("제목").bodyTemplate("본문").active(true).build();
+        setField(first, "id", 2L);
+        setField(second, "id", 1L);
+        given(mailScenarioRepository.findScenarios(request, 2)).willReturn(List.of(first, second));
+        given(mailScenarioRepository.countScenarios(request)).willReturn(3L);
+
+        // when
+        var result = mailScenarioService.searchScenarios(request);
+
+        // then
+        assertThat(result.content()).extracting(MailScenarioResponse::id).containsExactly(2L);
+        assertThat(result.hasNext()).isTrue();
+        assertThat(result.nextCursor()).isEqualTo(2L);
+        assertThat(result.totalCount()).isEqualTo(3);
+    }
+
+    @Test
+    @DisplayName("마지막 페이지에서도 필터에 맞는 전체 개수를 유지한다")
+    void 마지막_페이지에서도_필터에_맞는_전체_개수를_유지한다() {
+        // given
+        var request = new SearchMailScenarioRequest(Set.of(MailScenarioCategory.CLUB_MEMBER), null, 2L, 1);
+        MailScenario scenario = MailScenario.builder().name("마지막")
+                .category(MailScenarioCategory.CLUB_MEMBER).type(MailScenarioType.REJECT)
+                .scenarioCode("마지막").subjectTemplate("제목").bodyTemplate("본문").active(true).build();
+        setField(scenario, "id", 1L);
+        given(mailScenarioRepository.findScenarios(request, 2)).willReturn(List.of(scenario));
+        given(mailScenarioRepository.countScenarios(request)).willReturn(3L);
+
+        // when
+        var result = mailScenarioService.searchScenarios(request);
+
+        // then
+        assertThat(result.content()).hasSize(1);
+        assertThat(result.hasNext()).isFalse();
+        assertThat(result.nextCursor()).isNull();
+        assertThat(result.totalCount()).isEqualTo(3);
+    }
+
+    @Test
+    @DisplayName("템플릿이 없으면 기본 조회 개수와 빈 목록을 반환한다")
+    void 템플릿이_없으면_기본_조회_개수와_빈_목록을_반환한다() {
+        // given
+        var request = new SearchMailScenarioRequest(null, null, null, null);
+        given(mailScenarioRepository.findScenarios(request, 31)).willReturn(List.of());
+
+        // when
+        var result = mailScenarioService.searchScenarios(request);
+
+        // then
+        assertThat(result.content()).isEmpty();
+        assertThat(result.size()).isEqualTo(30);
+        assertThat(result.hasNext()).isFalse();
+        assertThat(result.nextCursor()).isNull();
+        assertThat(result.totalCount()).isZero();
+    }
 
     // ── getScenarioVariables ──────────────────────────────
 

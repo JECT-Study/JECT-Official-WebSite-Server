@@ -8,9 +8,6 @@ import java.util.List;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.ject.support.admin.mail.dto.SearchMailScenarioRequest;
-import org.ject.support.common.data.PageResponse;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Repository;
 
 @Repository
@@ -19,24 +16,32 @@ public class MailScenarioQueryRepositoryImpl implements MailScenarioQueryReposit
 
     private final JPAQueryFactory queryFactory;
 
+    // 구분과 타입에 맞는 메일 템플릿을 커서 기준으로 조회
     @Override
-    public Page<MailScenario> findScenarios(SearchMailScenarioRequest request,
-                                            Pageable pageable) {
-        List<MailScenario> content = queryFactory
+    public List<MailScenario> findScenarios(SearchMailScenarioRequest request, int limit) {
+        return queryFactory
                 .selectFrom(mailScenario)
-                .where(categoryIn(request.category()), typeIn(request.type()))
-                .orderBy(mailScenario.createdAt.desc(), mailScenario.id.desc())
-                .offset(pageable.getOffset())
-                .limit(pageable.getPageSize())
+                .where(categoryIn(request.category()), typeIn(request.type()), beforeCursor(request.cursor()))
+                .orderBy(mailScenario.id.desc())
+                .limit(limit)
                 .fetch();
+    }
 
+    // 커서와 관계없이 필터에 맞는 전체 메일 템플릿 개수 조회
+    @Override
+    public long countScenarios(SearchMailScenarioRequest request) {
         Long total = queryFactory
                 .select(mailScenario.count())
                 .from(mailScenario)
                 .where(categoryIn(request.category()), typeIn(request.type()))
                 .fetchOne();
 
-        return PageResponse.from(content, pageable, total != null ? total : 0L);
+        return total != null ? total : 0L;
+    }
+
+    // ID 내림차순으로 커서 이후의 템플릿 조회
+    private BooleanExpression beforeCursor(Long cursor) {
+        return cursor == null ? null : mailScenario.id.lt(cursor);
     }
 
     private BooleanExpression categoryIn(Set<MailScenarioCategory> categories) {

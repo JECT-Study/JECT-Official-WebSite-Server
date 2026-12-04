@@ -12,8 +12,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.context.annotation.Import;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 
 @Import({QueryDslTestConfig.class, MailScenarioQueryRepositoryImpl.class})
 @DataJpaTest
@@ -32,44 +30,46 @@ class MailScenarioQueryRepositoryTest {
         ));
 
         // when
-        Page<MailScenario> categoryResult = mailScenarioRepository.findScenarios(
-                new SearchMailScenarioRequest(Set.of(MailScenarioCategory.CLUB_MEMBER), null), PageRequest.of(0, 10));
-        Page<MailScenario> typeResult = mailScenarioRepository.findScenarios(
-                new SearchMailScenarioRequest(null, Set.of(MailScenarioType.REJECT)), PageRequest.of(0, 10));
-        Page<MailScenario> combinedResult = mailScenarioRepository.findScenarios(
-                new SearchMailScenarioRequest(Set.of(MailScenarioCategory.CLUB_MEMBER), Set.of(MailScenarioType.REJECT)),
-                PageRequest.of(0, 10));
+        List<MailScenario> categoryResult = mailScenarioRepository.findScenarios(
+                new SearchMailScenarioRequest(Set.of(MailScenarioCategory.CLUB_MEMBER), null, null, 10), 10);
+        List<MailScenario> typeResult = mailScenarioRepository.findScenarios(
+                new SearchMailScenarioRequest(null, Set.of(MailScenarioType.REJECT), null, 10), 10);
+        List<MailScenario> combinedResult = mailScenarioRepository.findScenarios(
+                new SearchMailScenarioRequest(Set.of(MailScenarioCategory.CLUB_MEMBER), Set.of(MailScenarioType.REJECT), null, 10),
+                10);
 
         // then
-        assertThat(categoryResult.getContent()).extracting(MailScenario::getName)
+        assertThat(categoryResult).extracting(MailScenario::getName)
                 .containsExactlyInAnyOrder("일반 구성원 불합격", "일반 구성원 합격");
-        assertThat(typeResult.getContent()).extracting(MailScenario::getName)
+        assertThat(typeResult).extracting(MailScenario::getName)
                 .containsExactlyInAnyOrder("일반 구성원 불합격", "메이커스 불합격");
-        assertThat(combinedResult.getContent()).extracting(MailScenario::getName)
+        assertThat(combinedResult).extracting(MailScenario::getName)
                 .containsExactly("일반 구성원 불합격");
     }
 
     @Test
-    void 등록일_내림차순으로_페이지를_조회한다() {
+    void ID_내림차순으로_커서를_조회한다() {
         // given
         mailScenarioRepository.saveAll(List.of(
-                scenario("첫 번째", MailScenarioCategory.GENERAL, MailScenarioType.ETC, 1),
+                scenario("첫 번째", MailScenarioCategory.GENERAL, MailScenarioType.ETC, 3),
                 scenario("두 번째", MailScenarioCategory.GENERAL, MailScenarioType.ETC, 2),
-                scenario("세 번째", MailScenarioCategory.GENERAL, MailScenarioType.ETC, 2)
+                scenario("세 번째", MailScenarioCategory.GENERAL, MailScenarioType.ETC, 1)
         ));
 
         // when
-        Page<MailScenario> result = mailScenarioRepository.findScenarios(
-                new SearchMailScenarioRequest(null, null), PageRequest.of(0, 2));
+        List<MailScenario> result = mailScenarioRepository.findScenarios(
+                new SearchMailScenarioRequest(null, null, null, 2), 2);
 
         // then
-        assertThat(result.getContent()).extracting(MailScenario::getName)
+        assertThat(result).extracting(MailScenario::getName)
                 .containsExactly("세 번째", "두 번째");
-        assertThat(result.getContent().get(0).getId())
-                .isGreaterThan(result.getContent().get(1).getId());
-        assertThat(result.getTotalElements()).isEqualTo(3);
-        assertThat(result.getTotalPages()).isEqualTo(2);
-        assertThat(result.hasNext()).isTrue();
+        assertThat(result.get(0).getId())
+                .isGreaterThan(result.get(1).getId());
+        List<MailScenario> next = mailScenarioRepository.findScenarios(
+                new SearchMailScenarioRequest(null, null, result.get(1).getId(), 2), 2);
+        assertThat(next).extracting(MailScenario::getName).containsExactly("첫 번째");
+        assertThat(mailScenarioRepository.countScenarios(
+                new SearchMailScenarioRequest(null, null, result.get(1).getId(), 2))).isEqualTo(3);
     }
 
     @Test
@@ -83,18 +83,20 @@ class MailScenarioQueryRepositoryTest {
         ));
         SearchMailScenarioRequest request = new SearchMailScenarioRequest(
                 Set.of(MailScenarioCategory.CLUB_MEMBER, MailScenarioCategory.MAKERS),
-                Set.of(MailScenarioType.REJECT, MailScenarioType.FINAL_PASS));
+                Set.of(MailScenarioType.REJECT, MailScenarioType.FINAL_PASS), null, 1);
 
         // when
-        Page<MailScenario> first = mailScenarioRepository.findScenarios(request, PageRequest.of(0, 1));
-        Page<MailScenario> second = mailScenarioRepository.findScenarios(request, PageRequest.of(1, 1));
+        List<MailScenario> first = mailScenarioRepository.findScenarios(request, 1);
+        List<MailScenario> second = mailScenarioRepository.findScenarios(
+                new SearchMailScenarioRequest(request.category(), request.type(), first.get(0).getId(), 1), 1);
 
         // then
-        assertThat(first.getContent()).extracting(MailScenario::getName).containsExactly("메이커스 최종 합격");
-        assertThat(second.getContent()).extracting(MailScenario::getName).containsExactly("일반 구성원 불합격");
-        assertThat(first.getTotalElements()).isEqualTo(2);
-        assertThat(first.hasNext()).isTrue();
-        assertThat(second.hasNext()).isFalse();
+        assertThat(first).extracting(MailScenario::getName).containsExactly("메이커스 최종 합격");
+        assertThat(second).extracting(MailScenario::getName).containsExactly("일반 구성원 불합격");
+        assertThat(mailScenarioRepository.countScenarios(request)).isEqualTo(2);
+        assertThat(mailScenarioRepository.countScenarios(
+                new SearchMailScenarioRequest(request.category(), request.type(), first.get(0).getId(), 1)))
+                .isEqualTo(2);
     }
 
     @Test
@@ -106,12 +108,13 @@ class MailScenarioQueryRepositoryTest {
         ));
 
         // when
-        Page<MailScenario> result = mailScenarioRepository.findScenarios(
-                new SearchMailScenarioRequest(Set.of(), Set.of()), PageRequest.of(0, 10));
+        List<MailScenario> result = mailScenarioRepository.findScenarios(
+                new SearchMailScenarioRequest(Set.of(), Set.of(), null, 10), 10);
 
         // then
-        assertThat(result.getContent()).extracting(MailScenario::getName).containsExactly("메이커스", "일반 구성원");
-        assertThat(result.getTotalElements()).isEqualTo(2);
+        assertThat(result).extracting(MailScenario::getName).containsExactly("메이커스", "일반 구성원");
+        assertThat(mailScenarioRepository.countScenarios(
+                new SearchMailScenarioRequest(Set.of(), Set.of(), null, 10))).isEqualTo(2);
     }
 
     private MailScenario scenario(String name,
