@@ -268,12 +268,12 @@ class MailDispatchQueryMysqlTest extends TestSupport {
         // when
         var detail = queryService.getJob(3L, job.getId());
         var scheduledJobs = queryService.searchJobs(3L,
-                new MailDispatchJobSearchCondition(null, MailDispatchJobStatus.SCHEDULED), PageRequest.of(0, 10));
+                new MailDispatchJobSearchCondition(null, MailDispatchJobStatus.SCHEDULED, null, 10));
 
         // then
         assertThat(detail.status()).isEqualTo(MailDispatchJobStatus.SCHEDULED);
         assertThat(detail.scheduledAt()).isEqualTo(scheduledAt);
-        assertThat(scheduledJobs.getContent()).extracting(MailDispatchJobResponse::dispatchJobId)
+        assertThat(scheduledJobs.content()).extracting(MailDispatchJobResponse::dispatchJobId)
                 .containsExactly(job.getId());
         assertThat(targetRepository.findByDispatchJobIdAndApplyId(job.getId(), 10L).orElseThrow()
                 .getSelectionResultSnapshot()).isEqualTo("PASSED");
@@ -350,7 +350,7 @@ class MailDispatchQueryMysqlTest extends TestSupport {
     }
 
     @Test
-    void 같은_요청_시각의_본인_작업을_ID_내림차순으로_페이지_조회한다() {
+    void 같은_요청_시각의_본인_작업을_ID_내림차순으로_커서_조회한다() {
         // given
         var first = createJob(3L, 2L, 10L);
         var second = createJob(3L, 2L, 20L);
@@ -361,24 +361,24 @@ class MailDispatchQueryMysqlTest extends TestSupport {
 
         // when
         var page0 = queryService.searchJobs(
-                3L, new MailDispatchJobSearchCondition(null, null), PageRequest.of(0, 2));
+                3L, new MailDispatchJobSearchCondition(null, null, null, 2));
         var page1 = queryService.searchJobs(
-                3L, new MailDispatchJobSearchCondition(null, null), PageRequest.of(1, 2));
+                3L, new MailDispatchJobSearchCondition(null, null, page0.nextCursor(), 2));
         var filtered = queryService.searchJobs(
-                3L, new MailDispatchJobSearchCondition(2L, MailDispatchJobStatus.REQUESTED), PageRequest.of(0, 10));
+                3L, new MailDispatchJobSearchCondition(2L, MailDispatchJobStatus.REQUESTED, second.getId(), 10));
 
         // then
-        assertThat(page0.getContent()).extracting(MailDispatchJobResponse::dispatchJobId)
+        assertThat(page0.content()).extracting(MailDispatchJobResponse::dispatchJobId)
                 .containsExactly(third.getId(), second.getId());
-        assertThat(page0.getTotalElements()).isEqualTo(3);
+        assertThat(page0.totalCount()).isEqualTo(3);
         assertThat(page0.hasNext()).isTrue();
-        assertThat(page1.getContent()).extracting(MailDispatchJobResponse::dispatchJobId)
+        assertThat(page1.content()).extracting(MailDispatchJobResponse::dispatchJobId)
                 .containsExactly(first.getId());
-        assertThat(page1.getTotalElements()).isEqualTo(3);
+        assertThat(page1.totalCount()).isEqualTo(3);
         assertThat(page1.hasNext()).isFalse();
-        assertThat(filtered.getContent()).extracting(MailDispatchJobResponse::dispatchJobId)
-                .containsExactly(second.getId(), first.getId());
-        assertThat(filtered.getTotalElements()).isEqualTo(2);
+        assertThat(filtered.content()).extracting(MailDispatchJobResponse::dispatchJobId)
+                .containsExactly(first.getId());
+        assertThat(filtered.totalCount()).isEqualTo(2);
     }
 
     @ParameterizedTest

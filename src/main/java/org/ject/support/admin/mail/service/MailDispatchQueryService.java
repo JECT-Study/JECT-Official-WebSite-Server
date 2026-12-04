@@ -11,7 +11,7 @@ import org.ject.support.admin.mail.exception.MailErrorCode;
 import org.ject.support.admin.mail.exception.MailException;
 import org.ject.support.admin.mail.repository.MailDispatchJobRepository;
 import org.ject.support.admin.mail.repository.MailDispatchTargetRepository;
-import org.ject.support.common.data.PageResponse;
+import org.ject.support.common.response.CursorPageResponse;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -25,15 +25,19 @@ public class MailDispatchQueryService {
     private final MailDispatchJobRepository mailDispatchJobRepository;
     private final MailDispatchTargetRepository mailDispatchTargetRepository;
 
-    public Page<MailDispatchJobResponse> searchJobs(Long requestedByAdminId,
-                                                    MailDispatchJobSearchCondition condition,
-                                                    Pageable pageable) {
-        Page<MailDispatchJob> page = mailDispatchJobRepository.findJobs(
-                requestedByAdminId, condition, pageable);
-        List<MailDispatchJobResponse> content = page.getContent().stream()
+    // 관리자 본인의 발송 이력과 필터에 맞는 전체 개수를 커서 기반으로 조회
+    public CursorPageResponse<MailDispatchJobResponse> searchJobs(Long requestedByAdminId,
+                                                                MailDispatchJobSearchCondition condition) {
+        int size = condition.getSizeOrDefault();
+        List<MailDispatchJob> jobs = mailDispatchJobRepository.findJobs(requestedByAdminId, condition, size + 1);
+        boolean hasNext = jobs.size() > size;
+        List<MailDispatchJob> pageContent = hasNext ? jobs.subList(0, size) : jobs;
+        Long nextCursor = hasNext ? pageContent.get(pageContent.size() - 1).getId() : null;
+        List<MailDispatchJobResponse> content = pageContent.stream()
                 .map(MailDispatchJobResponse::from)
                 .toList();
-        return PageResponse.from(content, pageable, page.getTotalElements());
+        long totalCount = mailDispatchJobRepository.countJobs(requestedByAdminId, condition);
+        return CursorPageResponse.of(content, size, hasNext, nextCursor, totalCount);
     }
 
     public MailDispatchJobResponse getJob(Long requestedByAdminId, Long dispatchJobId) {
