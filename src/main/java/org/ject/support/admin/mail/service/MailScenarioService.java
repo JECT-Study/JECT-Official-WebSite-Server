@@ -4,13 +4,12 @@ import java.util.List;
 import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import org.ject.support.admin.mail.domain.MailScenario;
-import org.ject.support.admin.mail.domain.MailScenarioCategory;
 import org.ject.support.admin.mail.domain.MailScenarioRepository;
-import org.ject.support.admin.mail.domain.MailScenarioType;
 import org.ject.support.admin.mail.domain.ReservedMailVariable;
 import org.ject.support.admin.mail.dto.MailScenarioRequest;
 import org.ject.support.admin.mail.dto.MailScenarioResponse;
 import org.ject.support.admin.mail.dto.MailScenarioVariableResponse;
+import org.ject.support.admin.mail.dto.SearchMailScenarioRequest;
 import org.ject.support.admin.mail.exception.MailErrorCode;
 import org.ject.support.admin.mail.exception.MailException;
 import org.ject.support.common.data.PageResponse;
@@ -30,10 +29,9 @@ public class MailScenarioService {
     private final MailScenarioRepository mailScenarioRepository;
     private final MailTemplateValidator mailTemplateValidator;
 
-    public Page<MailScenarioResponse> searchScenarios(MailScenarioCategory category,
-                                                      MailScenarioType type,
+    public Page<MailScenarioResponse> searchScenarios(SearchMailScenarioRequest request,
                                                       Pageable pageable) {
-        Page<MailScenario> scenarioPage = mailScenarioRepository.findScenarios(category, type, pageable);
+        Page<MailScenario> scenarioPage = mailScenarioRepository.findScenarios(request, pageable);
         List<MailScenarioResponse> content = scenarioPage.getContent().stream()
                 .map(MailScenarioResponse::from)
                 .toList();
