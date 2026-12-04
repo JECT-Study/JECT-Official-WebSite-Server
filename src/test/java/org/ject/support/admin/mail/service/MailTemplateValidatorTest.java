@@ -15,14 +15,14 @@ class MailTemplateValidatorTest {
     @Test
     @DisplayName("정상 placeholder 문법은 통과한다")
     void validateSyntax_Success() {
-        assertThatCode(() -> validator.validateSyntax("[JECT] ${RECRUIT_NAME} 안내 ${NAME}"))
+        assertThatCode(() -> validator.validateSyntax("[JECT] {RECRUIT_NAME} 안내 {NAME}"))
                 .doesNotThrowAnyException();
     }
 
     @Test
     @DisplayName("닫히지 않은 placeholder는 문법 오류를 발생시킨다")
     void validateSyntax_Fail() {
-        assertThatThrownBy(() -> validator.validateSyntax("[JECT] ${RECRUIT_NAME 안내"))
+        assertThatThrownBy(() -> validator.validateSyntax("[JECT] {RECRUIT_NAME 안내"))
                 .isInstanceOf(MailException.class)
                 .extracting("errorCode")
                 .isEqualTo(MailErrorCode.INVALID_TEMPLATE_SYNTAX);
@@ -31,7 +31,7 @@ class MailTemplateValidatorTest {
     @Test
     @DisplayName("placeholder 키 형식이 맞지 않으면 문법 오류를 발생시킨다")
     void validateSyntax_InvalidKeyFormat() {
-        assertThatThrownBy(() -> validator.validateSyntax("[JECT] ${RECRUIT NAME} 안내"))
+        assertThatThrownBy(() -> validator.validateSyntax("[JECT] {RECRUIT NAME} 안내"))
                 .isInstanceOf(MailException.class)
                 .extracting("errorCode")
                 .isEqualTo(MailErrorCode.INVALID_TEMPLATE_SYNTAX);
@@ -41,7 +41,7 @@ class MailTemplateValidatorTest {
     @DisplayName("허용 목록에 없는 placeholder는 예외를 발생시키며 누락된 모든 키를 메시지에 포함한다")
     void validateAllowedPlaceholders_Fail_WithMultipleKeys() {
         assertThatThrownBy(() -> validator.validateAllowedPlaceholders(
-                "안녕하세요 ${UNKNOWN_KEY_1}님, ${UNKNOWN_KEY_2}를 확인해주세요. ${name}님."))
+                "안녕하세요 {UNKNOWN_KEY_1}님, {UNKNOWN_KEY_2}를 확인해주세요. {name}님."))
                 .isInstanceOf(MailException.class)
                 .hasMessageContaining("허용되지 않은 템플릿 변수가 포함되어 있습니다")
                 .hasMessageContaining("UNKNOWN_KEY_1")
@@ -63,7 +63,7 @@ class MailTemplateValidatorTest {
     @DisplayName("렌더링 후 남은 placeholder는 지원 ID와 키를 포함한 오류를 발생시킨다")
     void 렌더링_후_남은_placeholder는_지원_ID와_키를_포함한_오류를_발생시킨다() {
         assertThatThrownBy(() -> validator.validateResolvedTemplate(
-                "안녕하세요 ${recruitment_name}님", 42L))
+                "안녕하세요 {recruitment_name}님", 42L))
                 .isInstanceOf(MailException.class)
                 .hasMessageContaining("42")
                 .hasMessageContaining("recruitment_name")
