@@ -21,8 +21,6 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
-import org.springframework.data.domain.PageImpl;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.util.List;
@@ -30,6 +28,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
@@ -57,39 +56,93 @@ class AdminAccountServiceTest extends UnitTestSupport {
     @Test
     void 관리자_계정_목록_조회_성공() {
         // given
-        var pageable = PageRequest.of(0, 20);
         var condition = new AdminAccountSearchCondition(
                 List.of(Role.ADMIN, Role.SUPPORTER),
-                List.of(MemberStatus.ACTIVE));
+                List.of(MemberStatus.ACTIVE), null, 20);
         var projection = new ApplicantAccountProjection(1L, TEST_EMAIL, "김젝트", Role.ADMIN, MemberStatus.ACTIVE);
-        var page = new PageImpl<>(List.of(projection), pageable, 1);
 
-        given(applicantRepository.findAccounts(condition, pageable)).willReturn(page);
+        given(applicantRepository.findAccounts(condition, 21)).willReturn(List.of(projection));
+        given(applicantRepository.countAccounts(condition)).willReturn(1L);
 
         // when
-        var result = adminAccountService.findAccounts(condition, pageable);
+        var result = adminAccountService.findAccounts(condition);
 
         // then
-        assertThat(result.getContent())
+        assertThat(result.content())
                 .containsExactly(new AdminAccountResponse(1L, TEST_EMAIL, "김젝트", Role.ADMIN, MemberStatus.ACTIVE));
-        verify(applicantRepository).findAccounts(condition, pageable);
+        assertThat(result.totalCount()).isEqualTo(1);
+        assertThat(result.hasNext()).isFalse();
+        assertThat(result.nextCursor()).isNull();
     }
 
     @Test
     void 관리자_계정_목록_조회_실패_관리자_계정_유형이_아닌_role_필터() {
         // given
-        var pageable = PageRequest.of(0, 20);
         var condition = new AdminAccountSearchCondition(
                 List.of(Role.ADMIN, Role.SEMESTER),
-                List.of(MemberStatus.ACTIVE));
+                List.of(MemberStatus.ACTIVE), null, 20);
 
         // when, then
-        assertThatThrownBy(() -> adminAccountService.findAccounts(condition, pageable))
+        assertThatThrownBy(() -> adminAccountService.findAccounts(condition))
                 .isInstanceOf(AdminException.class)
                 .extracting(e -> ((AdminException) e).getErrorCode())
                 .isEqualTo(AdminErrorCode.INVALID_ADMIN_ACCOUNT_ROLE);
 
-        verify(applicantRepository, never()).findAccounts(any(), eq(pageable));
+        verify(applicantRepository, never()).findAccounts(any(), anyInt());
+    }
+
+    @Test
+    void 요청_개수만큼_계정을_반환하고_다음_커서를_제공한다() {
+        // given
+        var condition = new AdminAccountSearchCondition(List.of(Role.ADMIN), null, null, 1);
+        var first = new ApplicantAccountProjection(2L, TEST_EMAIL, "김젝트", Role.ADMIN, MemberStatus.ACTIVE);
+        var second = new ApplicantAccountProjection(1L, "other@ject.kr", "이젝트", Role.ADMIN, MemberStatus.ACTIVE);
+        given(applicantRepository.findAccounts(condition, 2)).willReturn(List.of(first, second));
+        given(applicantRepository.countAccounts(condition)).willReturn(3L);
+
+        // when
+        var result = adminAccountService.findAccounts(condition);
+
+        // then
+        assertThat(result.content()).extracting(AdminAccountResponse::id).containsExactly(2L);
+        assertThat(result.hasNext()).isTrue();
+        assertThat(result.nextCursor()).isEqualTo(2L);
+        assertThat(result.totalCount()).isEqualTo(3);
+    }
+
+    @Test
+    void 마지막_페이지에서도_필터에_맞는_전체_개수를_유지한다() {
+        // given
+        var condition = new AdminAccountSearchCondition(List.of(Role.ADMIN), null, 2L, 1);
+        var account = new ApplicantAccountProjection(1L, TEST_EMAIL, "김젝트", Role.ADMIN, MemberStatus.ACTIVE);
+        given(applicantRepository.findAccounts(condition, 2)).willReturn(List.of(account));
+        given(applicantRepository.countAccounts(condition)).willReturn(3L);
+
+        // when
+        var result = adminAccountService.findAccounts(condition);
+
+        // then
+        assertThat(result.content()).hasSize(1);
+        assertThat(result.hasNext()).isFalse();
+        assertThat(result.nextCursor()).isNull();
+        assertThat(result.totalCount()).isEqualTo(3);
+    }
+
+    @Test
+    void 계정이_없으면_기본_조회_개수와_빈_목록을_반환한다() {
+        // given
+        var condition = new AdminAccountSearchCondition(null, null, null, null);
+        given(applicantRepository.findAccounts(condition, 31)).willReturn(List.of());
+
+        // when
+        var result = adminAccountService.findAccounts(condition);
+
+        // then
+        assertThat(result.content()).isEmpty();
+        assertThat(result.size()).isEqualTo(30);
+        assertThat(result.hasNext()).isFalse();
+        assertThat(result.nextCursor()).isNull();
+        assertThat(result.totalCount()).isZero();
     }
 
     @Test
