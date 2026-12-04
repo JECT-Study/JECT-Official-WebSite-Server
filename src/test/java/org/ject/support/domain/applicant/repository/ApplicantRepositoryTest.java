@@ -20,8 +20,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.context.annotation.Import;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.LocalDateTime;
@@ -211,13 +209,13 @@ class ApplicantRepositoryTest {
         applicantRepository.saveAll(List.of(admin, operations, semester, deleted));
 
         // when
-        Page<ApplicantAccountProjection> result = applicantRepository.findAccounts(
-                new AdminAccountSearchCondition(null, null),
-                PageRequest.of(0, 20));
+        List<ApplicantAccountProjection> result = applicantRepository.findAccounts(
+                new AdminAccountSearchCondition(null, null, null, 20), 20);
 
         // then
-        assertThat(result.getTotalElements()).isEqualTo(2);
-        assertThat(result.getContent())
+        assertThat(applicantRepository.countAccounts(new AdminAccountSearchCondition(null, null, null, 20)))
+                .isEqualTo(2);
+        assertThat(result)
                 .extracting(ApplicantAccountProjection::email)
                 .containsExactlyInAnyOrder("admin@ject.kr", "operations@ject.kr");
     }
@@ -235,40 +233,43 @@ class ApplicantRepositoryTest {
 
         AdminAccountSearchCondition condition = new AdminAccountSearchCondition(
                 List.of(Role.ADMIN, Role.SUPPORTER),
-                List.of(MemberStatus.ACTIVE));
+                List.of(MemberStatus.ACTIVE), null, 20);
 
         // when
-        Page<ApplicantAccountProjection> result = applicantRepository.findAccounts(condition, PageRequest.of(0, 20));
+        List<ApplicantAccountProjection> result = applicantRepository.findAccounts(condition, 20);
 
         // then
-        assertThat(result.getTotalElements()).isEqualTo(2);
-        assertThat(result.getContent())
+        assertThat(applicantRepository.countAccounts(condition)).isEqualTo(2);
+        assertThat(result)
                 .extracting(ApplicantAccountProjection::email)
                 .containsExactlyInAnyOrder("active-admin@ject.kr", "active-supporter@ject.kr");
     }
 
     @Test
-    void 페이지네이션과_기본_정렬을_적용한다() {
+    void 커서_페이징과_기본_정렬을_적용한다() {
         // given
         Applicant first = createApplicant("첫번째", "01011112229", "first@ject.kr", BE, Role.ADMIN);
         Applicant second = createApplicant("두번째", "01011112230", "second@ject.kr", BE, Role.ADMIN);
         Applicant third = createApplicant("세번째", "01011112234", "third@ject.kr", BE, Role.ADMIN);
-        setCreatedAt(first, LocalDateTime.of(2026, 1, 1, 0, 0));
+        setCreatedAt(first, LocalDateTime.of(2026, 1, 3, 0, 0));
         setCreatedAt(second, LocalDateTime.of(2026, 1, 2, 0, 0));
-        setCreatedAt(third, LocalDateTime.of(2026, 1, 3, 0, 0));
+        setCreatedAt(third, null);
         applicantRepository.saveAll(List.of(first, second, third));
         applicantRepository.flush();
 
         // when
-        Page<ApplicantAccountProjection> result = applicantRepository.findAccounts(
-                new AdminAccountSearchCondition(null, null),
-                PageRequest.of(0, 2));
+        List<ApplicantAccountProjection> result = applicantRepository.findAccounts(
+                new AdminAccountSearchCondition(null, null, null, 2), 2);
 
         // then
-        assertThat(result.getTotalElements()).isEqualTo(3);
-        assertThat(result.getContent())
+        assertThat(applicantRepository.countAccounts(
+                new AdminAccountSearchCondition(null, null, second.getId(), 2))).isEqualTo(3);
+        assertThat(result)
                 .extracting(ApplicantAccountProjection::email)
                 .containsExactly("third@ject.kr", "second@ject.kr");
+        List<ApplicantAccountProjection> next = applicantRepository.findAccounts(
+                new AdminAccountSearchCondition(null, null, second.getId(), 2), 2);
+        assertThat(next).extracting(ApplicantAccountProjection::email).containsExactly("first@ject.kr");
     }
 
     private Applicant createApplicant(String name, String phoneNumber, String email, JobFamily jobFamily, Role role) {
