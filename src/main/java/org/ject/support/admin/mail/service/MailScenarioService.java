@@ -12,9 +12,7 @@ import org.ject.support.admin.mail.dto.MailScenarioVariableResponse;
 import org.ject.support.admin.mail.dto.SearchMailScenarioRequest;
 import org.ject.support.admin.mail.exception.MailErrorCode;
 import org.ject.support.admin.mail.exception.MailException;
-import org.ject.support.common.data.PageResponse;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
+import org.ject.support.common.response.CursorPageResponse;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -29,13 +27,18 @@ public class MailScenarioService {
     private final MailScenarioRepository mailScenarioRepository;
     private final MailTemplateValidator mailTemplateValidator;
 
-    public Page<MailScenarioResponse> searchScenarios(SearchMailScenarioRequest request,
-                                                      Pageable pageable) {
-        Page<MailScenario> scenarioPage = mailScenarioRepository.findScenarios(request, pageable);
-        List<MailScenarioResponse> content = scenarioPage.getContent().stream()
+    // 메일 템플릿과 필터에 맞는 전체 개수를 커서 기반으로 조회
+    public CursorPageResponse<MailScenarioResponse> searchScenarios(SearchMailScenarioRequest request) {
+        int size = request.getSizeOrDefault();
+        List<MailScenario> scenarios = mailScenarioRepository.findScenarios(request, size + 1);
+        boolean hasNext = scenarios.size() > size;
+        List<MailScenario> pageContent = hasNext ? scenarios.subList(0, size) : scenarios;
+        Long nextCursor = hasNext ? pageContent.get(pageContent.size() - 1).getId() : null;
+        List<MailScenarioResponse> content = pageContent.stream()
                 .map(MailScenarioResponse::from)
                 .toList();
-        return PageResponse.from(content, pageable, scenarioPage.getTotalElements());
+        long totalCount = mailScenarioRepository.countScenarios(request);
+        return CursorPageResponse.of(content, size, hasNext, nextCursor, totalCount);
     }
 
     public MailScenarioVariableResponse getScenarioVariables(Long scenarioId) {
