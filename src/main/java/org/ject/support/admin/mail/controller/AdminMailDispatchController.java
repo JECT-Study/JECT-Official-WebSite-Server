@@ -2,7 +2,6 @@ package org.ject.support.admin.mail.controller;
 
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.ject.support.admin.mail.domain.MailDispatchJobStatus;
 import org.ject.support.admin.mail.domain.MailDispatchTargetStatus;
 import org.ject.support.admin.mail.dto.MailDispatchJobResponse;
 import org.ject.support.admin.mail.dto.MailDispatchJobSearchCondition;
@@ -13,13 +12,16 @@ import org.ject.support.admin.mail.dto.SendMailDispatchRequest;
 import org.ject.support.admin.mail.service.MailDispatchCancellationService;
 import org.ject.support.admin.mail.service.MailDispatchQueryService;
 import org.ject.support.admin.mail.service.MailDispatchUseCase;
+import org.ject.support.common.response.CursorPageResponse;
 import org.ject.support.common.security.AuthPrincipal;
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort.Direction;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -40,13 +42,10 @@ public class AdminMailDispatchController implements AdminMailDispatchApiSpec {
 
     @Override
     @GetMapping
-    public Page<MailDispatchJobResponse> searchJobs(
+    public CursorPageResponse<MailDispatchJobResponse> searchJobs(
             @AuthPrincipal Long requestedByAdminId,
-            @RequestParam(required = false) Long recruitId,
-            @RequestParam(required = false) MailDispatchJobStatus status,
-            @PageableDefault(size = 10, sort = "requestedAt", direction = Direction.DESC) Pageable pageable) {
-        return mailDispatchQueryService.searchJobs(
-                requestedByAdminId, new MailDispatchJobSearchCondition(recruitId, status), pageable);
+            @ParameterObject @ModelAttribute @Valid MailDispatchJobSearchCondition condition) {
+        return mailDispatchQueryService.searchJobs(requestedByAdminId, condition);
     }
 
     @Override
