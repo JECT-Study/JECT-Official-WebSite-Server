@@ -21,6 +21,8 @@ import lombok.*;
 import org.hibernate.annotations.SQLDelete;
 import org.hibernate.annotations.SQLRestriction;
 import org.ject.support.domain.base.BaseTimeEntity;
+import org.ject.support.common.audit.Auditable;
+import org.ject.support.common.audit.SoftDeletable;
 import org.ject.support.domain.member.ActivityStatus;
 import org.ject.support.domain.member.Availability;
 import org.ject.support.domain.member.CareerDetails;
@@ -42,7 +44,7 @@ import org.ject.support.domain.recruit.domain.RecruitTypeDetail;
 @SQLRestriction("is_deleted = false")
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @AllArgsConstructor(access = AccessLevel.PRIVATE)
-public class MemberActivity extends BaseTimeEntity {
+public class MemberActivity extends BaseTimeEntity implements Auditable, SoftDeletable {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -349,6 +351,13 @@ public class MemberActivity extends BaseTimeEntity {
     // 구성원 활동 삭제 처리
     public void delete(){
         this.isDeleted = true;
+    }
+
+    // 활동 변경이력을 상위 구성원 ID로 연결
+    @Override
+    public String resolveAuditTargetId(String entityId, String contextTargetId) {
+        return memberId == null ? Auditable.super.resolveAuditTargetId(entityId, contextTargetId)
+            : String.valueOf(memberId);
     }
 
     // 구성원 유형별 활동 상태 검증

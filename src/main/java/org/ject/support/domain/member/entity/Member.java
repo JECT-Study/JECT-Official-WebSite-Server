@@ -15,6 +15,8 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.ject.support.common.audit.Auditable;
+import org.ject.support.common.audit.SoftDeletable;
 import org.hibernate.annotations.SQLDelete;
 import org.hibernate.annotations.SQLRestriction;
 import org.ject.support.common.util.StringListConverter;
@@ -31,7 +33,7 @@ import java.util.List;
 @Builder(access = AccessLevel.PRIVATE)
 @AllArgsConstructor(access = AccessLevel.PRIVATE)
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-public class Member extends BaseTimeEntity {
+public class Member extends BaseTimeEntity implements Auditable, SoftDeletable {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -60,7 +62,6 @@ public class Member extends BaseTimeEntity {
     @Column(name = "is_deleted", nullable = false)
     @Builder.Default
     private Boolean isDeleted = false;
-
 
     public static Member create(
         String name,
@@ -108,5 +109,11 @@ public class Member extends BaseTimeEntity {
     // 구성원 삭제 처리
     public void delete(){
         this.isDeleted = true;
+    }
+
+    // 구성원 변경이력 조회 대상 ID 반환
+    @Override
+    public String resolveAuditTargetId(String entityId, String contextTargetId) {
+        return entityId;
     }
 }

@@ -13,6 +13,7 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.ject.support.common.audit.Auditable;
 import org.ject.support.domain.base.BaseTimeEntity;
 import org.ject.support.domain.member.ParticipationStatus;
 
@@ -22,7 +23,7 @@ import org.ject.support.domain.member.ParticipationStatus;
 @Table(name = "event_participation")
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @AllArgsConstructor(access = AccessLevel.PRIVATE)
-public class EventParticipation extends BaseTimeEntity {
+public class EventParticipation extends BaseTimeEntity implements Auditable {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
