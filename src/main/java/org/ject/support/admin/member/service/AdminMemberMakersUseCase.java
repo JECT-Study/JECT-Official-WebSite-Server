@@ -12,6 +12,8 @@ import org.ject.support.admin.member.dto.response.MemberMakersDetailResponse;
 import org.ject.support.admin.member.dto.response.MemberMakersListResponse;
 import org.ject.support.admin.member.dto.result.MemberPageResult;
 import org.ject.support.common.response.CursorPageResponse;
+import org.ject.support.common.audit.Audit;
+import org.ject.support.domain.changehistory.domain.ChangeActionType;
 import org.ject.support.domain.member.MemberType;
 import org.ject.support.admin.member.dto.command.EditMemberActivityCommand;
 import org.ject.support.admin.member.dto.command.EditMemberCommand;
@@ -30,6 +32,7 @@ public class AdminMemberMakersUseCase {
 
 	// 메이커스팀 구성원 추가
 	@Transactional
+	@Audit(domain = "MEMBER", action = ChangeActionType.CREATE)
 	public void createMemberMakers(CreateMemberMakersRequest request) {
 		// email 기준 기존 Member 조회 또는 신규 생성
 		Long memberId = adminMemberService.findOrCreateMember(request);
@@ -61,6 +64,7 @@ public class AdminMemberMakersUseCase {
 
 	// 메이커스팀 구성원 정보 편집
 	@Transactional
+	@Audit(domain = "MEMBER", action = ChangeActionType.UPDATE)
 	public void editMemberMakers(Long memberActivityId, UpdateMemberMakersRequest request) {
 		Long memberId = adminMemberActivityService.editMemberMakersActivity(
 			memberActivityId,
@@ -73,6 +77,7 @@ public class AdminMemberMakersUseCase {
 
 	// 메이커스팀 구성원 단건 삭제
 	@Transactional
+	@Audit(domain = "MEMBER", action = ChangeActionType.DELETE)
 	public void deleteMemberMakers(Long memberActivityId) {
 		Long memberId = adminMemberActivityService.deleteMemberActivity(memberActivityId, MemberType.MAKERS);
 		adminMemberService.deleteMemberIfNoActivity(memberId);
@@ -80,6 +85,7 @@ public class AdminMemberMakersUseCase {
 
 	// 메이커스팀 구성원 일괄 삭제
 	@Transactional
+	@Audit(domain = "MEMBER", action = ChangeActionType.DELETE)
 	public void deleteMemberMakersList(DeleteMembersRequest request) {
 		Set<Long> memberIds = adminMemberActivityService.deleteMemberActivities(
 			request.memberActivityIds(),

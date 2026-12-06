@@ -21,9 +21,11 @@ import org.ject.support.admin.member.dto.request.MemberMakersListRequest;
 import org.ject.support.admin.member.dto.request.MemberSemesterSearchCondition;
 import org.ject.support.admin.member.dto.request.MemberSupportersListRequest;
 import org.ject.support.admin.member.dto.result.MemberPageResult;
+import org.ject.support.common.audit.Audit;
 import org.ject.support.domain.member.ActivityStatus;
 import org.ject.support.domain.member.MemberType;
 import org.ject.support.domain.member.ParticipationStatus;
+import org.ject.support.domain.changehistory.domain.ChangeActionType;
 import org.ject.support.admin.member.dto.command.EditMemberActivityCommand;
 import org.ject.support.admin.member.dto.command.EditMemberMakersCommand;
 import org.ject.support.admin.member.dto.command.EditMemberSemesterCommand;
@@ -177,6 +179,7 @@ public class AdminMemberActivityService {
 	}
 
 	// 일반 구성원 행사 참여 상태 수정
+	@Audit(domain = "MEMBER", action = ChangeActionType.UPDATE, targetId = "#memberActivity.memberId")
 	public void editEventParticipation(MemberActivity memberActivity, Long semesterEventId, ParticipationStatus participationStatus) {
 		if (participationStatus == null) {
 			memberActivity.unassignEventParticipation(semesterEventId);

@@ -14,6 +14,8 @@ import org.ject.support.admin.member.dto.response.MemberSupportersDetailResponse
 import org.ject.support.admin.member.dto.response.MemberSupportersListResponse;
 import org.ject.support.admin.member.dto.result.MemberPageResult;
 import org.ject.support.common.response.CursorPageResponse;
+import org.ject.support.common.audit.Audit;
+import org.ject.support.domain.changehistory.domain.ChangeActionType;
 import org.ject.support.domain.member.MemberType;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -29,6 +31,7 @@ public class AdminMemberSupportersUseCase {
 
 	// 운영 서포터즈 구성원 추가
 	@Transactional
+	@Audit(domain = "MEMBER", action = ChangeActionType.CREATE)
 	public void createMemberSupporters(CreateMemberSupportersRequest request) {
 		// TODO: ACTIVE 구성원 동시 등록 경쟁 조건 점검 및 해결 필요
 		// email 기준 기존 Member 조회 또는 신규 생성
@@ -60,6 +63,7 @@ public class AdminMemberSupportersUseCase {
 
 	// 운영 서포터즈 구성원 정보 편집
 	@Transactional
+	@Audit(domain = "MEMBER", action = ChangeActionType.UPDATE)
 	public void editMemberSupporters(Long memberActivityId, UpdateMemberSupportersRequest request) {
 		Long memberId = adminMemberActivityService.editMemberSupportersActivity(
 			memberActivityId,
@@ -72,6 +76,7 @@ public class AdminMemberSupportersUseCase {
 
 	// 운영 서포터즈 구성원 단건 삭제
 	@Transactional
+	@Audit(domain = "MEMBER", action = ChangeActionType.DELETE)
 	public void deleteMemberSupporters(Long memberActivityId) {
 		Long memberId = adminMemberActivityService.deleteMemberActivity(memberActivityId, MemberType.SUPPORTERS);
 		adminMemberService.deleteMemberIfNoActivity(memberId);
@@ -79,6 +84,7 @@ public class AdminMemberSupportersUseCase {
 
 	// 운영 서포터즈 구성원 일괄 삭제
 	@Transactional
+	@Audit(domain = "MEMBER", action = ChangeActionType.DELETE)
 	public void deleteMemberSupportersList(DeleteMembersRequest request) {
 		Set<Long> memberIds = adminMemberActivityService.deleteMemberActivities(
 			request.memberActivityIds(),
