@@ -29,7 +29,8 @@ public class AuditInsertEventListener implements PostInsertEventListener {
         Map<String, Object> afterState = AuditStateSerializer.toStateMap(
             propertyNames, event.getState(), event.getPersister().getPropertyTypes(), event.getSession());
 
-        context.addDetail(ChangeDetail.create(
+        String targetId = ((Auditable) entity).resolveAuditTargetId(String.valueOf(event.getId()), context.getTargetId());
+        context.addDetail(targetId, ChangeDetail.create(
             entity.getClass().getSimpleName(),
             String.valueOf(event.getId()),
             ChangeActionType.CREATE,

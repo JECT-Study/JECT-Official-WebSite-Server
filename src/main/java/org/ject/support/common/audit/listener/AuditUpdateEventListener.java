@@ -74,7 +74,8 @@ public class AuditUpdateEventListener implements PreUpdateEventListener {
 
         ChangeActionType actionType = resolveActionType(entity, propertyNames, oldState, newState);
 
-        context.addDetail(ChangeDetail.create(
+        String targetId = ((Auditable) entity).resolveAuditTargetId(String.valueOf(event.getId()), context.getTargetId());
+        context.addDetail(targetId, ChangeDetail.create(
             entity.getClass().getSimpleName(),
             String.valueOf(event.getId()),
             actionType,
