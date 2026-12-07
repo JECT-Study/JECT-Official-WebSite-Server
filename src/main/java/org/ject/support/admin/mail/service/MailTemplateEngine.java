@@ -25,6 +25,6 @@ public class MailTemplateEngine {
             return EMPTY;
         }
         Map<String, Object> safeVariables = variables != null ? variables : Map.of();
-        return new StringSubstitutor(safeVariables).replace(template);
+        return new StringSubstitutor(safeVariables, "{", "}").replace(template);
     }
 }

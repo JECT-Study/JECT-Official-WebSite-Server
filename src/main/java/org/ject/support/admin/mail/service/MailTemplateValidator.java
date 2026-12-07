@@ -13,11 +13,11 @@ import org.springframework.stereotype.Component;
 @Component
 public class MailTemplateValidator {
 
-    private static final Pattern PLACEHOLDER_PATTERN = Pattern.compile("\\$\\{([A-Za-z0-9_]+)}");
+    private static final Pattern PLACEHOLDER_PATTERN = Pattern.compile("\\{([A-Za-z0-9_]+)}");
     private static final Pattern PLACEHOLDER_KEY_PATTERN = Pattern.compile("[A-Za-z0-9_]+");
 
     /**
-     * ${KEY} 형태의 기본 문법이 올바른지 검증합니다.
+     * {KEY} 형태의 기본 문법 검증
      */
     public void validateSyntax(String template) {
         if (template == null) {
@@ -26,17 +26,17 @@ public class MailTemplateValidator {
 
         int startIndex = 0;
         while (true) {
-            int open = template.indexOf("${", startIndex);
+            int open = template.indexOf('{', startIndex);
             if (open < 0) {
                 return;
             }
 
-            int close = template.indexOf('}', open + 2);
+            int close = template.indexOf('}', open + 1);
             if (close < 0) {
                 throw new MailException(MailErrorCode.INVALID_TEMPLATE_SYNTAX);
             }
 
-            String key = template.substring(open + 2, close);
+            String key = template.substring(open + 1, close);
             if (!PLACEHOLDER_KEY_PATTERN.matcher(key).matches()) {
                 throw new MailException(MailErrorCode.INVALID_TEMPLATE_SYNTAX);
             }

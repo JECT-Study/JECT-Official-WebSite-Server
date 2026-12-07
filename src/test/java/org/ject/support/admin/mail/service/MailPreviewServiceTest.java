@@ -52,8 +52,8 @@ class MailPreviewServiceTest extends UnitTestSupport {
     @DisplayName("지원자 정보로 제목과 본문의 시스템 변수를 치환한다")
     void 지원자_정보로_제목과_본문의_시스템_변수를_치환한다() {
         MailScenario scenario = scenario(
-                "  ${name} ${recruitment_name}  ",
-                "${recruitment_name} 지원자 ${name}님, 면접 일시: 2026-02-28 10:00",
+                "  {name} {recruitment_name}  ",
+                "{recruitment_name} 지원자 {name}님, 면접 일시: 2026-02-28 10:00",
                 true);
         Apply apply = submittedApply(SelectionResult.WAITLISTED, 3);
         given(mailScenarioRepository.findById(1L)).willReturn(Optional.of(scenario));
@@ -89,7 +89,7 @@ class MailPreviewServiceTest extends UnitTestSupport {
     @ValueSource(strings = {"semester", "waitlistNumber"})
     @DisplayName("기수와 예비번호 변수는 메일 미리보기에서 사용할 수 없다")
     void 기수와_예비번호_변수는_메일_미리보기에서_사용할_수_없다(String variable) {
-        MailScenario scenario = scenario("제목", "안내: ${" + variable + "}", true);
+        MailScenario scenario = scenario("제목", "안내: {" + variable + "}", true);
         given(mailScenarioRepository.findById(1L)).willReturn(Optional.of(scenario));
         given(applyRepository.findByIdAndStatusWithApplicant(20L, ApplyStatus.SUBMITTED))
                 .willReturn(Optional.of(submittedApply(SelectionResult.WAITLISTED, 3)));
@@ -130,7 +130,7 @@ class MailPreviewServiceTest extends UnitTestSupport {
     @Test
     @DisplayName("사용자 변수가 포함된 템플릿은 미리보기할 수 없다")
     void 사용자_변수가_포함된_템플릿은_미리보기할_수_없다() {
-        MailScenario scenario = scenario("제목", "${MESSAGE}", true);
+        MailScenario scenario = scenario("제목", "{MESSAGE}", true);
         given(mailScenarioRepository.findById(1L)).willReturn(Optional.of(scenario));
         given(applyRepository.findByIdAndStatusWithApplicant(20L, ApplyStatus.SUBMITTED))
                 .willReturn(Optional.of(submittedApply(SelectionResult.PASSED, null)));
