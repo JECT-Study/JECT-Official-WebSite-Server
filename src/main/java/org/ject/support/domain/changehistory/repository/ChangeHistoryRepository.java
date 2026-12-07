@@ -8,7 +8,7 @@ import org.springframework.data.repository.query.Param;
 
 import java.util.List;
 
-public interface ChangeHistoryRepository extends JpaRepository<ChangeHistory, Long> {
+public interface ChangeHistoryRepository extends JpaRepository<ChangeHistory, Long>, ChangeHistoryQueryRepository {
 
     @EntityGraph(attributePaths = "changeDetails")
     @Query("select ch from ChangeHistory ch where ch.domain = :domain and ch.targetId = :targetId order by ch.id desc")
