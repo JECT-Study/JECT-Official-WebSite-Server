@@ -60,12 +60,12 @@ class ChangeHistoryQueryServiceTest extends UnitTestSupport {
         assertThat(result.content().get(0).id()).isEqualTo(2L);
         assertThat(result.content().get(0).domain()).isEqualTo("MEMBER");
         assertThat(result.content().get(0).targetId()).isEqualTo("563");
-        assertThat(result.content().get(0).actionType()).isEqualTo(ChangeActionType.UPDATE);
+        assertThat(result.content().get(0).actionType()).isEqualTo("수정");
+        assertThat(result.content().get(0).changedAt()).isEqualTo("2026. 12. 07 14:00:00");
         assertThat(result.content().get(0).actorType()).isEqualTo(AuditActorType.USER);
         assertThat(result.content().get(0).actorId()).isEqualTo(1L);
-        assertThat(result.content().get(0).actorEmail()).isEqualTo("admin@ject.kr");
-        assertThat(result.content().get(0).actorKey()).isNull();
-        assertThat(result.content().get(1).actorEmail()).isEqualTo("supporter@ject.kr");
+        assertThat(result.content().get(0).actorName()).isEqualTo("admin@ject.kr");
+        assertThat(result.content().get(1).actorName()).isEqualTo("supporter@ject.kr");
         assertThat(result.size()).isEqualTo(20);
         assertThat(result.hasNext()).isFalse();
         assertThat(result.nextCursor()).isNull();
@@ -107,8 +107,7 @@ class ChangeHistoryQueryServiceTest extends UnitTestSupport {
         assertThat(result.content()).hasSize(1);
         assertThat(result.content().get(0).actorType()).isEqualTo(AuditActorType.SYSTEM);
         assertThat(result.content().get(0).actorId()).isNull();
-        assertThat(result.content().get(0).actorEmail()).isNull();
-        assertThat(result.content().get(0).actorKey()).isEqualTo("RECRUIT_SCHEDULER");
+        assertThat(result.content().get(0).actorName()).isEqualTo("RECRUIT_SCHEDULER");
         verify(applicantRepository, never()).findAllById(any());
     }
 

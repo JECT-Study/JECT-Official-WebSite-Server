@@ -2,9 +2,9 @@ package org.ject.support.admin.changehistory.dto;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.Map;
 import org.ject.support.common.audit.actor.AuditActorType;
-import org.ject.support.domain.changehistory.domain.ChangeActionType;
 import org.ject.support.domain.changehistory.domain.ChangeHistory;
 
 public record ChangeHistoryResponse(
@@ -15,38 +15,41 @@ public record ChangeHistoryResponse(
     @Schema(nullable = true, requiredMode = Schema.RequiredMode.REQUIRED)
     String targetId,
     @Schema(nullable = false, requiredMode = Schema.RequiredMode.REQUIRED)
-    ChangeActionType actionType,
+    String actionType,
     @Schema(nullable = false, requiredMode = Schema.RequiredMode.REQUIRED)
-    LocalDateTime createdAt,
+    String changedAt,
     @Schema(nullable = false, requiredMode = Schema.RequiredMode.REQUIRED)
     AuditActorType actorType,
     @Schema(nullable = true, requiredMode = Schema.RequiredMode.REQUIRED)
     Long actorId,
     @Schema(nullable = true, requiredMode = Schema.RequiredMode.REQUIRED)
-    String actorEmail,
-    @Schema(nullable = true, requiredMode = Schema.RequiredMode.REQUIRED)
-    String actorKey
+    String actorName
 ) {
+
+    private static final DateTimeFormatter CHANGED_AT_FORMATTER = DateTimeFormatter.ofPattern("yyyy. MM. dd HH:mm:ss");
 
     public static ChangeHistoryResponse from(final ChangeHistory history, final Map<Long, String> actorEmails) {
         return new ChangeHistoryResponse(
             history.getId(),
             history.getDomain(),
             history.getTargetId(),
-            history.getActionType(),
-            history.getCreatedAt(),
+            history.getActionType().getLabel(),
+            formatChangedAt(history.getCreatedAt()),
             history.getActorType(),
             history.getActorId(),
-            resolveActorEmail(history, actorEmails),
-            history.getActorKey()
+            resolveActorName(history, actorEmails)
         );
     }
 
     // USER 작업자는 현재 이메일로, SYSTEM 작업자는 actorKey로 표시
-    private static String resolveActorEmail(final ChangeHistory history, final Map<Long, String> actorEmails) {
-        if (history.getActorType() != AuditActorType.USER || history.getActorId() == null) {
-            return null;
+    private static String resolveActorName(final ChangeHistory history, final Map<Long, String> actorEmails) {
+        if (history.getActorType() == AuditActorType.USER) {
+            return history.getActorId() == null ? null : actorEmails.get(history.getActorId());
         }
-        return actorEmails.get(history.getActorId());
+        return history.getActorKey();
+    }
+
+    private static String formatChangedAt(final LocalDateTime createdAt) {
+        return createdAt == null ? null : createdAt.format(CHANGED_AT_FORMATTER);
     }
 }

@@ -10,7 +10,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import java.time.LocalDateTime;
 import java.util.List;
 import org.ject.support.admin.changehistory.dto.ChangeHistoryResponse;
 import org.ject.support.admin.changehistory.dto.ChangeHistorySearchCondition;
@@ -20,7 +19,6 @@ import org.ject.support.common.audit.actor.AuditActorType;
 import org.ject.support.common.exception.GlobalExceptionHandler;
 import org.ject.support.common.response.CursorPageResponse;
 import org.ject.support.common.response.ObjectMapperConfig;
-import org.ject.support.domain.changehistory.domain.ChangeActionType;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.InjectMocks;
@@ -53,9 +51,9 @@ class AdminChangeHistoryControllerTest extends UnitTestSupport {
     void 변경이력_목록_조회_성공() throws Exception {
         // given
         var response = new ChangeHistoryResponse(
-            10L, "MEMBER", "563", ChangeActionType.UPDATE,
-            LocalDateTime.of(2026, 12, 7, 14, 0),
-            AuditActorType.USER, 1L, "admin@ject.kr", null
+            10L, "MEMBER", "563", "수정",
+            "2026. 12. 07 14:00:00",
+            AuditActorType.USER, 1L, "admin@ject.kr"
         );
         var page = CursorPageResponse.of(List.of(response), 20, true, 10L, 21);
 
@@ -72,11 +70,11 @@ class AdminChangeHistoryControllerTest extends UnitTestSupport {
             .andExpect(jsonPath("$.content[0].id").value(10))
             .andExpect(jsonPath("$.content[0].domain").value("MEMBER"))
             .andExpect(jsonPath("$.content[0].targetId").value("563"))
-            .andExpect(jsonPath("$.content[0].actionType").value("UPDATE"))
-            .andExpect(jsonPath("$.content[0].createdAt").value("2026-12-07T14:00:00"))
+            .andExpect(jsonPath("$.content[0].actionType").value("수정"))
+            .andExpect(jsonPath("$.content[0].changedAt").value("2026. 12. 07 14:00:00"))
             .andExpect(jsonPath("$.content[0].actorType").value("USER"))
             .andExpect(jsonPath("$.content[0].actorId").value(1))
-            .andExpect(jsonPath("$.content[0].actorEmail").value("admin@ject.kr"))
+            .andExpect(jsonPath("$.content[0].actorName").value("admin@ject.kr"))
             .andExpect(jsonPath("$.size").value(20))
             .andExpect(jsonPath("$.totalCount").value(21))
             .andExpect(jsonPath("$.nextCursor").value(10))
