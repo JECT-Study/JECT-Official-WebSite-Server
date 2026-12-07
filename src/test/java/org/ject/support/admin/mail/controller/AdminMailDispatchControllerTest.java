@@ -30,6 +30,7 @@ import org.ject.support.admin.mail.service.MailDispatchQueryService;
 import org.ject.support.admin.mail.service.MailDispatchUseCase;
 import org.ject.support.base.UnitTestSupport;
 import org.ject.support.common.data.PageResponse;
+import org.ject.support.common.response.CursorPageResponse;
 import org.ject.support.common.exception.GlobalExceptionHandler;
 import org.ject.support.common.response.ObjectMapperConfig;
 import org.ject.support.common.response.ResponseWrapper;
@@ -224,8 +225,8 @@ class AdminMailDispatchControllerTest extends UnitTestSupport {
                 100L, 1L, 2L, 50L, MailDispatchJobStatus.COMPLETED,
                 2, 0, 2, 0, 0, requestedAt, requestedAt, requestedAt, null);
         given(mailDispatchQueryService.searchJobs(
-                eq(50L), eq(new MailDispatchJobSearchCondition(null, null)), any()))
-                .willReturn(PageResponse.from(List.of(response), PageRequest.of(0, 10), 1));
+                eq(50L), eq(new MailDispatchJobSearchCondition(null, null, null, null))))
+                .willReturn(CursorPageResponse.of(List.of(response), 30, false, null, 1));
 
         // when & then
         mockMvc.perform(get("/admin/mails/dispatches"))
@@ -233,36 +234,46 @@ class AdminMailDispatchControllerTest extends UnitTestSupport {
                 .andExpect(jsonPath("$.data.content[0].dispatchJobId").value(100))
                 .andExpect(jsonPath("$.data.content[0].requestedByAdminId").value(50))
                 .andExpect(jsonPath("$.data.content[0].status").value("COMPLETED"))
-                .andExpect(jsonPath("$.data.number").value(0))
-                .andExpect(jsonPath("$.data.size").value(10))
-                .andExpect(jsonPath("$.data.totalElements").value(1))
+                .andExpect(jsonPath("$.data.size").value(30))
+                .andExpect(jsonPath("$.data.totalCount").value(1))
                 .andExpect(jsonPath("$.data.hasNext").value(false));
     }
 
     @Test
-    @DisplayName("모집 공고와 작업 상태 및 명시적 페이지 조건으로 발송 작업을 조회한다")
-    void 모집_공고와_작업_상태_및_명시적_페이지_조건으로_발송_작업을_조회한다() throws Exception {
+    @DisplayName("모집 공고와 작업 상태 및 명시적 커서 조건으로 발송 작업을 조회한다")
+    void 모집_공고와_작업_상태_및_명시적_커서_조건으로_발송_작업을_조회한다() throws Exception {
         // given
         LocalDateTime requestedAt = LocalDateTime.of(2026, 9, 22, 12, 0);
         MailDispatchJobResponse response = new MailDispatchJobResponse(
                 101L, 1L, 2L, 50L, MailDispatchJobStatus.COMPLETED,
                 2, 0, 2, 0, 0, requestedAt, requestedAt, requestedAt, null);
         given(mailDispatchQueryService.searchJobs(
-                eq(50L), eq(new MailDispatchJobSearchCondition(2L, MailDispatchJobStatus.COMPLETED)), any()))
-                .willReturn(PageResponse.from(List.of(response), PageRequest.of(1, 2), 3));
+                eq(50L), eq(new MailDispatchJobSearchCondition(2L, MailDispatchJobStatus.COMPLETED, 102L, 2))))
+                .willReturn(CursorPageResponse.of(List.of(response), 2, true, 101L, 3));
 
         // when & then
         mockMvc.perform(get("/admin/mails/dispatches")
                         .queryParam("recruitId", "2")
                         .queryParam("status", "COMPLETED")
-                        .queryParam("page", "1")
-                        .queryParam("size", "2")
-                        .queryParam("sort", "requestedAt,desc"))
+                        .queryParam("cursor", "102")
+                        .queryParam("size", "2"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.content[0].dispatchJobId").value(101))
-                .andExpect(jsonPath("$.data.number").value(1))
                 .andExpect(jsonPath("$.data.size").value(2))
-                .andExpect(jsonPath("$.data.totalElements").value(3));
+                .andExpect(jsonPath("$.data.totalCount").value(3))
+                .andExpect(jsonPath("$.data.nextCursor").value(101));
+    }
+
+    @Test
+    @DisplayName("유효하지 않은 커서와 조회 개수는 거부한다")
+    void 유효하지_않은_커서와_조회_개수는_거부한다() throws Exception {
+        // when & then
+        mockMvc.perform(get("/admin/mails/dispatches").param("cursor", "0"))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(get("/admin/mails/dispatches").param("size", "0"))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(get("/admin/mails/dispatches").param("size", "101"))
+                .andExpect(status().isBadRequest());
     }
 
     @Test
