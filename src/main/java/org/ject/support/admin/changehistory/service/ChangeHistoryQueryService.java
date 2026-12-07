@@ -29,14 +29,18 @@ public class ChangeHistoryQueryService {
     public CursorPageResponse<ChangeHistoryResponse> searchChangeHistories(ChangeHistorySearchCondition condition) {
         int size = condition.getSizeOrDefault();
         List<ChangeHistory> histories = changeHistoryRepository.findHistories(condition, size + 1);
+
         boolean hasNext = histories.size() > size;
         List<ChangeHistory> pageContent = hasNext ? histories.subList(0, size) : histories;
         Long nextCursor = hasNext ? pageContent.get(pageContent.size() - 1).getId() : null;
+
         Map<Long, String> actorEmails = findActorEmails(pageContent);
         List<ChangeHistoryResponse> content = pageContent.stream()
             .map(history -> ChangeHistoryResponse.from(history, actorEmails))
             .toList();
+
         long totalCount = changeHistoryRepository.countHistories(condition);
+
         return CursorPageResponse.of(content, size, hasNext, nextCursor, totalCount);
     }
 
@@ -47,9 +51,11 @@ public class ChangeHistoryQueryService {
             .map(ChangeHistory::getActorId)
             .filter(Objects::nonNull)
             .collect(Collectors.toSet());
+
         if (actorIds.isEmpty()) {
             return Map.of();
         }
+
         return applicantRepository.findAllById(actorIds).stream()
             .collect(Collectors.toMap(Applicant::getId, Applicant::getEmail));
     }

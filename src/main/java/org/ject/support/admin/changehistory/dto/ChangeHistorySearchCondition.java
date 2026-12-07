@@ -12,11 +12,14 @@ public record ChangeHistorySearchCondition(
     @NotBlank(message = "도메인을 입력해주세요.")
     @Size(max = 50, message = "도메인은 50자 이하여야 합니다.")
     String domain,
+
     @Schema(description = "변경 대상 ID (미지정 시 도메인 전체 이력 조회)", example = "563")
     @Size(max = 100, message = "대상 ID는 100자 이하여야 합니다.")
     String targetId,
+
     @Schema(description = "이전 페이지의 마지막 변경이력 ID")
     @Positive Long cursor,
+
     @Schema(description = "조회 개수", defaultValue = "30")
     @Min(value = 1, message = "조회 개수는 1개 이상이어야 합니다.")
     @Max(value = 100, message = "조회 개수는 100개 이하여야 합니다.")
