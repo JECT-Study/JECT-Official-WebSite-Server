@@ -11,12 +11,9 @@ import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.ject.support.admin.account.dto.AdminAccountSearchCondition;
-import org.ject.support.common.data.PageResponse;
 import org.ject.support.domain.applicant.dto.ApplicantAccountProjection;
 import org.ject.support.domain.member.MemberStatus;
 import org.ject.support.domain.member.Role;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Repository;
 
 @Repository
@@ -37,10 +34,11 @@ public class ApplicantQueryRepositoryImpl implements ApplicantQueryRepository {
                 .fetch();
     }
 
+    // 필터에 맞는 백오피스 계정을 커서 기준으로 조회
     @Override
-    public Page<ApplicantAccountProjection> findAccounts(final AdminAccountSearchCondition condition,
-                                                         final Pageable pageable) {
-        List<ApplicantAccountProjection> content = queryFactory
+    public List<ApplicantAccountProjection> findAccounts(final AdminAccountSearchCondition condition,
+                                                        final int limit) {
+        return queryFactory
                 .select(Projections.constructor(
                         ApplicantAccountProjection.class,
                         applicant.id,
@@ -53,13 +51,17 @@ public class ApplicantQueryRepositoryImpl implements ApplicantQueryRepository {
                         applicant.isDeleted.eq(false),
                         applicant.role.in(Role.backofficeRoles()),
                         inRoles(condition.roles()),
-                        inStatuses(condition.statuses())
+                        inStatuses(condition.statuses()),
+                        beforeCursor(condition.cursor())
                 )
-                .orderBy(applicant.createdAt.desc(), applicant.id.desc())
-                .offset(pageable.getOffset())
-                .limit(pageable.getPageSize())
+                .orderBy(applicant.id.desc())
+                .limit(limit)
                 .fetch();
+    }
 
+    // 커서와 관계없이 필터에 맞는 전체 관리자 계정 개수 조회
+    @Override
+    public long countAccounts(AdminAccountSearchCondition condition) {
         Long total = queryFactory
                 .select(applicant.count())
                 .from(applicant)
@@ -71,7 +73,12 @@ public class ApplicantQueryRepositoryImpl implements ApplicantQueryRepository {
                 )
                 .fetchOne();
 
-        return PageResponse.from(content, pageable, total != null ? total : 0L);
+        return total != null ? total : 0L;
+    }
+
+    // ID 내림차순으로 커서 이후의 계정 조회
+    private BooleanExpression beforeCursor(Long cursor) {
+        return cursor == null ? null : applicant.id.lt(cursor);
     }
 
     private BooleanExpression inRoles(final List<Role> roles) {

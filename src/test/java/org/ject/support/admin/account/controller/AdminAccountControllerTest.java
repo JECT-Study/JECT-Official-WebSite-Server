@@ -6,6 +6,8 @@ import org.ject.support.admin.account.dto.AdminAccountActiveUpdateRequest;
 import org.ject.support.admin.account.dto.AdminAccountCreateRequest;
 import org.ject.support.admin.account.dto.AdminAccountRoleUpdateRequest;
 import org.ject.support.admin.account.dto.AdminAccountResponse;
+import org.ject.support.admin.account.dto.AdminAccountSearchCondition;
+import org.ject.support.common.response.CursorPageResponse;
 import org.ject.support.admin.account.dto.AdminAccountUpdateRequest;
 import org.ject.support.admin.account.service.AdminAccountService;
 import org.ject.support.base.UnitTestSupport;
@@ -20,10 +22,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
-import org.springframework.data.domain.PageImpl;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.web.PageableHandlerMethodArgumentResolver;
 import org.springframework.http.MediaType;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -65,8 +63,7 @@ class AdminAccountControllerTest extends UnitTestSupport {
         mockMvc = MockMvcBuilders.standaloneSetup(adminAccountController)
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .setCustomArgumentResolvers(
-                        new AuthenticatedApplicantIdResolver(),
-                        new PageableHandlerMethodArgumentResolver())
+                        new AuthenticatedApplicantIdResolver())
                 .build();
     }
 
@@ -79,15 +76,15 @@ class AdminAccountControllerTest extends UnitTestSupport {
     void 관리자_계정_목록_조회_성공() throws Exception {
         // given
         var response = new AdminAccountResponse(1L, "admin@ject.kr", "김젝트", Role.ADMIN, MemberStatus.ACTIVE);
-        var page = new PageImpl<>(List.of(response), PageRequest.of(0, 20), 1);
+        var page = CursorPageResponse.of(List.of(response), 20, true, 1L, 21);
 
-        given(adminAccountService.findAccounts(any(), any(Pageable.class))).willReturn(page);
+        given(adminAccountService.findAccounts(any())).willReturn(page);
 
         // when, then
         mockMvc.perform(get("/admin/accounts")
                         .param("roles", "ADMIN", "SUPPORTER")
                         .param("statuses", "ACTIVE", "LOCKED")
-                        .param("page", "0")
+                        .param("cursor", "2")
                         .param("size", "20"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content[0].id").value(1))
@@ -95,39 +92,55 @@ class AdminAccountControllerTest extends UnitTestSupport {
                 .andExpect(jsonPath("$.content[0].name").value("김젝트"))
                 .andExpect(jsonPath("$.content[0].role").value("ADMIN"))
                 .andExpect(jsonPath("$.content[0].status").value("ACTIVE"))
+                .andExpect(jsonPath("$.size").value(20))
+                .andExpect(jsonPath("$.totalCount").value(21))
+                .andExpect(jsonPath("$.nextCursor").value(1))
+                .andExpect(jsonPath("$.hasNext").value(true))
                 .andDo(print());
 
         verify(adminAccountService).findAccounts(
                 argThat(condition ->
                         condition.roles().equals(List.of(Role.ADMIN, Role.SUPPORTER))
-                                && condition.statuses().equals(List.of(MemberStatus.ACTIVE, MemberStatus.LOCKED))),
-                any(Pageable.class));
+                                && condition.statuses().equals(List.of(MemberStatus.ACTIVE, MemberStatus.LOCKED))
+                                && condition.cursor().equals(2L) && condition.size().equals(20)));
     }
 
     @Test
     void 관리자_계정_목록_조회는_필터를_생략할_수_있다() throws Exception {
         // given
-        var page = new PageImpl<AdminAccountResponse>(List.of(), PageRequest.of(0, 20), 0);
+        var page = CursorPageResponse.<AdminAccountResponse>of(List.of(), 30, false, null, 0);
 
-        given(adminAccountService.findAccounts(any(), any(Pageable.class))).willReturn(page);
+        given(adminAccountService.findAccounts(any())).willReturn(page);
 
         // when, then
-        mockMvc.perform(get("/admin/accounts")
-                        .param("page", "0")
-                        .param("size", "20"))
+        mockMvc.perform(get("/admin/accounts"))
                 .andExpect(status().isOk())
+                .andExpect(jsonPath("$.size").value(30))
+                .andExpect(jsonPath("$.totalCount").value(0))
+                .andExpect(jsonPath("$.hasNext").value(false))
                 .andDo(print());
 
         verify(adminAccountService).findAccounts(
-                argThat(condition -> condition.roles() == null && condition.statuses() == null),
-                any(Pageable.class));
+                argThat(condition -> condition.roles() == null && condition.statuses() == null
+                        && condition.cursor() == null && condition.getSizeOrDefault() == 30));
+    }
+
+    @Test
+    void 유효하지_않은_커서와_조회_개수는_거부한다() throws Exception {
+        // when, then
+        mockMvc.perform(get("/admin/accounts").param("cursor", "0"))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(get("/admin/accounts").param("size", "0"))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(get("/admin/accounts").param("size", "101"))
+                .andExpect(status().isBadRequest());
     }
 
     @Test
     void 관리자_계정_목록_조회는_ADMIN_권한만_허용한다() throws Exception {
         // when
         PreAuthorize preAuthorize = AdminAccountController.class
-                .getMethod("findAccounts", List.class, List.class, Pageable.class)
+                .getMethod("findAccounts", AdminAccountSearchCondition.class)
                 .getAnnotation(PreAuthorize.class);
 
         // then
