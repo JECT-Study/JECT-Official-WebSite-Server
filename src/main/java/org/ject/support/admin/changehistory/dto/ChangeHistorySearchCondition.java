@@ -4,6 +4,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 
@@ -15,6 +16,7 @@ public record ChangeHistorySearchCondition(
 
     @Schema(description = "변경 대상 ID (미지정 시 도메인 전체 이력 조회)", example = "563")
     @Size(max = 100, message = "대상 ID는 100자 이하여야 합니다.")
+    @Pattern(regexp = ".*\\S.*")
     String targetId,
 
     @Schema(description = "이전 페이지의 마지막 변경이력 ID")
