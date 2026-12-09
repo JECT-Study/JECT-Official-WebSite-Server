@@ -16,14 +16,18 @@ import org.ject.support.admin.changehistory.dto.ChangeHistorySearchCondition;
 import org.ject.support.admin.changehistory.service.ChangeHistoryQueryService;
 import org.ject.support.base.UnitTestSupport;
 import org.ject.support.common.audit.actor.AuditActorType;
+import org.ject.support.common.data.PageResponse;
 import org.ject.support.common.exception.GlobalExceptionHandler;
-import org.ject.support.common.response.CursorPageResponse;
 import org.ject.support.common.response.ObjectMapperConfig;
 import org.ject.support.domain.changehistory.domain.ChangeHistoryDomain;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableHandlerMethodArgumentResolver;
 import org.springframework.http.converter.json.MappingJackson2HttpMessageConverter;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.test.web.servlet.MockMvc;
@@ -44,6 +48,7 @@ class AdminChangeHistoryControllerTest extends UnitTestSupport {
     void setUp() {
         mockMvc = MockMvcBuilders.standaloneSetup(adminChangeHistoryController)
             .setMessageConverters(new MappingJackson2HttpMessageConverter(objectMapper))
+            .setCustomArgumentResolvers(new PageableHandlerMethodArgumentResolver())
             .setControllerAdvice(new GlobalExceptionHandler())
             .build();
     }
@@ -56,16 +61,17 @@ class AdminChangeHistoryControllerTest extends UnitTestSupport {
             "2026. 12. 07 14:00:00",
             AuditActorType.USER, 1L, "admin@ject.kr"
         );
-        var page = CursorPageResponse.of(List.of(response), 20, true, 10L, 21);
+        Pageable pageable = PageRequest.of(0, 20);
+        Page<ChangeHistoryResponse> page = PageResponse.from(List.of(response), pageable, 21);
 
-        given(changeHistoryQueryService.searchChangeHistories(any()))
+        given(changeHistoryQueryService.searchChangeHistories(any(), any()))
             .willReturn(page);
 
         // when, then
         mockMvc.perform(get("/admin/change-histories")
             .param("domain", "MEMBER")
             .param("targetId", "563")
-            .param("cursor", "11")
+            .param("page", "0")
             .param("size", "20"))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.content[0].id").value(10))
@@ -76,23 +82,23 @@ class AdminChangeHistoryControllerTest extends UnitTestSupport {
             .andExpect(jsonPath("$.content[0].actorType").value("USER"))
             .andExpect(jsonPath("$.content[0].actorId").value(1))
             .andExpect(jsonPath("$.content[0].actorName").value("admin@ject.kr"))
-            .andExpect(jsonPath("$.size").value(20))
-            .andExpect(jsonPath("$.totalCount").value(21))
-            .andExpect(jsonPath("$.nextCursor").value(10))
-            .andExpect(jsonPath("$.hasNext").value(true));
+            .andExpect(jsonPath("$.totalElements").value(21))
+            .andExpect(jsonPath("$.totalPages").value(2))
+            .andExpect(jsonPath("$.number").value(0))
+            .andExpect(jsonPath("$.size").value(20));
 
         verify(changeHistoryQueryService).searchChangeHistories(
             argThat(condition -> condition.domain().equals(ChangeHistoryDomain.MEMBER)
-                && condition.targetId().equals("563")
-                && condition.cursor().equals(11L)
-                && condition.size().equals(20)));
+                && condition.targetId().equals("563")),
+            any(Pageable.class));
     }
 
     @Test
     void domain은_필수이고_targetId는_선택이다() throws Exception {
         // given
-        var page = CursorPageResponse.<ChangeHistoryResponse>of(List.of(), 20, false, null, 0);
-        given(changeHistoryQueryService.searchChangeHistories(any())).willReturn(page);
+        Pageable pageable = PageRequest.of(0, 20);
+        Page<ChangeHistoryResponse> page = PageResponse.from(List.of(), pageable, 0);
+        given(changeHistoryQueryService.searchChangeHistories(any(), any())).willReturn(page);
 
         // when, then
         mockMvc.perform(get("/admin/change-histories").param("targetId", "563"))
@@ -104,24 +110,10 @@ class AdminChangeHistoryControllerTest extends UnitTestSupport {
     }
 
     @Test
-    void 유효하지_않은_커서와_조회_개수는_거부한다() throws Exception {
-        // when, then
-        mockMvc.perform(get("/admin/change-histories")
-            .param("domain", "MEMBER").param("targetId", "563").param("cursor", "0"))
-            .andExpect(status().isBadRequest());
-        mockMvc.perform(get("/admin/change-histories")
-            .param("domain", "MEMBER").param("targetId", "563").param("size", "0"))
-            .andExpect(status().isBadRequest());
-        mockMvc.perform(get("/admin/change-histories")
-            .param("domain", "MEMBER").param("targetId", "563").param("size", "101"))
-            .andExpect(status().isBadRequest());
-    }
-
-    @Test
     void 변경이력_목록_조회는_ADMIN_권한만_허용한다() throws Exception {
         // when
         PreAuthorize preAuthorize = AdminChangeHistoryController.class
-            .getMethod("searchChangeHistories", ChangeHistorySearchCondition.class)
+            .getMethod("searchChangeHistories", ChangeHistorySearchCondition.class, Pageable.class)
             .getAnnotation(PreAuthorize.class);
 
         // then

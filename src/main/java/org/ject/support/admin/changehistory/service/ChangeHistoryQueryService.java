@@ -9,11 +9,13 @@ import lombok.RequiredArgsConstructor;
 import org.ject.support.admin.changehistory.dto.ChangeHistoryResponse;
 import org.ject.support.admin.changehistory.dto.ChangeHistorySearchCondition;
 import org.ject.support.common.audit.actor.AuditActorType;
-import org.ject.support.common.response.CursorPageResponse;
+import org.ject.support.common.data.PageResponse;
 import org.ject.support.domain.applicant.entity.Applicant;
 import org.ject.support.domain.applicant.repository.ApplicantRepository;
 import org.ject.support.domain.changehistory.domain.ChangeHistory;
 import org.ject.support.domain.changehistory.repository.ChangeHistoryRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -25,23 +27,14 @@ public class ChangeHistoryQueryService {
     private final ChangeHistoryRepository changeHistoryRepository;
     private final ApplicantRepository applicantRepository;
 
-    // 도메인과 대상 ID에 맞는 변경이력과 필터에 맞는 전체 개수를 커서 기반으로 조회
-    public CursorPageResponse<ChangeHistoryResponse> searchChangeHistories(ChangeHistorySearchCondition condition) {
-        int size = condition.getSizeOrDefault();
-        List<ChangeHistory> histories = changeHistoryRepository.findHistories(condition, size + 1);
-
-        boolean hasNext = histories.size() > size;
-        List<ChangeHistory> pageContent = hasNext ? histories.subList(0, size) : histories;
-        Long nextCursor = hasNext ? pageContent.get(pageContent.size() - 1).getId() : null;
-
-        Map<Long, String> actorEmails = findActorEmails(pageContent);
-        List<ChangeHistoryResponse> content = pageContent.stream()
+    // 도메인과 대상 ID에 맞는 변경이력을 페이지네이션으로 조회하고 USER 작업자의 현재 이메일을 해석
+    public Page<ChangeHistoryResponse> searchChangeHistories(ChangeHistorySearchCondition condition, Pageable pageable) {
+        Page<ChangeHistory> page = changeHistoryRepository.findHistories(condition, pageable);
+        Map<Long, String> actorEmails = findActorEmails(page.getContent());
+        List<ChangeHistoryResponse> content = page.getContent().stream()
             .map(history -> ChangeHistoryResponse.from(history, actorEmails))
             .toList();
-
-        long totalCount = changeHistoryRepository.countHistories(condition);
-
-        return CursorPageResponse.of(content, size, hasNext, nextCursor, totalCount);
+        return PageResponse.from(content, pageable, page.getTotalElements());
     }
 
     // USER 작업자의 현재 이메일을 한 번의 조회로 해석

@@ -14,6 +14,9 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 
 @Import({QueryDslTestConfig.class, ChangeHistoryQueryRepositoryImpl.class})
 @DataJpaTest
@@ -31,52 +34,39 @@ class ChangeHistoryQueryRepositoryTest {
         saveHistory("MEMBER", "563", ChangeActionType.UPDATE);
         saveHistory("MEMBER", "564", ChangeActionType.UPDATE);
         saveHistory("APPLY", "563", ChangeActionType.UPDATE);
-        var condition = new ChangeHistorySearchCondition(ChangeHistoryDomain.MEMBER, "563", null, 30);
+        var condition = new ChangeHistorySearchCondition(ChangeHistoryDomain.MEMBER, "563");
+        Pageable pageable = PageRequest.of(0, 30);
 
         // when
-        List<ChangeHistory> result = changeHistoryRepository.findHistories(condition, 31);
+        Page<ChangeHistory> result = changeHistoryRepository.findHistories(condition, pageable);
 
         // then
-        assertThat(result).hasSize(3);
-        assertThat(result.get(0).getId()).isGreaterThan(result.get(1).getId());
-        assertThat(result.get(1).getId()).isGreaterThan(result.get(2).getId());
-        assertThat(result).extracting(ChangeHistory::getDomain).containsOnly("MEMBER");
-        assertThat(result).extracting(ChangeHistory::getTargetId).containsOnly("563");
+        assertThat(result.getContent()).hasSize(3);
+        assertThat(result.getTotalElements()).isEqualTo(3);
+        assertThat(result.getContent().get(0).getId()).isGreaterThan(result.getContent().get(1).getId());
+        assertThat(result.getContent().get(1).getId()).isGreaterThan(result.getContent().get(2).getId());
+        assertThat(result.getContent()).extracting(ChangeHistory::getDomain).containsOnly("MEMBER");
+        assertThat(result.getContent()).extracting(ChangeHistory::getTargetId).containsOnly("563");
     }
 
     @Test
-    @DisplayName("커서 이후의 변경이력만 조회한다")
-    void 커서_이후의_변경이력만_조회한다() {
-        // given
-        ChangeHistory oldest = saveHistory("MEMBER", "563", ChangeActionType.CREATE);
-        ChangeHistory middle = saveHistory("MEMBER", "563", ChangeActionType.UPDATE);
-        ChangeHistory newest = saveHistory("MEMBER", "563", ChangeActionType.UPDATE);
-        var condition = new ChangeHistorySearchCondition(ChangeHistoryDomain.MEMBER, "563", middle.getId(), 30);
-
-        // when
-        List<ChangeHistory> result = changeHistoryRepository.findHistories(condition, 31);
-
-        // then
-        assertThat(result).extracting(ChangeHistory::getId)
-            .containsExactly(oldest.getId());
-        assertThat(result).doesNotContain(newest);
-    }
-
-    @Test
-    @DisplayName("커서와 관계없이 필터에 맞는 전체 개수를 조회한다")
-    void 커서와_관계없이_필터에_맞는_전체_개수를_조회한다() {
+    @DisplayName("페이지네이션으로 두 번째 페이지를 조회한다")
+    void 페이지네이션으로_두_번째_페이지를_조회한다() {
         // given
         saveHistory("MEMBER", "563", ChangeActionType.CREATE);
         saveHistory("MEMBER", "563", ChangeActionType.UPDATE);
         saveHistory("MEMBER", "563", ChangeActionType.UPDATE);
-        saveHistory("MEMBER", "564", ChangeActionType.UPDATE);
-        var condition = new ChangeHistorySearchCondition(ChangeHistoryDomain.MEMBER, "563", 1L, 30);
+        var condition = new ChangeHistorySearchCondition(ChangeHistoryDomain.MEMBER, "563");
+        Pageable pageable = PageRequest.of(1, 2);
 
         // when
-        long total = changeHistoryRepository.countHistories(condition);
+        Page<ChangeHistory> result = changeHistoryRepository.findHistories(condition, pageable);
 
         // then
-        assertThat(total).isEqualTo(3);
+        assertThat(result.getContent()).hasSize(1);
+        assertThat(result.getTotalElements()).isEqualTo(3);
+        assertThat(result.getTotalPages()).isEqualTo(2);
+        assertThat(result.getNumber()).isEqualTo(1);
     }
 
     @Test
@@ -86,32 +76,32 @@ class ChangeHistoryQueryRepositoryTest {
         saveHistory("MEMBER", "563", ChangeActionType.CREATE);
         saveHistory("MEMBER", "564", ChangeActionType.UPDATE);
         saveHistory("APPLY", "563", ChangeActionType.UPDATE);
-        var condition = new ChangeHistorySearchCondition(ChangeHistoryDomain.MEMBER, null, null, 30);
+        var condition = new ChangeHistorySearchCondition(ChangeHistoryDomain.MEMBER, null);
+        Pageable pageable = PageRequest.of(0, 30);
 
         // when
-        List<ChangeHistory> result = changeHistoryRepository.findHistories(condition, 31);
-        long total = changeHistoryRepository.countHistories(condition);
+        Page<ChangeHistory> result = changeHistoryRepository.findHistories(condition, pageable);
 
         // then
-        assertThat(result).hasSize(2);
-        assertThat(result).extracting(ChangeHistory::getTargetId).containsExactlyInAnyOrder("563", "564");
-        assertThat(total).isEqualTo(2);
+        assertThat(result.getContent()).hasSize(2);
+        assertThat(result.getTotalElements()).isEqualTo(2);
+        assertThat(result.getContent()).extracting(ChangeHistory::getTargetId).containsExactlyInAnyOrder("563", "564");
     }
 
     @Test
-    @DisplayName("결과가 없으면 빈 목록과 0을 반환한다")
-    void 결과가_없으면_빈_목록과_0을_반환한다() {
+    @DisplayName("결과가 없으면 빈 페이지를 반환한다")
+    void 결과가_없으면_빈_페이지를_반환한다() {
         // given
         saveHistory("MEMBER", "563", ChangeActionType.CREATE);
-        var condition = new ChangeHistorySearchCondition(ChangeHistoryDomain.MEMBER, "999", null, 30);
+        var condition = new ChangeHistorySearchCondition(ChangeHistoryDomain.MEMBER, "999");
+        Pageable pageable = PageRequest.of(0, 30);
 
         // when
-        List<ChangeHistory> result = changeHistoryRepository.findHistories(condition, 31);
-        long total = changeHistoryRepository.countHistories(condition);
+        Page<ChangeHistory> result = changeHistoryRepository.findHistories(condition, pageable);
 
         // then
-        assertThat(result).isEmpty();
-        assertThat(total).isZero();
+        assertThat(result.getContent()).isEmpty();
+        assertThat(result.getTotalElements()).isZero();
     }
 
     private ChangeHistory saveHistory(String domain, String targetId, ChangeActionType actionType) {
