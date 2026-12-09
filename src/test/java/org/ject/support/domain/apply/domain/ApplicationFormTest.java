@@ -25,10 +25,11 @@ class ApplicationFormTest extends TestSupport {
                 .portfolios(new ArrayList<>(List.of(first, second))).build();
 
         // when
-        form.deletePortfolios(delete ? Set.of(1L) : Set.of());
+        List<String> deletedFileUrls = form.deletePortfolios(delete ? Set.of(1L) : Set.of());
 
         // then
         assertThat(form.getPortfolios()).containsExactlyElementsOf(delete ? List.of(second) : List.of(first, second));
+        assertThat(deletedFileUrls).containsExactlyElementsOf(delete ? List.of("first.pdf") : List.of());
     }
 
     @Test

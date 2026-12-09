@@ -22,9 +22,12 @@ import org.ject.support.domain.applicant.service.ApplicantCommandService;
 import org.ject.support.domain.apply.domain.ApplicationForm;
 import org.ject.support.domain.apply.domain.Apply;
 import org.ject.support.domain.apply.domain.Portfolio;
+import org.ject.support.domain.apply.domain.PortfolioDeletionOutbox;
+import org.ject.support.domain.apply.domain.PortfolioDeletionOutboxStatus;
 import org.ject.support.domain.apply.domain.SelectionResult;
 import org.ject.support.domain.apply.exception.ApplyErrorCode;
 import org.ject.support.domain.apply.exception.ApplyException;
+import org.ject.support.domain.apply.service.PortfolioDeletionOutboxService;
 import org.ject.support.domain.member.CareerDetails;
 import org.ject.support.domain.member.ExperiencePeriod;
 import org.ject.support.domain.member.JobFamily;
@@ -36,6 +39,7 @@ import org.ject.support.domain.recruit.domain.RecruitType;
 import org.ject.support.domain.recruit.domain.RecruitTypeDetail;
 import org.ject.support.domain.recruit.domain.Semester;
 import org.ject.support.domain.recruit.service.RecruitUsecase;
+import org.ject.support.external.s3.S3Service;
 import org.ject.support.testconfig.QueryDslTestConfig;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -51,7 +55,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 @DataJpaTest
 @Import({QueryDslTestConfig.class, AdminApplyService.class, Map2JsonSerializer.class,
-        String2MapSerializer.class, ObjectMapperConfig.class})
+        String2MapSerializer.class, ObjectMapperConfig.class, PortfolioDeletionOutboxService.class})
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
 class AdminApplyEditIntegrationTest extends TestSupport {
@@ -68,11 +72,14 @@ class AdminApplyEditIntegrationTest extends TestSupport {
     private ApplicantCommandService applicantCommandService;
     @MockitoBean
     private RecruitUsecase recruitUsecase;
+    @MockitoBean
+    private S3Service s3Service;
 
     private TransactionTemplate transactions;
     private Long applyId;
     private Long questionId;
     private Long deletePortfolioId;
+    private String deletePortfolioFileUrl;
     private Long keepPortfolioId;
 
     @BeforeEach
@@ -110,6 +117,7 @@ class AdminApplyEditIntegrationTest extends TestSupport {
             entityManager.flush();
             applyId = apply.getId();
             deletePortfolioId = first.getId();
+            deletePortfolioFileUrl = first.getFileUrl();
             keepPortfolioId = second.getId();
         });
     }
@@ -134,6 +142,9 @@ class AdminApplyEditIntegrationTest extends TestSupport {
             assertThat(saved.getApplicationForm().getPortfolios()).extracting(Portfolio::getId)
                     .containsExactly(keepPortfolioId);
             assertThat(entityManager.find(Portfolio.class, deletePortfolioId)).isNull();
+            assertThat(findDeletionOutboxes(deletePortfolioFileUrl))
+                    .extracting(PortfolioDeletionOutbox::getStatus)
+                    .containsOnly(PortfolioDeletionOutboxStatus.PENDING);
         });
     }
 
@@ -141,12 +152,22 @@ class AdminApplyEditIntegrationTest extends TestSupport {
     void 삭제할_수_없는_포트폴리오가_포함되면_전체_수정을_롤백한다() {
         // given
         Snapshot before = snapshot();
+        int outboxCountBefore = transactions.execute(status -> findDeletionOutboxes(deletePortfolioFileUrl).size());
         EditApplyRequest request = request(Set.of(deletePortfolioId, Long.MAX_VALUE));
 
         // when, then
         assertThatThrownBy(() -> service.editApply(applyId, request)).isInstanceOf(ApplyException.class)
                 .hasFieldOrPropertyWithValue("errorCode", ApplyErrorCode.NOT_FOUND_PORTFOLIO);
         assertThat(snapshot()).isEqualTo(before);
+        int outboxCountAfter = transactions.execute(status -> findDeletionOutboxes(deletePortfolioFileUrl).size());
+        assertThat(outboxCountAfter).isEqualTo(outboxCountBefore);
+    }
+
+    private List<PortfolioDeletionOutbox> findDeletionOutboxes(String fileUrl) {
+        return entityManager.createQuery(
+                        "select o from PortfolioDeletionOutbox o where o.fileUrl = :fileUrl", PortfolioDeletionOutbox.class)
+                .setParameter("fileUrl", fileUrl)
+                .getResultList();
     }
 
     @Test

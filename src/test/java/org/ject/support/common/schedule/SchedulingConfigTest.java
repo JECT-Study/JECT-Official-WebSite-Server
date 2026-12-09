@@ -30,6 +30,12 @@ class SchedulingConfigTest {
     }
 
     @Test
+    void 포트폴리오_스케줄러가_포트폴리오_시스템_변경_주체로_작업을_실행한다() throws Exception {
+        scheduler = (ThreadPoolTaskScheduler) new SchedulingConfig().portfolioScheduler();
+        assertScheduledActor(AuditActor.system("PORTFOLIO_SCHEDULER"));
+    }
+
+    @Test
     void 메일_스케줄러가_메일_시스템_변경_주체로_작업을_실행한다() throws Exception {
         scheduler = new MailDispatchWorkerConfig().mailDispatchScheduler();
         scheduler.initialize();

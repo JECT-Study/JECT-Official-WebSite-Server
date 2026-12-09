@@ -17,6 +17,7 @@ import org.ject.support.domain.apply.domain.ApplicationForm;
 import org.ject.support.domain.apply.domain.Apply;
 import org.ject.support.domain.apply.domain.ApplyStatus;
 import org.ject.support.domain.apply.domain.SelectionResult;
+import org.ject.support.domain.apply.service.PortfolioDeletionOutboxService;
 import org.ject.support.domain.member.ActivityStatus;
 import org.ject.support.domain.member.CareerDetails;
 import org.ject.support.domain.member.ExperiencePeriod;
@@ -81,6 +82,8 @@ class RecruitCompleteUseCaseTest extends TestSupport {
     private String2MapSerializer string2MapSerializer;
     @MockitoBean
     private RecruitRegisterService recruitRegisterService;
+    @MockitoBean
+    private PortfolioDeletionOutboxService portfolioDeletionOutboxService;
 
     @ParameterizedTest
     @EnumSource(RecruitType.class)

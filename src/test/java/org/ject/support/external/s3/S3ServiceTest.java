@@ -3,6 +3,8 @@ package org.ject.support.external.s3;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.any;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.net.MalformedURLException;
@@ -14,11 +16,16 @@ import java.util.List;
 import org.ject.support.base.UnitTestSupport;
 import org.ject.support.domain.file.dto.UploadFileRequest;
 import org.ject.support.domain.file.dto.UploadFileResponse;
+import org.ject.support.domain.file.exception.FileErrorCode;
 import org.ject.support.domain.file.exception.FileException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.springframework.test.util.ReflectionTestUtils;
+import software.amazon.awssdk.core.exception.SdkClientException;
+import software.amazon.awssdk.services.s3.S3Client;
+import software.amazon.awssdk.services.s3.model.DeleteObjectRequest;
 import software.amazon.awssdk.services.s3.presigner.S3Presigner;
 import software.amazon.awssdk.services.s3.presigner.model.PresignedPutObjectRequest;
 import software.amazon.awssdk.services.s3.presigner.model.PutObjectPresignRequest;
@@ -27,6 +34,7 @@ class S3ServiceTest extends UnitTestSupport {
 
     private static final String CDN_DOMAIN = "https://test-ject-cdn.net";
     private static final int EXPIRE_MINUTES = 10;
+    private static final String BUCKET = "test-bucket";
 
     @Mock
     PresignedPutObjectRequest presignedPutObjectRequest;
@@ -38,6 +46,9 @@ class S3ServiceTest extends UnitTestSupport {
 
     @Mock
     private S3Presigner s3Presigner;
+
+    @Mock
+    private S3Client s3Client;
 
     @InjectMocks
     private S3Service s3Service;
@@ -51,6 +62,8 @@ class S3ServiceTest extends UnitTestSupport {
         memberId = 1L;
         expectedPortfolioUploadUrls =
                 List.of(createExpectedUrl(memberId, "portfolio1.pdf"), createExpectedUrl(memberId, "portfolio2.pdf"));
+        ReflectionTestUtils.setField(s3Service, "bucket", BUCKET);
+        ReflectionTestUtils.setField(s3Service, "cloudfrontDomain", CDN_DOMAIN + "/");
     }
 
     @Test
@@ -119,6 +132,38 @@ class S3ServiceTest extends UnitTestSupport {
         // when, then
         assertThatThrownBy(() -> s3Service.uploadPortfolios(memberId, invalidRequests))
                 .isInstanceOf(FileException.class);
+    }
+
+    @Test
+    void 포트폴리오_파일_삭제() {
+        // when
+        s3Service.deletePortfolio(CDN_DOMAIN + "/1/portfolio1.pdf_uuid");
+
+        // then
+        verify(s3Client).deleteObject(DeleteObjectRequest.builder()
+                .bucket(BUCKET)
+                .key("1/portfolio1.pdf_uuid")
+                .build());
+    }
+
+    @Test
+    void CDN_도메인이_아닌_URL로_인한_포트폴리오_삭제_실패() {
+        // when, then
+        assertThatThrownBy(() -> s3Service.deletePortfolio("https://other-cdn.net/1/portfolio1.pdf_uuid"))
+                .isInstanceOf(FileException.class)
+                .hasFieldOrPropertyWithValue("errorCode", FileErrorCode.INVALID_FILE_URL);
+        verifyNoInteractions(s3Client);
+    }
+
+    @Test
+    void S3_오류로_인한_포트폴리오_삭제_실패() {
+        // given
+        when(s3Client.deleteObject(any(DeleteObjectRequest.class))).thenThrow(SdkClientException.create("timeout"));
+
+        // when, then
+        assertThatThrownBy(() -> s3Service.deletePortfolio(CDN_DOMAIN + "/1/portfolio1.pdf_uuid"))
+                .isInstanceOf(FileException.class)
+                .hasFieldOrPropertyWithValue("errorCode", FileErrorCode.FILE_DELETE_FAILURE);
     }
 
     private String createExpectedUrl(Long memberId, String fileName) {
