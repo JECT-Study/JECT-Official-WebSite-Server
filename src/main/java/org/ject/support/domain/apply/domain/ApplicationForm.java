@@ -60,13 +60,18 @@ public class ApplicationForm extends BaseTimeEntity {
         this.content = content;
     }
 
-    // 현재 지원서 소유 항목인지 검증한 뒤 요청한 포트폴리오만 삭제
-    public void deletePortfolios(Set<Long> portfolioIds) {
+    // 현재 지원서 소유 항목인지 검증한 뒤 삭제하고 URL 반환
+    public List<String> deletePortfolios(Set<Long> portfolioIds) {
         Set<Long> existingIds = portfolios.stream().map(Portfolio::getId).collect(Collectors.toSet());
         if (!existingIds.containsAll(portfolioIds)) {
             throw new ApplyException(ApplyErrorCode.NOT_FOUND_PORTFOLIO);
         }
+        List<String> deletedFileUrls = portfolios.stream()
+                .filter(portfolio -> portfolioIds.contains(portfolio.getId()))
+                .map(Portfolio::getFileUrl)
+                .toList();
         portfolios.removeIf(portfolio -> portfolioIds.contains(portfolio.getId()));
+        return deletedFileUrls;
     }
 
     public boolean hasNoPortfolio() {
