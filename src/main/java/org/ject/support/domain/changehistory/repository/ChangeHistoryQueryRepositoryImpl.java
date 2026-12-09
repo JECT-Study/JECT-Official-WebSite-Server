@@ -22,7 +22,7 @@ public class ChangeHistoryQueryRepositoryImpl implements ChangeHistoryQueryRepos
         return queryFactory
             .selectFrom(changeHistory)
             .where(
-                changeHistory.domain.eq(condition.domain()),
+                changeHistory.domain.eq(condition.domain().name()),
                 eqTargetId(condition.targetId()),
                 beforeCursor(condition.cursor())
             )
@@ -38,7 +38,7 @@ public class ChangeHistoryQueryRepositoryImpl implements ChangeHistoryQueryRepos
             .select(changeHistory.count())
             .from(changeHistory)
             .where(
-                changeHistory.domain.eq(condition.domain()),
+                changeHistory.domain.eq(condition.domain().name()),
                 eqTargetId(condition.targetId())
             )
             .fetchOne();

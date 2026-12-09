@@ -19,6 +19,7 @@ import org.ject.support.common.audit.actor.AuditActorType;
 import org.ject.support.common.exception.GlobalExceptionHandler;
 import org.ject.support.common.response.CursorPageResponse;
 import org.ject.support.common.response.ObjectMapperConfig;
+import org.ject.support.domain.changehistory.domain.ChangeHistoryDomain;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.InjectMocks;
@@ -81,7 +82,7 @@ class AdminChangeHistoryControllerTest extends UnitTestSupport {
             .andExpect(jsonPath("$.hasNext").value(true));
 
         verify(changeHistoryQueryService).searchChangeHistories(
-            argThat(condition -> condition.domain().equals("MEMBER")
+            argThat(condition -> condition.domain().equals(ChangeHistoryDomain.MEMBER)
                 && condition.targetId().equals("563")
                 && condition.cursor().equals(11L)
                 && condition.size().equals(20)));

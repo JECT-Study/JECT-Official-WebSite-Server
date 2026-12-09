@@ -7,6 +7,7 @@ import org.ject.support.admin.changehistory.dto.ChangeHistorySearchCondition;
 import org.ject.support.common.audit.actor.AuditActor;
 import org.ject.support.domain.changehistory.domain.ChangeActionType;
 import org.ject.support.domain.changehistory.domain.ChangeHistory;
+import org.ject.support.domain.changehistory.domain.ChangeHistoryDomain;
 import org.ject.support.testconfig.QueryDslTestConfig;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -30,7 +31,7 @@ class ChangeHistoryQueryRepositoryTest {
         saveHistory("MEMBER", "563", ChangeActionType.UPDATE);
         saveHistory("MEMBER", "564", ChangeActionType.UPDATE);
         saveHistory("APPLY", "563", ChangeActionType.UPDATE);
-        var condition = new ChangeHistorySearchCondition("MEMBER", "563", null, 30);
+        var condition = new ChangeHistorySearchCondition(ChangeHistoryDomain.MEMBER, "563", null, 30);
 
         // when
         List<ChangeHistory> result = changeHistoryRepository.findHistories(condition, 31);
@@ -50,7 +51,7 @@ class ChangeHistoryQueryRepositoryTest {
         ChangeHistory oldest = saveHistory("MEMBER", "563", ChangeActionType.CREATE);
         ChangeHistory middle = saveHistory("MEMBER", "563", ChangeActionType.UPDATE);
         ChangeHistory newest = saveHistory("MEMBER", "563", ChangeActionType.UPDATE);
-        var condition = new ChangeHistorySearchCondition("MEMBER", "563", middle.getId(), 30);
+        var condition = new ChangeHistorySearchCondition(ChangeHistoryDomain.MEMBER, "563", middle.getId(), 30);
 
         // when
         List<ChangeHistory> result = changeHistoryRepository.findHistories(condition, 31);
@@ -69,7 +70,7 @@ class ChangeHistoryQueryRepositoryTest {
         saveHistory("MEMBER", "563", ChangeActionType.UPDATE);
         saveHistory("MEMBER", "563", ChangeActionType.UPDATE);
         saveHistory("MEMBER", "564", ChangeActionType.UPDATE);
-        var condition = new ChangeHistorySearchCondition("MEMBER", "563", 1L, 30);
+        var condition = new ChangeHistorySearchCondition(ChangeHistoryDomain.MEMBER, "563", 1L, 30);
 
         // when
         long total = changeHistoryRepository.countHistories(condition);
@@ -85,7 +86,7 @@ class ChangeHistoryQueryRepositoryTest {
         saveHistory("MEMBER", "563", ChangeActionType.CREATE);
         saveHistory("MEMBER", "564", ChangeActionType.UPDATE);
         saveHistory("APPLY", "563", ChangeActionType.UPDATE);
-        var condition = new ChangeHistorySearchCondition("MEMBER", null, null, 30);
+        var condition = new ChangeHistorySearchCondition(ChangeHistoryDomain.MEMBER, null, null, 30);
 
         // when
         List<ChangeHistory> result = changeHistoryRepository.findHistories(condition, 31);
@@ -102,7 +103,7 @@ class ChangeHistoryQueryRepositoryTest {
     void 결과가_없으면_빈_목록과_0을_반환한다() {
         // given
         saveHistory("MEMBER", "563", ChangeActionType.CREATE);
-        var condition = new ChangeHistorySearchCondition("MEMBER", "999", null, 30);
+        var condition = new ChangeHistorySearchCondition(ChangeHistoryDomain.MEMBER, "999", null, 30);
 
         // when
         List<ChangeHistory> result = changeHistoryRepository.findHistories(condition, 31);

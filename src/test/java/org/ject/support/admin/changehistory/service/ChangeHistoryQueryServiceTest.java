@@ -20,6 +20,7 @@ import org.ject.support.domain.applicant.entity.Applicant;
 import org.ject.support.domain.applicant.repository.ApplicantRepository;
 import org.ject.support.domain.changehistory.domain.ChangeActionType;
 import org.ject.support.domain.changehistory.domain.ChangeHistory;
+import org.ject.support.domain.changehistory.domain.ChangeHistoryDomain;
 import org.ject.support.domain.changehistory.repository.ChangeHistoryRepository;
 import org.junit.jupiter.api.Test;
 import org.mockito.InjectMocks;
@@ -38,7 +39,7 @@ class ChangeHistoryQueryServiceTest extends UnitTestSupport {
     private ApplicantRepository applicantRepository;
 
     private static final ChangeHistorySearchCondition CONDITION =
-        new ChangeHistorySearchCondition("MEMBER", "563", null, 20);
+        new ChangeHistorySearchCondition(ChangeHistoryDomain.MEMBER, "563", null, 20);
 
     @Test
     void 변경이력_목록을_조회하고_USER_작업자의_현재_이메일을_해석한다() {
@@ -75,7 +76,7 @@ class ChangeHistoryQueryServiceTest extends UnitTestSupport {
     @Test
     void 다음_페이지가_있으면_요청_개수만큼만_반환하고_다음_커서를_제공한다() {
         // given
-        var condition = new ChangeHistorySearchCondition("MEMBER", "563", null, 1);
+        var condition = new ChangeHistorySearchCondition(ChangeHistoryDomain.MEMBER, "563", null, 1);
         ChangeHistory first = createHistory(3L, ChangeActionType.UPDATE, AuditActorType.USER, 1L, null);
         ChangeHistory second = createHistory(2L, ChangeActionType.UPDATE, AuditActorType.USER, 1L, null);
         given(changeHistoryRepository.findHistories(condition, 2)).willReturn(List.of(first, second));
@@ -114,7 +115,7 @@ class ChangeHistoryQueryServiceTest extends UnitTestSupport {
     @Test
     void 대상_ID_없이_도메인_전체_이력을_조회한다() {
         // given
-        var condition = new ChangeHistorySearchCondition("MEMBER", null, null, 20);
+        var condition = new ChangeHistorySearchCondition(ChangeHistoryDomain.MEMBER, null, null, 20);
         ChangeHistory history = createHistory(1L, ChangeActionType.CREATE, AuditActorType.SYSTEM, null, "RECRUIT_SCHEDULER");
         given(changeHistoryRepository.findHistories(condition, 21)).willReturn(List.of(history));
         given(changeHistoryRepository.countHistories(condition)).willReturn(1L);
