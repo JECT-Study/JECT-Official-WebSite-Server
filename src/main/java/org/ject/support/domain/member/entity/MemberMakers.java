@@ -13,6 +13,7 @@ import jakarta.persistence.Table;
 import lombok.*;
 import org.hibernate.annotations.SQLDelete;
 import org.ject.support.domain.base.BaseTimeEntity;
+import org.ject.support.common.audit.Auditable;
 import org.ject.support.domain.member.Availability;
 import org.ject.support.domain.member.MakersTeam;
 import org.ject.support.domain.member.CareerLevel;
@@ -24,7 +25,7 @@ import org.ject.support.domain.member.CareerLevel;
 @SQLDelete(sql = "UPDATE member_makers SET id = id WHERE id = ?")
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @AllArgsConstructor(access = AccessLevel.PRIVATE)
-public class MemberMakers extends BaseTimeEntity {
+public class MemberMakers extends BaseTimeEntity implements Auditable {
 
     @Id
     private Long id;
@@ -105,5 +106,13 @@ public class MemberMakers extends BaseTimeEntity {
         if (company != null) this.company = company;
         if (expertTopics != null) this.expertTopics = expertTopics;
         if (activityCertNumber != null) this.activityCertNumber = activityCertNumber;
+    }
+
+    // 메이커스팀 정보 변경이력을 상위 구성원 ID로 연결
+    @Override
+    public String resolveAuditTargetId(String entityId, String contextTargetId) {
+        return memberActivity == null
+            ? Auditable.super.resolveAuditTargetId(entityId, contextTargetId)
+            : String.valueOf(memberActivity.getMemberId());
     }
 }

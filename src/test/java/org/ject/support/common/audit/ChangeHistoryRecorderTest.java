@@ -3,6 +3,7 @@ package org.ject.support.common.audit;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
 import org.ject.support.base.UnitTestSupport;
@@ -55,5 +56,32 @@ class ChangeHistoryRecorderTest extends UnitTestSupport {
         assertThat(saved.getTargetId()).isEqualTo("7");
         assertThat(saved.getActorId()).isEqualTo(10L);
         assertThat(saved.getChangeDetails()).hasSize(1);
+    }
+
+    @Test
+    void 여러_대상의_변경_상세를_대상별_이력으로_나누어_저장한다() {
+        // given
+        AuditContext context = new AuditContext("MEMBER", ChangeActionType.DELETE, null, AuditActor.user(10L));
+        ChangeDetail firstMemberDetail = ChangeDetail.create("MemberActivity", "11", ChangeActionType.DELETE, "{}", "{}");
+        ChangeDetail otherMemberDetail = ChangeDetail.create("MemberActivity", "12", ChangeActionType.DELETE, "{}", "{}");
+        ChangeDetail sameMemberDetail = ChangeDetail.create("Member", "7", ChangeActionType.DELETE, "{}", "{}");
+        context.addDetail("7", firstMemberDetail);
+        context.addDetail("8", otherMemberDetail);
+        context.addDetail("7", sameMemberDetail);
+
+        // when
+        changeHistoryRecorder.record(context);
+
+        // then
+        ArgumentCaptor<ChangeHistory> captor = ArgumentCaptor.forClass(ChangeHistory.class);
+        verify(changeHistoryRepository, times(2)).save(captor.capture());
+
+        assertThat(captor.getAllValues())
+            .extracting(ChangeHistory::getTargetId)
+            .containsExactly("7", "8");
+        assertThat(captor.getAllValues().get(0).getChangeDetails())
+            .containsExactly(firstMemberDetail, sameMemberDetail);
+        assertThat(captor.getAllValues().get(1).getChangeDetails())
+            .containsExactly(otherMemberDetail);
     }
 }

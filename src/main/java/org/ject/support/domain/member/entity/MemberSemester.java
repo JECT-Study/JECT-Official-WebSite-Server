@@ -11,6 +11,7 @@ import jakarta.persistence.Table;
 import lombok.*;
 import org.hibernate.annotations.SQLDelete;
 import org.ject.support.domain.base.BaseTimeEntity;
+import org.ject.support.common.audit.Auditable;
 
 @Entity
 @Getter
@@ -19,7 +20,7 @@ import org.ject.support.domain.base.BaseTimeEntity;
 @SQLDelete(sql = "UPDATE member_semester SET id = id WHERE id = ?")
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @AllArgsConstructor(access = AccessLevel.PRIVATE)
-public class MemberSemester extends BaseTimeEntity {
+public class MemberSemester extends BaseTimeEntity implements Auditable {
 
     @Id
     private Long id;
@@ -75,6 +76,14 @@ public class MemberSemester extends BaseTimeEntity {
         if (certNumber != null) this.certNumber = certNumber;
         if (firstReview != null) this.firstReview = firstReview;
         if (secondReview != null) this.secondReview = secondReview;
+    }
+
+    // 기수 정보 변경이력을 상위 구성원 ID로 연결
+    @Override
+    public String resolveAuditTargetId(String entityId, String contextTargetId) {
+        return memberActivity == null
+            ? Auditable.super.resolveAuditTargetId(entityId, contextTargetId)
+            : String.valueOf(memberActivity.getMemberId());
     }
 
 }
