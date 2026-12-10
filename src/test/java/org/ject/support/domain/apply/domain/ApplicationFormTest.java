@@ -33,6 +33,22 @@ class ApplicationFormTest extends TestSupport {
     }
 
     @Test
+    void 남은_포트폴리오가_참조하는_파일은_대상에서_제외한다() {
+        // given
+        Portfolio first = Portfolio.builder().id(1L).fileUrl("shared.pdf").build();
+        Portfolio second = Portfolio.builder().id(2L).fileUrl("shared.pdf").build();
+        ApplicationForm form = ApplicationForm.builder()
+                .portfolios(new ArrayList<>(List.of(first, second))).build();
+
+        // when
+        List<String> deletedFileUrls = form.deletePortfolios(Set.of(1L));
+
+        // then
+        assertThat(form.getPortfolios()).containsExactly(second);
+        assertThat(deletedFileUrls).isEmpty();
+    }
+
+    @Test
     void 다른_지원서의_포트폴리오가_포함되면_삭제를_거부한다() {
         // given
         Portfolio owned = Portfolio.builder().id(1L).build();

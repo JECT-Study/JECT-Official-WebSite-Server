@@ -71,7 +71,13 @@ public class ApplicationForm extends BaseTimeEntity {
                 .map(Portfolio::getFileUrl)
                 .toList();
         portfolios.removeIf(portfolio -> portfolioIds.contains(portfolio.getId()));
-        return deletedFileUrls;
+
+        Set<String> remainingFileUrls = portfolios.stream()
+                .map(Portfolio::getFileUrl)
+                .collect(Collectors.toSet());
+        return deletedFileUrls.stream()
+                .filter(fileUrl -> !remainingFileUrls.contains(fileUrl))
+                .toList();
     }
 
     public boolean hasNoPortfolio() {
