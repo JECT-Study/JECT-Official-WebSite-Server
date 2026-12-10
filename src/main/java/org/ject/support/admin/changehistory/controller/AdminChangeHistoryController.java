@@ -27,7 +27,7 @@ public class AdminChangeHistoryController implements AdminChangeHistoryApiSpec {
     @PreAuthorize("hasAuthority('ROLE_ADMIN')")
     public Page<ChangeHistoryResponse> searchChangeHistories(
         @ModelAttribute @Valid final ChangeHistorySearchCondition condition,
-        @PageableDefault(size = 30, sort = "id", direction = Sort.Direction.DESC) Pageable pageable) {
+        @PageableDefault(size = 10, sort = "id", direction = Sort.Direction.DESC) Pageable pageable) {
         return changeHistoryQueryService.searchChangeHistories(condition, pageable);
     }
 }
