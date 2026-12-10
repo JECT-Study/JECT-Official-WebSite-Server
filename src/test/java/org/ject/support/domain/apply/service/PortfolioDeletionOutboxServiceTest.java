@@ -16,6 +16,7 @@ import org.ject.support.domain.file.exception.FileException;
 import org.ject.support.external.s3.S3Service;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.mockito.Captor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 
@@ -27,21 +28,39 @@ class PortfolioDeletionOutboxServiceTest extends UnitTestSupport {
     private PortfolioDeletionOutboxRepository repository;
     @Mock
     private S3Service s3Service;
+    @Captor
+    private ArgumentCaptor<List<PortfolioDeletionOutbox>> captor;
 
     @Test
     void 삭제된_포트폴리오_파일을_삭제_대기_상태로_기록한다() {
+        // given
+        given(s3Service.isUploadedBy(1L, "a.pdf")).willReturn(true);
+        given(s3Service.isUploadedBy(1L, "b.pdf")).willReturn(true);
+
         // when
-        service.createOutboxes(List.of("a.pdf", "b.pdf"));
+        service.createOutboxes(1L, List.of("a.pdf", "b.pdf"));
 
         // then
-        // 제네릭 클래스 리터럴이 없어 원시 타입으로 생성하며 saveAll 인자 타입과 일치해 안전
-        @SuppressWarnings("unchecked")
-        ArgumentCaptor<List<PortfolioDeletionOutbox>> captor = ArgumentCaptor.forClass(List.class);
         verify(repository).saveAll(captor.capture());
         assertThat(captor.getValue()).extracting(PortfolioDeletionOutbox::getFileUrl, PortfolioDeletionOutbox::getStatus)
                 .containsExactly(
                         tuple("a.pdf", PortfolioDeletionOutboxStatus.PENDING),
                         tuple("b.pdf", PortfolioDeletionOutboxStatus.PENDING));
+    }
+
+    @Test
+    void 다른_지원자의_파일은_대기_상태로_기록하지_않는다() {
+        // given
+        given(s3Service.isUploadedBy(1L, "a.pdf")).willReturn(true);
+        given(s3Service.isUploadedBy(1L, "b.pdf")).willReturn(false);
+
+        // when
+        service.createOutboxes(1L, List.of("a.pdf", "b.pdf"));
+
+        // then
+        verify(repository).saveAll(captor.capture());
+        assertThat(captor.getValue()).extracting(PortfolioDeletionOutbox::getFileUrl)
+                .containsExactly("a.pdf");
     }
 
     @Test

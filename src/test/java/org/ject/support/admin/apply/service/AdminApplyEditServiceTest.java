@@ -62,7 +62,7 @@ class AdminApplyEditServiceTest extends UnitTestSupport {
 
     @BeforeEach
     void setUp() {
-        Applicant applicant = Applicant.builder().name("김젝트").phoneNumber("01012345678")
+        Applicant applicant = Applicant.builder().id(1L).name("김젝트").phoneNumber("01012345678")
                 .email("before@test.com").jobFamily(JobFamily.BE).careerDetails(CareerDetails.STUDENT)
                 .region(Region.SEOUL).experiencePeriod(ExperiencePeriod.NONE)
                 .interestedDomains(new ArrayList<>(List.of("GAME"))).build();
@@ -111,7 +111,7 @@ class AdminApplyEditServiceTest extends UnitTestSupport {
         assertThat(objectMapper.readValue(apply.getApplicationForm().getContent(), Map.class))
                 .isEqualTo(request.answers());
         assertThat(apply.getApplicationForm().getPortfolios()).extracting(Portfolio::getId).containsExactly(20L);
-        verify(portfolioDeletionOutboxService).createOutboxes(List.of("old.pdf"));
+        verify(portfolioDeletionOutboxService).createOutboxes(1L, List.of("old.pdf"));
         verify(eventPublisher).publishEvent(new PortfolioDeletedEvent(List.of("old.pdf")));
     }
 

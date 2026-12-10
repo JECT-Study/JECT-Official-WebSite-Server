@@ -166,6 +166,24 @@ class S3ServiceTest extends UnitTestSupport {
                 .hasFieldOrPropertyWithValue("errorCode", FileErrorCode.FILE_DELETE_FAILURE);
     }
 
+    @Test
+    void 본인_포트폴리오는_소유로_판단() {
+        // when, then
+        assertThat(s3Service.isUploadedBy(1L, CDN_DOMAIN + "/1/portfolio1.pdf_uuid")).isTrue();
+    }
+
+    @Test
+    void 다른_지원자_포트폴리오는_소유가_아님() {
+        // when, then
+        assertThat(s3Service.isUploadedBy(1L, CDN_DOMAIN + "/11/portfolio1.pdf_uuid")).isFalse();
+    }
+
+    @Test
+    void CDN_도메인이_아니면_소유가_아님() {
+        // when, then
+        assertThat(s3Service.isUploadedBy(1L, "https://other-cdn.net/1/portfolio1.pdf_uuid")).isFalse();
+    }
+
     private String createExpectedUrl(Long memberId, String fileName) {
         return String.format("%s/%d/%s", CDN_DOMAIN, memberId, fileName);
     }

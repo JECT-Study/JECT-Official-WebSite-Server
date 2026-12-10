@@ -2,6 +2,8 @@ package org.ject.support.admin.apply.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.BDDMockito.given;
 
 import jakarta.persistence.EntityManager;
 import java.time.LocalDateTime;
@@ -125,6 +127,7 @@ class AdminApplyEditIntegrationTest extends TestSupport {
     @Test
     void 지원서_수정과_포트폴리오_삭제를_함께_저장한다() {
         // given
+        given(s3Service.isUploadedBy(any(), any())).willReturn(true);
         EditApplyRequest request = request(Set.of(deletePortfolioId));
 
         // when
