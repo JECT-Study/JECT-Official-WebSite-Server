@@ -20,8 +20,9 @@ public class PortfolioDeletionOutboxService {
 
     // 포트폴리오 파일을 삭제 대기 상태로 기록
     @Transactional
-    public void createOutboxes(List<String> fileUrls) {
+    public void createOutboxes(Long applicantId, List<String> fileUrls) {
         portfolioDeletionOutboxRepository.saveAll(fileUrls.stream()
+                .filter(fileUrl -> s3Service.isUploadedBy(applicantId, fileUrl))
                 .map(PortfolioDeletionOutbox::create)
                 .toList());
     }

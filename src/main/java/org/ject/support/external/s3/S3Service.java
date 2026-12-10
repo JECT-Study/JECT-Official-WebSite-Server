@@ -77,6 +77,13 @@ public class S3Service {
         }
     }
 
+    /**
+     * 파일 URL이 해당 지원자에게 발급한 객체인지 확인
+     */
+    public boolean isUploadedBy(Long applicantId, String fileUrl) {
+        return fileUrl.startsWith(cloudfrontDomain + applicantId + "/");
+    }
+
     private boolean isTypePdf(String contentType) {
         return MediaType.parse(contentType).is(MediaType.PDF);
     }

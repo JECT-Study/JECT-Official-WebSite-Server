@@ -158,7 +158,7 @@ public class AdminApplyService {
         applicationForm.editContent(newContent);
         if (request.deletePortfolioIds() != null && !request.deletePortfolioIds().isEmpty()) {
             List<String> deletedFileUrls = applicationForm.deletePortfolios(request.deletePortfolioIds());
-            portfolioDeletionOutboxService.createOutboxes(deletedFileUrls);
+            portfolioDeletionOutboxService.createOutboxes(applicant.getId(), deletedFileUrls);
             eventPublisher.publishEvent(new PortfolioDeletedEvent(deletedFileUrls));
         }
     }
