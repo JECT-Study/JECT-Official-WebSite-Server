@@ -237,12 +237,12 @@ public class MemberActivity extends BaseTimeEntity implements Auditable, SoftDel
         RecruitTypeDetail recruitTypeDetail,
         ExperiencePeriod experiencePeriod,
         String memo,
-        String certNumber,
+        String activityCertNumber,
         String firstReview,
         String secondReview
     ) {
         update(jobFamily, careerDetails, recruitTypeDetail, experiencePeriod, memo);
-        memberSemester.update(certNumber, firstReview, secondReview);
+        memberSemester.update(activityCertNumber, firstReview, secondReview);
     }
 
     // 일반 구성원 기수 변경

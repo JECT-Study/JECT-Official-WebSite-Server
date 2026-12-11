@@ -60,7 +60,7 @@ public class MemberActivityQueryRepositoryImpl implements MemberActivityQueryRep
 			semester.name,
 			memberSemester.teamId,
 			team.name,
-			memberSemester.certNumber,
+			memberSemester.activityCertNumber,
 			memberSemester.firstReview,
 			memberSemester.secondReview
 		))

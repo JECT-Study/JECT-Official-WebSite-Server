@@ -64,7 +64,7 @@ public record EditMemberSemesterRequest(
 
 	@Schema(description = "활동 증명서 번호", example = "JECT-SEMESTER-001", maxLength = 20, nullable = true)
 	@Size(max = 20, message = "활동 증명서 번호는 20자 이하로 입력해주세요.")
-	String certNumber,
+	String activityCertNumber,
 
 	@Schema(description = "1차 활동 리뷰", example = "https://example.com/review/1", maxLength = 255, nullable = true)
 	@Size(max = 255, message = "1차 활동 리뷰는 255자 이하로 입력해주세요.")
