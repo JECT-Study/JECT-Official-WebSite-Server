@@ -12,6 +12,7 @@ public record SearchMemberSemesterProjection(
 	String phoneNumber,
 	CareerDetails careerDetails,
 	ExperiencePeriod experiencePeriod,
-	ActivityStatus status
+	ActivityStatus activityStatus,
+	String memo
 ) {
 }

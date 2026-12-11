@@ -48,7 +48,7 @@ public record MemberSemesterResponse(
 	@Schema(nullable = true, requiredMode = Schema.RequiredMode.REQUIRED, schemaResolution = Schema.SchemaResolution.ALL_OF_REF)
 	Team team,
 	@Schema(nullable = true, requiredMode = Schema.RequiredMode.REQUIRED)
-	String certNumber,
+	String activityCertNumber,
 	@Schema(nullable = true, requiredMode = Schema.RequiredMode.REQUIRED)
 	String firstReview,
 	@Schema(nullable = true, requiredMode = Schema.RequiredMode.REQUIRED)
@@ -78,7 +78,7 @@ public record MemberSemesterResponse(
 			projection.memo(),
 			new Semester(projection.semesterId(), projection.semesterName()),
 			toTeam(projection),
-			projection.certNumber(),
+			projection.activityCertNumber(),
 			projection.firstReview(),
 			projection.secondReview(),
 			toEventParticipationResponses(semesterEvents, SemesterEventType.EVENT, participationStatusByEventId),

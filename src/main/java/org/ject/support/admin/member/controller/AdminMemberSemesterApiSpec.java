@@ -1,5 +1,7 @@
 package org.ject.support.admin.member.controller;
 
+import java.util.List;
+
 import org.ject.support.admin.member.dto.request.CreateMemberSemesterRequest;
 import org.ject.support.admin.member.dto.request.DeleteMembersRequest;
 import org.ject.support.admin.member.dto.request.EditEventParticipationRequest;
@@ -7,14 +9,17 @@ import org.ject.support.admin.member.dto.request.EditMemberSemesterRequest;
 import org.ject.support.admin.member.dto.request.MemberSemesterSearchCondition;
 import org.ject.support.admin.member.dto.response.SearchMemberSemesterResponse;
 import org.ject.support.admin.member.dto.response.MemberSemesterResponse;
+import org.ject.support.admin.member.dto.response.TeamResponse;
 import org.ject.support.common.response.CursorPageResponse;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Positive;
 
 @Tag(name = "AdminMemberSemester", description = "일반 구성원 API")
 public interface AdminMemberSemesterApiSpec {
@@ -37,6 +42,9 @@ public interface AdminMemberSemesterApiSpec {
 	CursorPageResponse<SearchMemberSemesterResponse> searchAdminMemberSemesterList(
 		@ModelAttribute @Valid MemberSemesterSearchCondition request
 	);
+
+	@Operation(summary = "기수별 팀 목록 조회", description = "기수에 속한 팀 목록을 조회합니다.")
+	List<TeamResponse> getTeams(@RequestParam @Positive Long semesterId);
 
 	@Operation(
 		summary = "일반 구성원 수정",

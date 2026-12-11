@@ -117,7 +117,8 @@ class AdminMemberSemesterUseCaseTest {
 			"01012345678",
 			CareerDetails.EMPLOYEE,
 			ExperiencePeriod.ONE_TO_TWO,
-			ActivityStatus.ACTIVE
+			ActivityStatus.ACTIVE,
+			"목록 메모"
 		);
 	}
 
