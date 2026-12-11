@@ -37,7 +37,7 @@ public record MemberSemesterSearchCondition(
 	@Positive
 	Long teamId,
 	// 활동 상태
-	ActivityStatus status
+	ActivityStatus activityStatus
 ) {
 	//size가 없으면 기본 30개
 	public int getSizeOrDefault() {
