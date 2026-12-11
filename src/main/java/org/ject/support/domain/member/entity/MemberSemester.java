@@ -36,7 +36,7 @@ public class MemberSemester extends BaseTimeEntity implements Auditable {
     private Long teamId;
 
     @Column(length = 20)
-    private String certNumber;
+    private String activityCertNumber;
 
     @Column(length = 255)
     private String firstReview;
@@ -72,8 +72,8 @@ public class MemberSemester extends BaseTimeEntity implements Auditable {
     }
 
     // 일반 구성원 활동정보 수정
-    public void update(String certNumber, String firstReview, String secondReview) {
-        if (certNumber != null) this.certNumber = certNumber;
+    public void update(String activityCertNumber, String firstReview, String secondReview) {
+        if (activityCertNumber != null) this.activityCertNumber = activityCertNumber;
         if (firstReview != null) this.firstReview = firstReview;
         if (secondReview != null) this.secondReview = secondReview;
     }

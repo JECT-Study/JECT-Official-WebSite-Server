@@ -5,7 +5,7 @@ import org.ject.support.admin.member.dto.request.EditMemberSemesterRequest;
 public record EditMemberSemesterCommand(
 	Long semesterId,
 	Long teamId,
-	String certNumber,
+	String activityCertNumber,
 	String firstReview,
 	String secondReview
 ) {
@@ -13,7 +13,7 @@ public record EditMemberSemesterCommand(
 		return new EditMemberSemesterCommand(
 			request.semesterId(),
 			request.teamId(),
-			request.certNumber(),
+			request.activityCertNumber(),
 			request.firstReview(),
 			request.secondReview()
 		);
