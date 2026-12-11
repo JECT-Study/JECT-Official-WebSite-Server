@@ -21,7 +21,9 @@ public record SearchMemberSemesterResponse(
 	@Schema(nullable = true, requiredMode = Schema.RequiredMode.REQUIRED, schemaResolution = Schema.SchemaResolution.ALL_OF_REF)
 	ExperiencePeriod experiencePeriod,
 	@Schema(nullable = false, requiredMode = Schema.RequiredMode.REQUIRED)
-	ActivityStatus status
+	ActivityStatus activityStatus,
+	@Schema(nullable = true, requiredMode = Schema.RequiredMode.REQUIRED)
+	String memo
 ) {
 	public static SearchMemberSemesterResponse from(SearchMemberSemesterProjection projection) {
 		return new SearchMemberSemesterResponse(
@@ -31,7 +33,8 @@ public record SearchMemberSemesterResponse(
 			projection.phoneNumber(),
 			projection.careerDetails(),
 			projection.experiencePeriod(),
-			projection.status()
+			projection.activityStatus(),
+			projection.memo()
 		);
 	}
 }
