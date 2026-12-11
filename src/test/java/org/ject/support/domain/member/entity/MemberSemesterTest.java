@@ -18,7 +18,7 @@ class MemberSemesterTest {
         memberSemester.update("SEMESTER-EDIT", "https://review/1", "https://review/2");
 
         // then
-        assertThat(memberSemester.getCertNumber()).isEqualTo("SEMESTER-EDIT");
+        assertThat(memberSemester.getActivityCertNumber()).isEqualTo("SEMESTER-EDIT");
         assertThat(memberSemester.getFirstReview()).isEqualTo("https://review/1");
         assertThat(memberSemester.getSecondReview()).isEqualTo("https://review/2");
     }

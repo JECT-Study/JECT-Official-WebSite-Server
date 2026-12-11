@@ -376,7 +376,7 @@ class MemberActivityTest {
 		assertThat(memberActivity.getJobFamily()).isEqualTo(JobFamily.FE);
 		assertThat(memberActivity.getCareerDetails()).isEqualTo(CareerDetails.JOB_SEEKER);
 		assertThat(memberActivity.getRecruitTypeDetail()).isEqualTo(RecruitTypeDetail.REFILL);
-		assertThat(memberActivity.getMemberSemester().getCertNumber()).isEqualTo("SEMESTER-EDIT");
+		assertThat(memberActivity.getMemberSemester().getActivityCertNumber()).isEqualTo("SEMESTER-EDIT");
 	}
 
 	@Test
