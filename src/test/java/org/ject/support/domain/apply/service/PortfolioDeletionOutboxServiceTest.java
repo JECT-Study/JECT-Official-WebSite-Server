@@ -2,10 +2,13 @@ package org.ject.support.domain.apply.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.willThrow;
 import static org.mockito.Mockito.verify;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import org.ject.support.base.UnitTestSupport;
 import org.ject.support.domain.apply.domain.PortfolioDeletionOutbox;
@@ -98,5 +101,45 @@ class PortfolioDeletionOutboxServiceTest extends UnitTestSupport {
         assertThat(deleted.getStatus()).isEqualTo(PortfolioDeletionOutboxStatus.DELETED);
         verify(repository).save(failed);
         verify(repository).save(deleted);
+    }
+
+
+    @Test
+    void 재시도하면_대기하거나_실패한_파일을_다시_삭제한다() {
+        // given
+        PortfolioDeletionOutbox pending = PortfolioDeletionOutbox.create("pending.pdf");
+        PortfolioDeletionOutbox failed = PortfolioDeletionOutbox.create("failed.pdf");
+        failed.markFailed(FileErrorCode.FILE_DELETE_FAILURE.getCode());
+        given(repository.findAllByStatusInAndCreatedAtBefore(
+                eq(List.of(PortfolioDeletionOutboxStatus.PENDING, PortfolioDeletionOutboxStatus.FAILED)),
+                any(LocalDateTime.class)))
+                .willReturn(List.of(pending, failed));
+
+        // when
+        service.retryPortfolioFileDeletions();
+
+        // then
+        assertThat(pending.getStatus()).isEqualTo(PortfolioDeletionOutboxStatus.DELETED);
+        assertThat(failed.getStatus()).isEqualTo(PortfolioDeletionOutboxStatus.DELETED);
+        assertThat(failed.getFailureReason()).isNull();
+        verify(repository).save(pending);
+        verify(repository).save(failed);
+    }
+
+    @Test
+    void 재시도에도_S3_삭제에_실패하면_상태를_남긴다() {
+        // given
+        PortfolioDeletionOutbox failed = PortfolioDeletionOutbox.create("fail.pdf");
+        given(repository.findAllByStatusInAndCreatedAtBefore(any(), any()))
+                .willReturn(List.of(failed));
+        willThrow(new FileException(FileErrorCode.FILE_DELETE_FAILURE)).given(s3Service).deletePortfolio("fail.pdf");
+
+        // when
+        service.retryPortfolioFileDeletions();
+
+        // then
+        assertThat(failed.getStatus()).isEqualTo(PortfolioDeletionOutboxStatus.FAILED);
+        assertThat(failed.getFailureReason()).isEqualTo(FileErrorCode.FILE_DELETE_FAILURE.getCode());
+        verify(repository).save(failed);
     }
 }
