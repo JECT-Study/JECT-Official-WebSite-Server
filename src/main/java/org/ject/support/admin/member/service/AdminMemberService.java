@@ -97,6 +97,9 @@ public class AdminMemberService implements MemberQueryService {
 
 	// 남은 구성원 활동이 없는 구성원 일괄 삭제
 	public void deleteMembersIfNoActivity(Set<Long> memberIds) {
+		if (memberIds.isEmpty()) {
+			return;
+		}
 		Set<Long> activeMemberIds = memberActivityRepository.findMemberIdsWithActivity(memberIds);
 		List<Long> deleteMemberIds = memberIds.stream().filter(id -> !activeMemberIds.contains(id)).toList();
 		if (deleteMemberIds.isEmpty()) {

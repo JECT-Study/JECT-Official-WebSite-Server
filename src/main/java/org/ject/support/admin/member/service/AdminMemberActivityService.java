@@ -2,6 +2,7 @@ package org.ject.support.admin.member.service;
 
 import static org.ject.support.domain.member.exception.MemberErrorCode.*;
 
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
@@ -20,6 +21,7 @@ import org.ject.support.admin.member.dto.request.CreateRecruitMemberRequest;
 import org.ject.support.admin.member.dto.request.MemberMakersListRequest;
 import org.ject.support.admin.member.dto.request.MemberSemesterSearchCondition;
 import org.ject.support.admin.member.dto.request.MemberSupportersListRequest;
+import org.ject.support.admin.member.dto.result.DeleteMembersResult;
 import org.ject.support.admin.member.dto.result.MemberPageResult;
 import org.ject.support.common.audit.Audit;
 import org.ject.support.domain.member.ActivityStatus;
@@ -335,23 +337,23 @@ public class AdminMemberActivityService {
 		return memberActivity.getMemberId();
 	}
 
-	// 구성원 유형에 맞는 활동 전체 검증 후 일괄 삭제
-	public Set<Long> deleteMemberActivities(Set<Long> memberActivityIds, MemberType memberType) {
-		List<MemberActivity> memberActivities = memberActivityRepository.findAllByIdInAndMemberType(
-			memberActivityIds,
-			memberType
-		);
-		Set<Long> foundIds = memberActivities.stream().map(MemberActivity::getId).collect(Collectors.toSet());
-		memberActivityIds.stream().filter(id -> !foundIds.contains(id)).findFirst().ifPresent(invalidId -> {
-			log.warn("구성원 활동 일괄 삭제 검증 실패: memberType={}, invalidMemberActivityId={}", memberType, invalidId);
-			throw new MemberException(getNotFoundActivityErrorCode(memberType));
-		});
+	// 중복과 유형을 검증한 뒤 존재하는 활동만 소프트 삭제
+	public DeleteMembersResult deleteMemberActivities(List<Long> memberActivityIds, MemberType memberType) {
+		if (new HashSet<>(memberActivityIds).size() != memberActivityIds.size()) {
+			throw new MemberException(DUPLICATE_MEMBER_ACTIVITY_ID);
+		}
+		List<MemberActivity> memberActivities = memberActivityRepository.findAllById(memberActivityIds);
+		memberActivities.stream().filter(activity -> activity.getMemberType() != memberType).findFirst()
+			.ifPresent(activity -> {
+				log.warn("구성원 활동 일괄 삭제 유형 불일치: memberActivityId={}, requestCount={}",
+					activity.getId(), memberActivityIds.size());
+				throw new MemberException(INVALID_MEMBER_TYPE);
+			});
 		Set<Long> memberIds = memberActivities.stream()
 			.map(MemberActivity::getMemberId)
 			.collect(Collectors.toCollection(LinkedHashSet::new));
-		// 연관 활동 이력 보존을 위한 소프트 삭제
 		memberActivities.forEach(MemberActivity::delete);
-		return memberIds;
+		return new DeleteMembersResult(memberIds, memberActivities.size());
 	}
 
 	private MemberErrorCode getNotFoundActivityErrorCode(MemberType memberType) {
