@@ -3,7 +3,6 @@ package org.ject.support.admin.member.service;
 import static org.ject.support.domain.member.exception.MemberErrorCode.*;
 
 import java.util.List;
-import java.util.Set;
 
 import org.ject.support.admin.member.dto.command.EditMemberActivityCommand;
 import org.ject.support.admin.member.dto.command.EditMemberCommand;
@@ -18,6 +17,7 @@ import org.ject.support.admin.member.dto.request.MemberSemesterSearchCondition;
 import org.ject.support.admin.member.dto.response.SearchMemberSemesterResponse;
 import org.ject.support.admin.member.dto.response.MemberSemesterResponse;
 import org.ject.support.admin.member.dto.response.TeamResponse;
+import org.ject.support.admin.member.dto.result.DeleteMembersResult;
 import org.ject.support.admin.member.dto.result.MemberPageResult;
 import org.ject.support.common.response.CursorPageResponse;
 import org.ject.support.common.audit.Audit;
@@ -138,12 +138,13 @@ public class AdminMemberSemesterUseCase {
 	// 일반 구성원 일괄 삭제
 	@Transactional
 	@Audit(domain = "MEMBER", action = ChangeActionType.DELETE)
-	public void deleteMemberSemesterList(DeleteMembersRequest request) {
-		Set<Long> memberIds = adminMemberActivityService.deleteMemberActivities(
+	public int deleteMemberSemesterList(DeleteMembersRequest request) {
+		DeleteMembersResult result = adminMemberActivityService.deleteMemberActivities(
 			request.memberActivityIds(),
 			MemberType.SEMESTER
 		);
-		adminMemberService.deleteMembersIfNoActivity(memberIds);
+		adminMemberService.deleteMembersIfNoActivity(result.memberIds());
+		return result.deletedCount();
 	}
 
 	/*
