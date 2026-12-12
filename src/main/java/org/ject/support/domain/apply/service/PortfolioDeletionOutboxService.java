@@ -1,6 +1,7 @@
 package org.ject.support.domain.apply.service;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.ject.support.domain.apply.domain.PortfolioDeletionOutbox;
 import org.ject.support.domain.apply.domain.PortfolioDeletionOutboxStatus;
 import org.ject.support.domain.apply.repository.PortfolioDeletionOutboxRepository;
@@ -9,8 +10,10 @@ import org.ject.support.external.s3.S3Service;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class PortfolioDeletionOutboxService {
@@ -31,6 +34,23 @@ public class PortfolioDeletionOutboxService {
     public void deletePortfolioFiles(List<String> fileUrls) {
         portfolioDeletionOutboxRepository.findAllByFileUrlInAndStatus(fileUrls, PortfolioDeletionOutboxStatus.PENDING)
                 .forEach(this::deletePortfolioFile);
+    }
+
+    // 이벤트 처리에 실패했거나 처리되지 않은 파일을 다시 삭제
+    public void retryPortfolioFileDeletions() {
+        List<PortfolioDeletionOutbox> outboxes = portfolioDeletionOutboxRepository.findAllByStatusInAndCreatedAtBefore(
+                List.of(PortfolioDeletionOutboxStatus.PENDING, PortfolioDeletionOutboxStatus.FAILED),
+                LocalDateTime.now().minusHours(1));
+
+        outboxes.forEach(this::deletePortfolioFile);
+
+        List<PortfolioDeletionOutbox> failedOutboxes = outboxes.stream()
+                .filter(outbox -> outbox.getStatus() == PortfolioDeletionOutboxStatus.FAILED)
+                .toList();
+        if (!failedOutboxes.isEmpty()) {
+            log.error("포트폴리오 파일 삭제 재시도 실패 outboxId={}, failedCount={}",
+                    failedOutboxes.getFirst().getId(), failedOutboxes.size());
+        }
     }
 
     // S3 호출 동안 DB 연결을 점유하지 않도록 결과만 저장
