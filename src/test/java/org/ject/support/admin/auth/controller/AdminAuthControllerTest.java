@@ -49,6 +49,19 @@ class AdminAuthControllerTest {
     private HttpServletResponse httpServletResponse;
 
     @Test
+    void 현재_인증정보의_이름과_관리자_여부를_반환한다() {
+        // given
+        AdminLoginResponse response = new AdminLoginResponse("현재관리자", true);
+        when(adminAuthService.getAdminAuth(1L)).thenReturn(response);
+
+        // when
+        AdminLoginResponse result = adminAuthController.getAdminAuth(1L);
+
+        // then
+        assertThat(result).isEqualTo(response);
+    }
+
+    @Test
     void 관리자_로그인에_성공하면_이름과_어드민_여부를_반환한다() {
         // given
         String email = "admin@ject.org";
