@@ -3,6 +3,8 @@ package org.ject.support.admin.apply.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.LocalDateTime;
@@ -20,8 +22,10 @@ import org.ject.support.domain.apply.domain.Apply;
 import org.ject.support.domain.apply.domain.ApplyStatus;
 import org.ject.support.domain.apply.domain.Portfolio;
 import org.ject.support.domain.apply.domain.SelectionResult;
+import org.ject.support.domain.apply.dto.PortfolioDeletedEvent;
 import org.ject.support.domain.apply.exception.ApplyErrorCode;
 import org.ject.support.domain.apply.exception.ApplyException;
+import org.ject.support.domain.apply.service.PortfolioDeletionOutboxService;
 import org.ject.support.domain.member.CareerDetails;
 import org.ject.support.domain.member.ExperiencePeriod;
 import org.ject.support.domain.member.JobFamily;
@@ -38,6 +42,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Spy;
+import org.springframework.context.ApplicationEventPublisher;
 
 class AdminApplyEditServiceTest extends UnitTestSupport {
 
@@ -45,6 +50,10 @@ class AdminApplyEditServiceTest extends UnitTestSupport {
     private AdminApplyService service;
     @Mock
     private AdminApplyRepository repository;
+    @Mock
+    private PortfolioDeletionOutboxService portfolioDeletionOutboxService;
+    @Mock
+    private ApplicationEventPublisher eventPublisher;
     @Spy
     private Map2JsonSerializer serializer = new Map2JsonSerializer(new ObjectMapper());
 
@@ -53,7 +62,7 @@ class AdminApplyEditServiceTest extends UnitTestSupport {
 
     @BeforeEach
     void setUp() {
-        Applicant applicant = Applicant.builder().name("김젝트").phoneNumber("01012345678")
+        Applicant applicant = Applicant.builder().id(1L).name("김젝트").phoneNumber("01012345678")
                 .email("before@test.com").jobFamily(JobFamily.BE).careerDetails(CareerDetails.STUDENT)
                 .region(Region.SEOUL).experiencePeriod(ExperiencePeriod.NONE)
                 .interestedDomains(new ArrayList<>(List.of("GAME"))).build();
@@ -102,6 +111,8 @@ class AdminApplyEditServiceTest extends UnitTestSupport {
         assertThat(objectMapper.readValue(apply.getApplicationForm().getContent(), Map.class))
                 .isEqualTo(request.answers());
         assertThat(apply.getApplicationForm().getPortfolios()).extracting(Portfolio::getId).containsExactly(20L);
+        verify(portfolioDeletionOutboxService).createOutboxes(1L, List.of("old.pdf"));
+        verify(eventPublisher).publishEvent(new PortfolioDeletedEvent(List.of("old.pdf")));
     }
 
     @Test
@@ -120,6 +131,7 @@ class AdminApplyEditServiceTest extends UnitTestSupport {
         assertThat(apply.getApplicant().getExperiencePeriod()).isNull();
         assertThat(apply.getNote()).isEmpty();
         assertThat(apply.getApplicationForm().getPortfolios()).extracting(Portfolio::getId).containsExactly(10L, 20L);
+        verifyNoInteractions(portfolioDeletionOutboxService, eventPublisher);
     }
 
     @ParameterizedTest

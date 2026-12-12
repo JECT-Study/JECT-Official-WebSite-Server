@@ -22,4 +22,15 @@ public class SchedulingConfig {
         scheduler.initialize();
         return scheduler;
     }
+
+    // 포트폴리오 파일 삭제 이벤트와 삭제 재시도 작업이 함께 사용하는 스케줄러
+    @Bean("portfolioScheduler")
+    public TaskScheduler portfolioScheduler() {
+        ThreadPoolTaskScheduler scheduler = new ThreadPoolTaskScheduler();
+        scheduler.setPoolSize(1);
+        scheduler.setThreadNamePrefix("PORTFOLIO-SCHEDULER-");
+        scheduler.setTaskDecorator(new AuditActorTaskDecorator("PORTFOLIO_SCHEDULER"));
+        scheduler.initialize();
+        return scheduler;
+    }
 }

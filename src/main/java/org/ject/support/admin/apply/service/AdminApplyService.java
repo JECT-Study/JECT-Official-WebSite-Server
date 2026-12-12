@@ -35,12 +35,15 @@ import org.ject.support.domain.apply.domain.ApplicationForm;
 import org.ject.support.domain.apply.domain.Apply;
 import org.ject.support.domain.apply.domain.ApplyStatus;
 import org.ject.support.domain.apply.domain.SelectionResult;
+import org.ject.support.domain.apply.dto.PortfolioDeletedEvent;
 import org.ject.support.domain.apply.exception.ApplyErrorCode;
 import org.ject.support.domain.apply.exception.ApplyException;
+import org.ject.support.domain.apply.service.PortfolioDeletionOutboxService;
 import org.ject.support.domain.recruit.domain.Recruit;
 import org.ject.support.domain.recruit.service.RecruitUsecase;
 import org.ject.support.domain.recruit.exception.QuestionErrorCode;
 import org.ject.support.domain.recruit.exception.QuestionException;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -51,6 +54,8 @@ public class AdminApplyService {
     private final AdminApplyRepository adminApplyRepository;
     private final RecruitUsecase recruitUsecase;
     private final ApplicantCommandService applicantCommandService;
+    private final PortfolioDeletionOutboxService portfolioDeletionOutboxService;
+    private final ApplicationEventPublisher eventPublisher;
     private final Map2JsonSerializer map2JsonSerializer;
     private final String2MapSerializer string2MapSerializer;
 
@@ -152,7 +157,9 @@ public class AdminApplyService {
         ApplicationForm applicationForm = apply.getApplicationForm();
         applicationForm.editContent(newContent);
         if (request.deletePortfolioIds() != null && !request.deletePortfolioIds().isEmpty()) {
-            applicationForm.deletePortfolios(request.deletePortfolioIds());
+            List<String> deletedFileUrls = applicationForm.deletePortfolios(request.deletePortfolioIds());
+            portfolioDeletionOutboxService.createOutboxes(applicant.getId(), deletedFileUrls);
+            eventPublisher.publishEvent(new PortfolioDeletedEvent(deletedFileUrls));
         }
     }
 
