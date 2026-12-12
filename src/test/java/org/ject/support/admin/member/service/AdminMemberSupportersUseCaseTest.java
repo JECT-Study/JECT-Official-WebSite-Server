@@ -17,6 +17,7 @@ import org.ject.support.admin.member.dto.request.MemberSupportersListRequest;
 import org.ject.support.admin.member.dto.request.UpdateMemberSupportersRequest;
 import org.ject.support.admin.member.dto.response.MemberSupportersDetailResponse;
 import org.ject.support.admin.member.dto.response.MemberSupportersListResponse;
+import org.ject.support.admin.member.dto.result.DeleteMembersResult;
 import org.ject.support.admin.member.dto.result.MemberPageResult;
 import org.ject.support.common.response.CursorPageResponse;
 import org.ject.support.domain.member.ActivityStatus;
@@ -191,13 +192,14 @@ class AdminMemberSupportersUseCaseTest {
 	@DisplayName("선택한 운영 서포터즈 구성원을 모두 삭제한다")
 	void 선택한_운영_서포터즈_구성원을_모두_삭제한다() {
 		// given
-		DeleteMembersRequest request = new DeleteMembersRequest(Set.of(1L, 2L));
+		DeleteMembersRequest request = new DeleteMembersRequest(List.of(1L, 2L));
 		Set<Long> memberIds = Set.of(10L, 20L);
 		given(adminMemberActivityService.deleteMemberActivities(request.memberActivityIds(), MemberType.SUPPORTERS))
-			.willReturn(memberIds);
+			.willReturn(new DeleteMembersResult(memberIds, 2));
 
 		// when
-		adminMemberSupportersUseCase.deleteMemberSupportersList(request);
+		int deletedCount = adminMemberSupportersUseCase.deleteMemberSupportersList(request);
+		assertThat(deletedCount).isEqualTo(2);
 
 		// then
 		verify(adminMemberService).deleteMembersIfNoActivity(memberIds);
