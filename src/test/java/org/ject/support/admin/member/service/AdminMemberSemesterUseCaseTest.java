@@ -18,6 +18,7 @@ import org.ject.support.admin.member.dto.request.EditMemberSemesterRequest;
 import org.ject.support.admin.member.dto.request.MemberSemesterSearchCondition;
 import org.ject.support.admin.member.dto.response.SearchMemberSemesterResponse;
 import org.ject.support.admin.member.dto.response.MemberSemesterResponse;
+import org.ject.support.admin.member.dto.result.DeleteMembersResult;
 import org.ject.support.admin.member.dto.result.MemberPageResult;
 import org.ject.support.common.response.CursorPageResponse;
 import org.ject.support.domain.member.ActivityStatus;
@@ -697,13 +698,14 @@ class AdminMemberSemesterUseCaseTest {
 	@DisplayName("선택한 일반 구성원을 모두 삭제한다")
 	void 선택한_일반_구성원을_모두_삭제한다() {
 		// given
-		DeleteMembersRequest request = new DeleteMembersRequest(Set.of(1L, 2L));
+		DeleteMembersRequest request = new DeleteMembersRequest(List.of(1L, 2L));
 		Set<Long> memberIds = Set.of(10L, 20L);
 		given(adminMemberActivityService.deleteMemberActivities(request.memberActivityIds(), MemberType.SEMESTER))
-			.willReturn(memberIds);
+			.willReturn(new DeleteMembersResult(memberIds, 2));
 
 		// when
-		adminMemberSemesterUseCase.deleteMemberSemesterList(request);
+		int deletedCount = adminMemberSemesterUseCase.deleteMemberSemesterList(request);
+		assertThat(deletedCount).isEqualTo(2);
 
 		// then
 		verify(adminMemberService).deleteMembersIfNoActivity(memberIds);

@@ -62,6 +62,24 @@ class AdminMemberSupportersControllerTest {
 	private EntityManager entityManager;
 
 	@Test
+	@DisplayName("중복 구성원 활동 ID로 일괄 삭제할 수 없다")
+	void 중복_구성원_활동_ID로_일괄_삭제할_수_없다() throws Exception {
+		mockMvc.perform(delete("/admin/members/supporters")
+				.contentType(MediaType.APPLICATION_JSON).content("{\"memberActivityIds\":[1,1]}"))
+			.andExpect(status().isBadRequest())
+			.andExpect(jsonPath("$.status").value(MemberErrorCode.DUPLICATE_MEMBER_ACTIVITY_ID.getCode()));
+	}
+
+	@Test
+	@DisplayName("모든 삭제 대상이 없으면 삭제 개수 0을 반환한다")
+	void 모든_삭제_대상이_없으면_삭제_개수_0을_반환한다() throws Exception {
+		mockMvc.perform(delete("/admin/members/supporters")
+				.contentType(MediaType.APPLICATION_JSON).content("{\"memberActivityIds\":[9223372036854775807]}"))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.data").value(0));
+	}
+
+	@Test
 	@DisplayName("운영 서포터즈 구성원을 추가한다")
 	void 운영_서포터즈_구성원을_추가한다() throws Exception {
 		// given
@@ -326,39 +344,49 @@ class AdminMemberSupportersControllerTest {
 		// given
 		MemberActivity first = saveSupportersActivity(uniqueEmail("bulk1"), ActivityStatus.ENDED);
 		MemberActivity second = saveSupportersActivity(uniqueEmail("bulk2"), ActivityStatus.ENDED);
-		DeleteMembersRequest request = new DeleteMembersRequest(Set.of(first.getId(), second.getId()));
+		DeleteMembersRequest request = new DeleteMembersRequest(List.of(first.getId(), second.getId()));
 
 		// when
 		mockMvc.perform(delete("/admin/members/supporters")
 				.contentType(MediaType.APPLICATION_JSON)
 				.content(objectMapper.writeValueAsString(request)))
 			.andExpect(status().isOk())
-			.andExpect(jsonPath("$.status").value("SUCCESS"));
+			.andExpect(jsonPath("$.status").value("SUCCESS"))
+			.andExpect(jsonPath("$.data").value(2));
 
 		// then
 		assertThat(memberActivityRepository.findAllById(List.of(first.getId(), second.getId()))).isEmpty();
 		assertThat(memberRepository.findAllById(List.of(first.getMemberId(), second.getMemberId()))).isEmpty();
+		// 이미 삭제된 대상은 다시 삭제하지 않고 0 반환
+		mockMvc.perform(delete("/admin/members/supporters")
+				.contentType(MediaType.APPLICATION_JSON)
+				.content(objectMapper.writeValueAsString(request)))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.data").value(0));
 	}
 
 	@Test
-	@DisplayName("유효하지 않은 구성원이 포함되면 모든 운영 서포터즈 구성원을 유지한다")
-	void 유효하지_않은_구성원이_포함되면_모든_운영_서포터즈_구성원을_유지한다() throws Exception {
+	@DisplayName("존재하지 않는 활동은 건너뛰고 운영 서포터즈 구성원을 삭제한다")
+	void 존재하지_않는_활동은_건너뛰고_운영_서포터즈_구성원을_삭제한다() throws Exception {
 		// given
 		MemberActivity memberActivity = saveSupportersActivity(uniqueEmail("bulk-invalid"), ActivityStatus.ENDED);
 		DeleteMembersRequest request = new DeleteMembersRequest(
-			Set.of(memberActivity.getId(), 999999999L)
+			List.of(memberActivity.getId(), 999999999L)
 		);
 
 		// when
 		mockMvc.perform(delete("/admin/members/supporters")
 				.contentType(MediaType.APPLICATION_JSON)
 				.content(objectMapper.writeValueAsString(request)))
-			.andExpect(status().isNotFound())
-			.andExpect(jsonPath("$.status").value(MemberErrorCode.NOT_FOUND_MEMBER_SUPPORTERS_ACTIVITY.getCode()));
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.data").value(1));
+
+		entityManager.flush();
+		entityManager.clear();
 
 		// then
-		assertThat(memberActivityRepository.findById(memberActivity.getId())).isPresent();
-		assertThat(memberRepository.findById(memberActivity.getMemberId())).isPresent();
+		assertThat(memberActivityRepository.findById(memberActivity.getId())).isEmpty();
+		assertThat(memberRepository.findById(memberActivity.getMemberId())).isEmpty();
 	}
 
 	@Test
@@ -373,15 +401,15 @@ class AdminMemberSupportersControllerTest {
 				.build()
 		);
 		DeleteMembersRequest request = new DeleteMembersRequest(
-			Set.of(supporters.getId(), semester.getId())
+			List.of(supporters.getId(), semester.getId())
 		);
 
 		// when
 		mockMvc.perform(delete("/admin/members/supporters")
 				.contentType(MediaType.APPLICATION_JSON)
 				.content(objectMapper.writeValueAsString(request)))
-			.andExpect(status().isNotFound())
-			.andExpect(jsonPath("$.status").value(MemberErrorCode.NOT_FOUND_MEMBER_SUPPORTERS_ACTIVITY.getCode()));
+			.andExpect(status().isBadRequest())
+			.andExpect(jsonPath("$.status").value(MemberErrorCode.INVALID_MEMBER_TYPE.getCode()));
 
 		// then
 		assertThat(memberActivityRepository.findById(supporters.getId())).isPresent();
