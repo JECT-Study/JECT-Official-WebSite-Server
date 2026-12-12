@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.ject.support.common.security.jwt.JwtTokenProvider;
 import org.ject.support.admin.auth.dto.AdminLoginResult;
+import org.ject.support.admin.auth.dto.AdminLoginResponse;
 import org.ject.support.admin.component.AdminMemberComponent;
 import org.ject.support.admin.exception.AdminErrorCode;
 import org.ject.support.admin.exception.AdminException;
@@ -50,6 +51,13 @@ public class AdminAuthService {
 
         Authentication authentication = jwtTokenProvider.createAuthenticationByApplicant(applicant);
         return new AdminLoginResult(authentication, applicant.getName(), applicant.getRole() == Role.ADMIN);
+    }
+
+    // 현재 계정 상태를 확인하고 DB 기준 이름과 관리자 여부 조회
+    public AdminLoginResponse getAdminAuth(Long applicantId) {
+        Applicant applicant = adminMemberComponent.getRequiredBackofficeMemberById(applicantId);
+        checkMemberStatus(applicant);
+        return new AdminLoginResponse(applicant.getName(), applicant.getRole() == Role.ADMIN);
     }
 
     private AdminException handleInvalidAdminCredentials(String email) {
