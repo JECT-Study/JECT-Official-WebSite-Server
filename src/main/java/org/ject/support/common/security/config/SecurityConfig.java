@@ -70,6 +70,7 @@ public class SecurityConfig {
                 })
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(request -> request
+                        .requestMatchers("/admin-auth/me").hasAnyRole(BACKOFFICE_ROLE_NAMES)
                         .requestMatchers("/admin-auth/**").permitAll()
                         .requestMatchers("/admin/**").hasAnyRole(BACKOFFICE_ROLE_NAMES)
                         .anyRequest().permitAll()
