@@ -64,7 +64,7 @@ public class AdminMemberSupportersController implements AdminMemberSupportersApi
 
 	@Override
 	@DeleteMapping
-	public void deleteAdminMemberSupportersList(@RequestBody @Valid DeleteMembersRequest request) {
-		adminMemberSupportersUseCase.deleteMemberSupportersList(request);
+	public int deleteAdminMemberSupportersList(@RequestBody @Valid DeleteMembersRequest request) {
+		return adminMemberSupportersUseCase.deleteMemberSupportersList(request);
 	}
 }

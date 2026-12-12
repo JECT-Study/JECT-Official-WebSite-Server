@@ -87,7 +87,7 @@ public class AdminMemberSemesterController implements AdminMemberSemesterApiSpec
 
 	@Override
 	@DeleteMapping
-	public void deleteAdminMemberSemesterList(@RequestBody @Valid DeleteMembersRequest request) {
-		adminMemberUsecase.deleteMemberSemesterList(request);
+	public int deleteAdminMemberSemesterList(@RequestBody @Valid DeleteMembersRequest request) {
+		return adminMemberUsecase.deleteMemberSemesterList(request);
 	}
 }

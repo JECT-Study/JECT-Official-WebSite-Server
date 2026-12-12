@@ -66,7 +66,7 @@ public interface AdminMemberSemesterApiSpec {
 
 	@Operation(
 		summary = "일반 구성원 일괄 삭제",
-		description = "선택한 일반 구성원을 일괄 삭제합니다."
+		description = "선택한 일반 구성원을 일괄 삭제하고 삭제 개수를 반환합니다."
 	)
-	void deleteAdminMemberSemesterList(@RequestBody @Valid DeleteMembersRequest request);
+	int deleteAdminMemberSemesterList(@RequestBody @Valid DeleteMembersRequest request);
 }
