@@ -1,7 +1,5 @@
 package org.ject.support.admin.member.service;
 
-import java.util.Set;
-
 import org.ject.support.admin.member.dto.projection.MemberMakersDetailProjection;
 import org.ject.support.admin.member.dto.projection.MemberMakersListProjection;
 import org.ject.support.admin.member.dto.request.CreateMemberMakersRequest;
@@ -10,6 +8,7 @@ import org.ject.support.admin.member.dto.request.MemberMakersListRequest;
 import org.ject.support.admin.member.dto.request.UpdateMemberMakersRequest;
 import org.ject.support.admin.member.dto.response.MemberMakersDetailResponse;
 import org.ject.support.admin.member.dto.response.MemberMakersListResponse;
+import org.ject.support.admin.member.dto.result.DeleteMembersResult;
 import org.ject.support.admin.member.dto.result.MemberPageResult;
 import org.ject.support.common.response.CursorPageResponse;
 import org.ject.support.common.audit.Audit;
@@ -86,12 +85,13 @@ public class AdminMemberMakersUseCase {
 	// 메이커스팀 구성원 일괄 삭제
 	@Transactional
 	@Audit(domain = "MEMBER", action = ChangeActionType.DELETE)
-	public void deleteMemberMakersList(DeleteMembersRequest request) {
-		Set<Long> memberIds = adminMemberActivityService.deleteMemberActivities(
+	public int deleteMemberMakersList(DeleteMembersRequest request) {
+		DeleteMembersResult result = adminMemberActivityService.deleteMemberActivities(
 			request.memberActivityIds(),
 			MemberType.MAKERS
 		);
-		adminMemberService.deleteMembersIfNoActivity(memberIds);
+		adminMemberService.deleteMembersIfNoActivity(result.memberIds());
+		return result.deletedCount();
 	}
 
 }

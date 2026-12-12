@@ -88,6 +88,24 @@ class AdminMemberSemesterControllerTest {
 	private EntityManager entityManager;
 
 	@Test
+	@DisplayName("중복 구성원 활동 ID로 일괄 삭제할 수 없다")
+	void 중복_구성원_활동_ID로_일괄_삭제할_수_없다() throws Exception {
+		mockMvc.perform(delete("/admin/members/semester")
+				.contentType(MediaType.APPLICATION_JSON).content("{\"memberActivityIds\":[1,1]}"))
+			.andExpect(status().isBadRequest())
+			.andExpect(jsonPath("$.status").value(MemberErrorCode.DUPLICATE_MEMBER_ACTIVITY_ID.getCode()));
+	}
+
+	@Test
+	@DisplayName("모든 삭제 대상이 없으면 삭제 개수 0을 반환한다")
+	void 모든_삭제_대상이_없으면_삭제_개수_0을_반환한다() throws Exception {
+		mockMvc.perform(delete("/admin/members/semester")
+				.contentType(MediaType.APPLICATION_JSON).content("{\"memberActivityIds\":[9223372036854775807]}"))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.data").value(0));
+	}
+
+	@Test
 	@DisplayName("기수에 속한 팀 목록을 ID 순서로 조회한다")
 	void 기수에_속한_팀_목록을_ID_순서로_조회한다() throws Exception {
 		// given
@@ -580,18 +598,25 @@ class AdminMemberSemesterControllerTest {
 			CareerDetails.STUDENT,
 			ExperiencePeriod.NONE
 		);
-		DeleteMembersRequest request = new DeleteMembersRequest(Set.of(first.getId(), second.getId()));
+		DeleteMembersRequest request = new DeleteMembersRequest(List.of(first.getId(), second.getId()));
 
 		// when
 		mockMvc.perform(delete("/admin/members/semester")
 				.contentType(MediaType.APPLICATION_JSON)
 				.content(objectMapper.writeValueAsString(request)))
 			.andExpect(status().isOk())
-			.andExpect(jsonPath("$.status").value("SUCCESS"));
+			.andExpect(jsonPath("$.status").value("SUCCESS"))
+			.andExpect(jsonPath("$.data").value(2));
 
 		// then
 		assertThat(memberActivityRepository.findAllById(List.of(first.getId(), second.getId()))).isEmpty();
 		assertThat(memberRepository.findAllById(List.of(first.getMemberId(), second.getMemberId()))).isEmpty();
+		// 이미 삭제된 대상은 다시 삭제하지 않고 0 반환
+		mockMvc.perform(delete("/admin/members/semester")
+				.contentType(MediaType.APPLICATION_JSON)
+				.content(objectMapper.writeValueAsString(request)))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.data").value(0));
 	}
 
 	@Test
