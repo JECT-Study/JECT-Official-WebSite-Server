@@ -18,7 +18,7 @@ public interface SemesterInquiryUsecase {
 
 	List<SemesterEvent> getSemesterEvents(Long semesterId);
 
-	void validateSemesterEvent(Long semesterId, Long semesterEventId);
+	SemesterEvent validateSemesterEvent(Long semesterId, Long semesterEventId);
 
     Long getSemesterIdByRecruitId(Long recruitId);
 }

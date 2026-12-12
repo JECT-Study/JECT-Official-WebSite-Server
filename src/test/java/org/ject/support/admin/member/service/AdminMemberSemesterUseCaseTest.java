@@ -40,6 +40,8 @@ import org.ject.support.domain.recruit.exception.SemesterException;
 import org.ject.support.domain.recruit.service.SemesterInquiryUsecase;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
@@ -330,13 +332,17 @@ class AdminMemberSemesterUseCaseTest {
 		return semesterEvent;
 	}
 
-	@Test
+	@ParameterizedTest
+	@CsvSource({"EVENT, ATTENDED", "EVENT, ABSENT", "SURVEY, PARTICIPATED", "SURVEY, NOT_PARTICIPATED"})
 	@DisplayName("일반 구성원이 속한 기수의 행사 참여 상태를 수정한다")
-	void 일반_구성원이_속한_기수의_행사_참여_상태를_수정한다() {
+	void 일반_구성원이_속한_기수의_행사_참여_상태를_수정한다(SemesterEventType type, ParticipationStatus status) {
 		// given
 		MemberActivity memberActivity = memberActivityWithSemester(1L);
-		EditEventParticipationRequest request = new EditEventParticipationRequest(2L, ParticipationStatus.ATTENDED);
+		EditEventParticipationRequest request = new EditEventParticipationRequest(2L, status);
 		given(adminMemberActivityService.getMemberSemesterActivityWithParticipations(3L)).willReturn(memberActivity);
+
+		given(semesterInquiryUsecase.validateSemesterEvent(1L, 2L))
+			.willReturn(SemesterEvent.create(1L, type, "행사"));
 
 		// when
 		adminMemberSemesterUseCase.editEventParticipation(3L, request);
@@ -345,6 +351,41 @@ class AdminMemberSemesterUseCaseTest {
 		verify(semesterInquiryUsecase).validateSemesterEvent(1L, request.semesterEventId());
 		verify(adminMemberActivityService).editEventParticipation(
 			memberActivity, request.semesterEventId(), request.participationStatus());
+	}
+
+	@ParameterizedTest
+	@CsvSource({"EVENT, PARTICIPATED", "EVENT, NOT_PARTICIPATED", "SURVEY, ATTENDED", "SURVEY, ABSENT"})
+	@DisplayName("행사 유형에 맞지 않는 참여 상태는 지정할 수 없다")
+	void 행사_유형에_맞지_않는_참여_상태는_지정할_수_없다(SemesterEventType type, ParticipationStatus status) {
+		// given
+		MemberActivity memberActivity = memberActivityWithSemester(1L);
+		given(adminMemberActivityService.getMemberSemesterActivityWithParticipations(3L)).willReturn(memberActivity);
+		given(semesterInquiryUsecase.validateSemesterEvent(1L, 2L)).willReturn(SemesterEvent.create(1L, type, "행사"));
+
+		// when
+		Throwable throwable = catchThrowable(() -> adminMemberSemesterUseCase.editEventParticipation(
+			3L, new EditEventParticipationRequest(2L, status)));
+
+		// then
+		assertThat(throwable).isInstanceOf(MemberException.class)
+			.extracting("errorCode").isEqualTo(MemberErrorCode.INVALID_EVENT_PARTICIPATION_STATUS);
+		verify(adminMemberActivityService, never()).editEventParticipation(any(), any(), any());
+	}
+
+	@Test
+	@DisplayName("참여 상태를 비우면 유형과 관계없이 미지정 처리한다")
+	void 참여_상태를_비우면_유형과_관계없이_미지정_처리한다() {
+		// given
+		MemberActivity memberActivity = memberActivityWithSemester(1L);
+		given(adminMemberActivityService.getMemberSemesterActivityWithParticipations(3L)).willReturn(memberActivity);
+		given(semesterInquiryUsecase.validateSemesterEvent(1L, 2L))
+			.willReturn(SemesterEvent.create(1L, SemesterEventType.SURVEY, "만족도 조사"));
+
+		// when
+		adminMemberSemesterUseCase.editEventParticipation(3L, new EditEventParticipationRequest(2L, null));
+
+		// then
+		verify(adminMemberActivityService).editEventParticipation(memberActivity, 2L, null);
 	}
 
 	@Test

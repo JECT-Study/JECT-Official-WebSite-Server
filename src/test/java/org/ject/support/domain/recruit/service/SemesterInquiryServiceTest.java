@@ -6,6 +6,8 @@ import static org.mockito.BDDMockito.given;
 
 import java.util.Optional;
 import org.ject.support.domain.recruit.domain.Semester;
+import org.ject.support.domain.recruit.domain.SemesterEvent;
+import org.ject.support.domain.recruit.domain.SemesterEventType;
 import org.ject.support.domain.recruit.dto.SemesterResponse;
 import org.ject.support.domain.recruit.exception.SemesterErrorCode;
 import org.ject.support.domain.recruit.exception.SemesterException;
@@ -107,7 +109,8 @@ class SemesterInquiryServiceTest {
 	@DisplayName("기수에 속한 행사는 유효하다")
 	void 기수에_속한_행사는_유효하다() {
 		// given
-		given(semesterEventRepository.existsByIdAndSemesterId(2L, 1L)).willReturn(true);
+		given(semesterEventRepository.findByIdAndSemesterId(2L, 1L))
+            .willReturn(Optional.of(SemesterEvent.create(1L, SemesterEventType.EVENT, "행사")));
 
 		// when & then
 		semesterInquiryService.validateSemesterEvent(1L, 2L);
@@ -117,7 +120,7 @@ class SemesterInquiryServiceTest {
 	@DisplayName("다른 기수에 속하거나 존재하지 않는 행사는 유효하지 않다")
 	void 다른_기수에_속하거나_존재하지_않는_행사는_유효하지_않다() {
 		// given
-		given(semesterEventRepository.existsByIdAndSemesterId(2L, 1L)).willReturn(false);
+		given(semesterEventRepository.findByIdAndSemesterId(2L, 1L)).willReturn(Optional.empty());
 
 		// when
 		Throwable throwable = catchThrowable(() -> semesterInquiryService.validateSemesterEvent(1L, 2L));
