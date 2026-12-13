@@ -11,10 +11,10 @@ import static org.mockito.Mockito.verify;
 
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Set;
 import org.ject.support.base.UnitTestSupport;
 import org.ject.support.domain.apply.domain.PortfolioDeletionOutbox;
 import org.ject.support.domain.apply.domain.PortfolioDeletionOutboxStatus;
+import org.ject.support.domain.apply.repository.ApplicationFormRepository;
 import org.ject.support.domain.apply.repository.PortfolioDeletionOutboxRepository;
 import org.ject.support.domain.file.exception.FileErrorCode;
 import org.ject.support.domain.file.exception.FileException;
@@ -31,6 +31,8 @@ class PortfolioDeletionOutboxServiceTest extends UnitTestSupport {
     private PortfolioDeletionOutboxService service;
     @Mock
     private PortfolioDeletionOutboxRepository repository;
+    @Mock
+    private ApplicationFormRepository applicationFormRepository;
     @Mock
     private S3Service s3Service;
     @Captor
@@ -154,8 +156,7 @@ class PortfolioDeletionOutboxServiceTest extends UnitTestSupport {
         detached.markFailed(FileErrorCode.FILE_DELETE_FAILURE.getCode());
         given(repository.findAllByStatusInAndCreatedAtBefore(any(), any()))
                 .willReturn(List.of(attached, detached));
-        given(repository.findAttachedFileUrls(List.of("attached.pdf", "detached.pdf")))
-                .willReturn(Set.of("attached.pdf"));
+        given(applicationFormRepository.existsByPortfoliosFileUrl("attached.pdf")).willReturn(true);
 
         // when
         service.retryPortfolioFileDeletions();
