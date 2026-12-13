@@ -16,4 +16,6 @@ public interface ApplicationFormRepository extends JpaRepository<ApplicationForm
             "WHERE r.start_date <= :now and r.end_date >= :now and a.applicant_id = :applicantId)", nativeQuery = true)
     boolean existsByApplicantId(@Param("applicantId") Long applicantId,
                                 @Param("now") LocalDateTime now);
+
+    boolean existsByPortfoliosFileUrl(String fileUrl);
 }

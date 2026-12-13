@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.ject.support.domain.apply.domain.PortfolioDeletionOutbox;
 import org.ject.support.domain.apply.domain.PortfolioDeletionOutboxStatus;
+import org.ject.support.domain.apply.repository.ApplicationFormRepository;
 import org.ject.support.domain.apply.repository.PortfolioDeletionOutboxRepository;
 import org.ject.support.domain.file.exception.FileException;
 import org.ject.support.external.s3.S3Service;
@@ -12,7 +13,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Set;
 
 @Slf4j
 @Service
@@ -20,6 +20,7 @@ import java.util.Set;
 public class PortfolioDeletionOutboxService {
 
     private final PortfolioDeletionOutboxRepository portfolioDeletionOutboxRepository;
+    private final ApplicationFormRepository applicationFormRepository;
     private final S3Service s3Service;
 
     // 포트폴리오 파일을 삭제 대기 상태로 기록
@@ -42,12 +43,8 @@ public class PortfolioDeletionOutboxService {
         List<PortfolioDeletionOutbox> outboxes = portfolioDeletionOutboxRepository.findAllByStatusInAndCreatedAtBefore(
                 List.of(PortfolioDeletionOutboxStatus.PENDING, PortfolioDeletionOutboxStatus.FAILED),
                 LocalDateTime.now().minusHours(1));
-        if (outboxes.isEmpty()) {
-            return;
-        }
 
-        Set<String> attachedFileUrls = findAttachedFileUrls(outboxes);
-        outboxes.forEach(outbox -> deleteUnlessAttached(outbox, attachedFileUrls));
+        outboxes.forEach(this::deleteUnlessAttached);
 
         List<PortfolioDeletionOutbox> failedOutboxes = outboxes.stream()
                 .filter(outbox -> outbox.getStatus() == PortfolioDeletionOutboxStatus.FAILED)
@@ -58,17 +55,10 @@ public class PortfolioDeletionOutboxService {
         }
     }
 
-    // 삭제 대기 파일 중 다시 첨부된 파일 URL 조회
-    private Set<String> findAttachedFileUrls(List<PortfolioDeletionOutbox> outboxes) {
-        return portfolioDeletionOutboxRepository.findAttachedFileUrls(outboxes.stream()
-                .map(PortfolioDeletionOutbox::getFileUrl)
-                .toList());
-    }
-
-    // 다시 첨부된 파일은 삭제를 취소하고, 그 외 파일만 삭제
-    private void deleteUnlessAttached(PortfolioDeletionOutbox outbox, Set<String> attachedFileUrls) {
+    private void deleteUnlessAttached(PortfolioDeletionOutbox outbox) {
         try {
-            if (attachedFileUrls.contains(outbox.getFileUrl())) {
+            // 삭제 직전에 다시 첨부된 파일인지 확인
+            if (applicationFormRepository.existsByPortfoliosFileUrl(outbox.getFileUrl())) {
                 outbox.markCancelled();
                 portfolioDeletionOutboxRepository.save(outbox);
                 return;
