@@ -8,7 +8,7 @@ import org.ject.support.domain.recruit.domain.RecruitType;
 public record ApplyManagementRecruitResponse(
         @Schema(nullable = false, requiredMode = Schema.RequiredMode.REQUIRED)
         Long recruitId,
-        @Schema(nullable = true, requiredMode = Schema.RequiredMode.REQUIRED)
+        @Schema(nullable = false, requiredMode = Schema.RequiredMode.REQUIRED)
         String title,
         @Schema(nullable = true, requiredMode = Schema.RequiredMode.REQUIRED)
         Long semesterId,
