@@ -32,6 +32,9 @@ final class AuditStateSerializer {
             return map;
         }
         for (int i = 0; i < propertyNames.length; i++) {
+            if (isSensitiveProperty(propertyNames[i])) {
+                continue;
+            }
             Object normalized = normalize(state[i], propertyTypes == null ? null : propertyTypes[i], session);
             if (normalized == EXCLUDED) {
                 continue;
@@ -67,6 +70,10 @@ final class AuditStateSerializer {
             }
         }
         return -1;
+    }
+
+    static boolean isSensitiveProperty(String propertyName) {
+        return "pin".equals(propertyName);
     }
 
     static String writeJson(Map<String, Object> state) {

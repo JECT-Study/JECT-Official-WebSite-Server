@@ -3,6 +3,9 @@ package org.ject.support.admin.component;
 import lombok.RequiredArgsConstructor;
 import org.ject.support.admin.exception.AdminErrorCode;
 import org.ject.support.admin.exception.AdminException;
+import org.ject.support.common.audit.Audit;
+import org.ject.support.domain.changehistory.domain.ChangeActionType;
+import org.ject.support.domain.changehistory.domain.ChangeHistoryDomain;
 import org.ject.support.domain.applicant.entity.Applicant;
 import org.ject.support.domain.applicant.repository.ApplicantRepository;
 import org.ject.support.domain.member.MemberStatus;
@@ -37,6 +40,7 @@ public class AdminMemberComponent {
     }
 
     @Transactional(propagation = Propagation.REQUIRES_NEW)
+    @Audit(domain = ChangeHistoryDomain.ADMIN_ACCOUNT, action = ChangeActionType.UPDATE)
     public void changeMemberStatus(Applicant applicant, MemberStatus status) {
         changeMemberStatusInternal(applicant, status);
     }
