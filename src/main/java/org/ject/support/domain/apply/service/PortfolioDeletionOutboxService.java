@@ -12,6 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Set;
 
 @Slf4j
 @Service
@@ -41,8 +42,12 @@ public class PortfolioDeletionOutboxService {
         List<PortfolioDeletionOutbox> outboxes = portfolioDeletionOutboxRepository.findAllByStatusInAndCreatedAtBefore(
                 List.of(PortfolioDeletionOutboxStatus.PENDING, PortfolioDeletionOutboxStatus.FAILED),
                 LocalDateTime.now().minusHours(1));
+        if (outboxes.isEmpty()) {
+            return;
+        }
 
-        outboxes.forEach(this::deletePortfolioFile);
+        Set<String> attachedFileUrls = findAttachedFileUrls(outboxes);
+        outboxes.forEach(outbox -> deleteUnlessAttached(outbox, attachedFileUrls));
 
         List<PortfolioDeletionOutbox> failedOutboxes = outboxes.stream()
                 .filter(outbox -> outbox.getStatus() == PortfolioDeletionOutboxStatus.FAILED)
@@ -50,6 +55,28 @@ public class PortfolioDeletionOutboxService {
         if (!failedOutboxes.isEmpty()) {
             log.error("포트폴리오 파일 삭제 재시도 실패 outboxId={}, failedCount={}",
                     failedOutboxes.getFirst().getId(), failedOutboxes.size());
+        }
+    }
+
+    // 삭제 대기 파일 중 다시 첨부된 파일 URL 조회
+    private Set<String> findAttachedFileUrls(List<PortfolioDeletionOutbox> outboxes) {
+        return portfolioDeletionOutboxRepository.findAttachedFileUrls(outboxes.stream()
+                .map(PortfolioDeletionOutbox::getFileUrl)
+                .toList());
+    }
+
+    // 다시 첨부된 파일은 삭제를 취소하고, 그 외 파일만 삭제
+    private void deleteUnlessAttached(PortfolioDeletionOutbox outbox, Set<String> attachedFileUrls) {
+        try {
+            if (attachedFileUrls.contains(outbox.getFileUrl())) {
+                outbox.markCancelled();
+                portfolioDeletionOutboxRepository.save(outbox);
+                return;
+            }
+            deletePortfolioFile(outbox);
+        } catch (RuntimeException exception) {
+            log.error("포트폴리오 삭제 재시도 실패 outboxId={}, errorType={}",
+                    outbox.getId(), exception.getClass().getSimpleName());
         }
     }
 

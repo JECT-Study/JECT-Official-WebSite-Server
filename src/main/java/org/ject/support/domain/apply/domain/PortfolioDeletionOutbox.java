@@ -55,4 +55,9 @@ public class PortfolioDeletionOutbox extends BaseTimeEntity {
         status = PortfolioDeletionOutboxStatus.FAILED;
         this.failureReason = failureReason;
     }
+
+    public void markCancelled() {
+        status = PortfolioDeletionOutboxStatus.CANCELLED;
+        failureReason = null;
+    }
 }
