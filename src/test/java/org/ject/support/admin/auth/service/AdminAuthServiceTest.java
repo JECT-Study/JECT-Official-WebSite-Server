@@ -52,6 +52,18 @@ class AdminAuthServiceTest extends UnitTestSupport {
     Authentication authentication;
 
     @Test
+    void 비활성_계정은_현재_인증정보를_조회할_수_없다() {
+        // given
+        Applicant applicant = Applicant.builder().id(1L).role(Role.ADMIN).status(MemberStatus.LOCKED).build();
+        given(adminMemberComponent.getRequiredBackofficeMemberById(1L)).willReturn(applicant);
+
+        // when & then
+        assertThatThrownBy(() -> adminAuthService.getAdminAuth(1L))
+                .isInstanceOf(AdminException.class)
+                .hasFieldOrPropertyWithValue("errorCode", AdminErrorCode.LOCKED_ADMIN);
+    }
+
+    @Test
     void 관리자_로그인_성공_시_Authentication_객체_반환_및_실패_상태_초기화() {
         // given
         String email = "admin@ject.org";
