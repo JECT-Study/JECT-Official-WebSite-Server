@@ -29,11 +29,11 @@ class ChangeHistoryQueryRepositoryTest {
     @DisplayName("도메인과 대상 ID로 변경이력을 최신순으로 조회한다")
     void 도메인과_대상_ID로_변경이력을_최신순으로_조회한다() {
         // given
-        saveHistory("MEMBER", "563", ChangeActionType.CREATE);
-        saveHistory("MEMBER", "563", ChangeActionType.UPDATE);
-        saveHistory("MEMBER", "563", ChangeActionType.UPDATE);
-        saveHistory("MEMBER", "564", ChangeActionType.UPDATE);
-        saveHistory("APPLY", "563", ChangeActionType.UPDATE);
+        saveHistory(ChangeHistoryDomain.MEMBER, "563", ChangeActionType.CREATE);
+        saveHistory(ChangeHistoryDomain.MEMBER, "563", ChangeActionType.UPDATE);
+        saveHistory(ChangeHistoryDomain.MEMBER, "563", ChangeActionType.UPDATE);
+        saveHistory(ChangeHistoryDomain.MEMBER, "564", ChangeActionType.UPDATE);
+        saveHistory(ChangeHistoryDomain.APPLY, "563", ChangeActionType.UPDATE);
         var condition = new ChangeHistorySearchCondition(ChangeHistoryDomain.MEMBER, "563");
         Pageable pageable = PageRequest.of(0, 30);
 
@@ -45,7 +45,7 @@ class ChangeHistoryQueryRepositoryTest {
         assertThat(result.getTotalElements()).isEqualTo(3);
         assertThat(result.getContent().get(0).getId()).isGreaterThan(result.getContent().get(1).getId());
         assertThat(result.getContent().get(1).getId()).isGreaterThan(result.getContent().get(2).getId());
-        assertThat(result.getContent()).extracting(ChangeHistory::getDomain).containsOnly("MEMBER");
+        assertThat(result.getContent()).extracting(ChangeHistory::getDomain).containsOnly(ChangeHistoryDomain.MEMBER);
         assertThat(result.getContent()).extracting(ChangeHistory::getTargetId).containsOnly("563");
     }
 
@@ -53,9 +53,9 @@ class ChangeHistoryQueryRepositoryTest {
     @DisplayName("페이지네이션으로 두 번째 페이지를 조회한다")
     void 페이지네이션으로_두_번째_페이지를_조회한다() {
         // given
-        saveHistory("MEMBER", "563", ChangeActionType.CREATE);
-        saveHistory("MEMBER", "563", ChangeActionType.UPDATE);
-        saveHistory("MEMBER", "563", ChangeActionType.UPDATE);
+        saveHistory(ChangeHistoryDomain.MEMBER, "563", ChangeActionType.CREATE);
+        saveHistory(ChangeHistoryDomain.MEMBER, "563", ChangeActionType.UPDATE);
+        saveHistory(ChangeHistoryDomain.MEMBER, "563", ChangeActionType.UPDATE);
         var condition = new ChangeHistorySearchCondition(ChangeHistoryDomain.MEMBER, "563");
         Pageable pageable = PageRequest.of(1, 2);
 
@@ -73,9 +73,9 @@ class ChangeHistoryQueryRepositoryTest {
     @DisplayName("대상 ID 없이 도메인 전체 변경이력을 조회한다")
     void 대상_ID_없이_도메인_전체_변경이력을_조회한다() {
         // given
-        saveHistory("MEMBER", "563", ChangeActionType.CREATE);
-        saveHistory("MEMBER", "564", ChangeActionType.UPDATE);
-        saveHistory("APPLY", "563", ChangeActionType.UPDATE);
+        saveHistory(ChangeHistoryDomain.MEMBER, "563", ChangeActionType.CREATE);
+        saveHistory(ChangeHistoryDomain.MEMBER, "564", ChangeActionType.UPDATE);
+        saveHistory(ChangeHistoryDomain.APPLY, "563", ChangeActionType.UPDATE);
         var condition = new ChangeHistorySearchCondition(ChangeHistoryDomain.MEMBER, null);
         Pageable pageable = PageRequest.of(0, 30);
 
@@ -92,7 +92,7 @@ class ChangeHistoryQueryRepositoryTest {
     @DisplayName("결과가 없으면 빈 페이지를 반환한다")
     void 결과가_없으면_빈_페이지를_반환한다() {
         // given
-        saveHistory("MEMBER", "563", ChangeActionType.CREATE);
+        saveHistory(ChangeHistoryDomain.MEMBER, "563", ChangeActionType.CREATE);
         var condition = new ChangeHistorySearchCondition(ChangeHistoryDomain.MEMBER, "999");
         Pageable pageable = PageRequest.of(0, 30);
 
@@ -104,7 +104,7 @@ class ChangeHistoryQueryRepositoryTest {
         assertThat(result.getTotalElements()).isZero();
     }
 
-    private ChangeHistory saveHistory(String domain, String targetId, ChangeActionType actionType) {
+    private ChangeHistory saveHistory(ChangeHistoryDomain domain, String targetId, ChangeActionType actionType) {
         ChangeHistory history = ChangeHistory.create(
             domain, actionType, targetId, AuditActor.user(1L), List.of());
         return changeHistoryRepository.save(history);

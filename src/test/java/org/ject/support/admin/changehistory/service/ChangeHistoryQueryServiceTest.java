@@ -154,7 +154,7 @@ class ChangeHistoryQueryServiceTest extends UnitTestSupport {
         AuditActor actor = actorType == AuditActorType.USER
             ? AuditActor.user(actorId)
             : AuditActor.system(actorKey);
-        ChangeHistory history = ChangeHistory.create("MEMBER", actionType, "563", actor, List.of());
+        ChangeHistory history = ChangeHistory.create(ChangeHistoryDomain.MEMBER, actionType, "563", actor, List.of());
         ReflectionTestUtils.setField(history, "id", id);
         ReflectionTestUtils.setField(history, "createdAt", LocalDateTime.of(2026, 12, 7, 14, 0));
         return history;

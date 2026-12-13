@@ -22,6 +22,7 @@ import org.ject.support.admin.member.dto.result.MemberPageResult;
 import org.ject.support.common.response.CursorPageResponse;
 import org.ject.support.common.audit.Audit;
 import org.ject.support.domain.changehistory.domain.ChangeActionType;
+import org.ject.support.domain.changehistory.domain.ChangeHistoryDomain;
 import org.ject.support.domain.member.ActivityStatus;
 import org.ject.support.domain.member.MemberType;
 import org.ject.support.domain.member.entity.MemberActivity;
@@ -45,7 +46,7 @@ public class AdminMemberSemesterUseCase {
 
 	// 일반 구성원 생성 흐름 처리
 	@Transactional
-	@Audit(domain = "MEMBER", action = ChangeActionType.CREATE)
+	@Audit(domain = ChangeHistoryDomain.MEMBER, action = ChangeActionType.CREATE)
 	public void createMemberSemester(CreateMemberSemesterRequest request) {
 		// 유효성 검증
 		semesterInquiryUsecase.getSemester(request.semesterId());
@@ -96,7 +97,7 @@ public class AdminMemberSemesterUseCase {
 
 	// 일반 구성원 정보 수정
 	@Transactional
-	@Audit(domain = "MEMBER", action = ChangeActionType.UPDATE)
+	@Audit(domain = ChangeHistoryDomain.MEMBER, action = ChangeActionType.UPDATE)
 	public void editMemberSemester(Long memberActivityId, EditMemberSemesterRequest request) {
 		MemberActivity memberActivity = adminMemberActivityService.getMemberSemesterActivity(memberActivityId);
 		Long semesterId = request.semesterId() != null
@@ -129,7 +130,7 @@ public class AdminMemberSemesterUseCase {
 
 	// 일반 구성원 단건 삭제
 	@Transactional
-	@Audit(domain = "MEMBER", action = ChangeActionType.DELETE)
+	@Audit(domain = ChangeHistoryDomain.MEMBER, action = ChangeActionType.DELETE)
 	public void deleteMemberSemester(Long memberActivityId) {
 		Long memberId = adminMemberActivityService.deleteMemberActivity(memberActivityId, MemberType.SEMESTER);
 		adminMemberService.deleteMemberIfNoActivity(memberId);
@@ -137,7 +138,7 @@ public class AdminMemberSemesterUseCase {
 
 	// 일반 구성원 일괄 삭제
 	@Transactional
-	@Audit(domain = "MEMBER", action = ChangeActionType.DELETE)
+	@Audit(domain = ChangeHistoryDomain.MEMBER, action = ChangeActionType.DELETE)
 	public int deleteMemberSemesterList(DeleteMembersRequest request) {
 		DeleteMembersResult result = adminMemberActivityService.deleteMemberActivities(
 			request.memberActivityIds(),

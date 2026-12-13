@@ -16,6 +16,7 @@ import org.ject.support.common.security.CustomUserDetails;
 import org.ject.support.domain.changehistory.domain.ChangeActionType;
 import org.ject.support.domain.changehistory.domain.ChangeDetail;
 import org.ject.support.domain.changehistory.domain.ChangeHistory;
+import org.ject.support.domain.changehistory.domain.ChangeHistoryDomain;
 import org.ject.support.domain.changehistory.repository.ChangeHistoryRepository;
 import org.ject.support.domain.member.Role;
 import org.ject.support.testconfig.QueryDslTestConfig;
@@ -84,7 +85,7 @@ class AuditInfrastructureIntegrationTest extends TestSupport {
 
         // then
         List<ChangeHistory> histories =
-            changeHistoryRepository.findAllByDomainAndTargetIdOrderByIdDesc("AUDIT_DUMMY", "홍길동");
+            changeHistoryRepository.findAllByDomainAndTargetIdOrderByIdDesc(ChangeHistoryDomain.MEMBER, "홍길동");
         assertThat(histories).hasSize(1);
 
         ChangeHistory history = histories.get(0);
@@ -115,7 +116,7 @@ class AuditInfrastructureIntegrationTest extends TestSupport {
 
         // then
         List<ChangeHistory> histories =
-            changeHistoryRepository.findAllByDomainAndTargetIdOrderByIdDesc("AUDIT_DUMMY", "시스템작업");
+            changeHistoryRepository.findAllByDomainAndTargetIdOrderByIdDesc(ChangeHistoryDomain.MEMBER, "시스템작업");
         assertThat(histories).hasSize(1);
         ChangeHistory history = histories.get(0);
         assertThat(history.getActorType()).isEqualTo(AuditActorType.SYSTEM);
@@ -134,7 +135,7 @@ class AuditInfrastructureIntegrationTest extends TestSupport {
 
         // then
         List<ChangeHistory> histories =
-            changeHistoryRepository.findAllByDomainAndTargetIdOrderByIdDesc("AUDIT_DUMMY", String.valueOf(id));
+            changeHistoryRepository.findAllByDomainAndTargetIdOrderByIdDesc(ChangeHistoryDomain.MEMBER, String.valueOf(id));
         assertThat(histories).hasSize(1);
 
         ChangeDetail detail = histories.get(0).getChangeDetails().get(0);
@@ -155,7 +156,7 @@ class AuditInfrastructureIntegrationTest extends TestSupport {
 
         // then
         List<ChangeHistory> histories =
-            changeHistoryRepository.findAllByDomainAndTargetIdOrderByIdDesc("AUDIT_DUMMY", String.valueOf(id));
+            changeHistoryRepository.findAllByDomainAndTargetIdOrderByIdDesc(ChangeHistoryDomain.MEMBER, String.valueOf(id));
         assertThat(histories).hasSize(2);
 
         ChangeDetail restoreDetail = histories.get(0).getChangeDetails().get(0);
@@ -177,7 +178,7 @@ class AuditInfrastructureIntegrationTest extends TestSupport {
 
         // then
         List<ChangeHistory> histories =
-            changeHistoryRepository.findAllByDomainAndTargetIdOrderByIdDesc("AUDIT_DUMMY", String.valueOf(id));
+            changeHistoryRepository.findAllByDomainAndTargetIdOrderByIdDesc(ChangeHistoryDomain.MEMBER, String.valueOf(id));
         assertThat(histories).hasSize(1);
         assertThat(histories.get(0).getChangeDetails()).hasSize(2);
         assertThat(histories.get(0).getChangeDetails())
@@ -202,7 +203,7 @@ class AuditInfrastructureIntegrationTest extends TestSupport {
         assertThat(entity.getName()).isEqualTo("롤백대상");
 
         List<ChangeHistory> histories =
-            changeHistoryRepository.findAllByDomainAndTargetIdOrderByIdDesc("AUDIT_DUMMY", String.valueOf(id));
+            changeHistoryRepository.findAllByDomainAndTargetIdOrderByIdDesc(ChangeHistoryDomain.MEMBER, String.valueOf(id));
         assertThat(histories).isEmpty();
     }
 
@@ -235,7 +236,7 @@ class AuditInfrastructureIntegrationTest extends TestSupport {
 
         // then
         List<ChangeHistory> outerHistories =
-            changeHistoryRepository.findAllByDomainAndTargetIdOrderByIdDesc("AUDIT_DUMMY", String.valueOf(id));
+            changeHistoryRepository.findAllByDomainAndTargetIdOrderByIdDesc(ChangeHistoryDomain.MEMBER, String.valueOf(id));
         assertThat(outerHistories).hasSize(1);
         assertThat(outerHistories.get(0).getChangeDetails())
             .extracting(ChangeDetail::getEntityName)
@@ -244,7 +245,7 @@ class AuditInfrastructureIntegrationTest extends TestSupport {
                 AuditDummyChildEntity.class.getSimpleName());
 
         List<ChangeHistory> innerHistories =
-            changeHistoryRepository.findAllByDomainAndTargetIdOrderByIdDesc("AUDIT_DUMMY_CHILD", String.valueOf(childId));
+            changeHistoryRepository.findAllByDomainAndTargetIdOrderByIdDesc(ChangeHistoryDomain.APPLY, String.valueOf(childId));
         assertThat(innerHistories).isEmpty();
     }
 
@@ -260,7 +261,7 @@ class AuditInfrastructureIntegrationTest extends TestSupport {
 
         // then
         List<ChangeHistory> histories =
-            changeHistoryRepository.findAllByDomainAndTargetIdOrderByIdDesc("AUDIT_DUMMY", String.valueOf(childId));
+            changeHistoryRepository.findAllByDomainAndTargetIdOrderByIdDesc(ChangeHistoryDomain.MEMBER, String.valueOf(childId));
 
         ChangeDetail detail = histories.stream()
             .flatMap(h -> h.getChangeDetails().stream())
@@ -287,7 +288,7 @@ class AuditInfrastructureIntegrationTest extends TestSupport {
             .extracting(AuditDummyEntity::getName)
             .doesNotContain("인증없음");
         assertThat(changeHistoryRepository
-            .findAllByDomainAndTargetIdOrderByIdDesc("AUDIT_DUMMY", "인증없음"))
+            .findAllByDomainAndTargetIdOrderByIdDesc(ChangeHistoryDomain.MEMBER, "인증없음"))
             .isEmpty();
     }
 }

@@ -31,8 +31,9 @@ public class ChangeHistory extends BaseTimeEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @Enumerated(EnumType.STRING)
     @Column(length = 50, nullable = false)
-    private String domain;
+    private ChangeHistoryDomain domain;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "action_type", length = 20, nullable = false)
@@ -56,7 +57,7 @@ public class ChangeHistory extends BaseTimeEntity {
     private List<ChangeDetail> changeDetails = new ArrayList<>();
 
     public static ChangeHistory create(
-        String domain,
+        ChangeHistoryDomain domain,
         ChangeActionType actionType,
         String targetId,
         AuditActor actor,
