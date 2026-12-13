@@ -50,7 +50,7 @@ public interface AdminMemberSupportersApiSpec {
 
 	@Operation(
 		summary = "운영 서포터즈 구성원 일괄 삭제",
-		description = "선택한 운영 서포터즈 구성원을 일괄 삭제합니다. 유효하지 않은 ID가 있으면 전체 요청이 실패합니다."
+		description = "선택한 운영 서포터즈 구성원을 일괄 삭제합니다. 다른 유형이나 중복 ID가 포함되면 실패하며, 없거나 삭제된 ID는 건너뛰고 삭제 개수를 반환합니다."
 	)
-	void deleteAdminMemberSupportersList(@RequestBody @Valid DeleteMembersRequest request);
+	int deleteAdminMemberSupportersList(@RequestBody @Valid DeleteMembersRequest request);
 }

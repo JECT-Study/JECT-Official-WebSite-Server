@@ -69,6 +69,15 @@ class AdminMemberMakersControllerTest {
 	private EntityManager entityManager;
 
 	@Test
+	@DisplayName("모든 삭제 대상이 없으면 삭제 개수 0을 반환한다")
+	void 모든_삭제_대상이_없으면_삭제_개수_0을_반환한다() throws Exception {
+		mockMvc.perform(delete("/admin/members/makers")
+				.contentType(MediaType.APPLICATION_JSON).content("{\"memberActivityIds\":[9223372036854775807]}"))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.data").value(0));
+	}
+
+	@Test
 	@DisplayName("메이커스팀 구성원을 추가한다")
 	void 메이커스팀_구성원을_추가한다() throws Exception {
 		// given
@@ -369,37 +378,47 @@ class AdminMemberMakersControllerTest {
 		// given
 		MemberActivity first = saveMakersActivity(uniqueEmail("bulk1"), JobFamily.FE, MakersTeam.TEAM_1);
 		MemberActivity second = saveMakersActivity(uniqueEmail("bulk2"), JobFamily.BE, MakersTeam.TEAM_2);
-		DeleteMembersRequest request = new DeleteMembersRequest(Set.of(first.getId(), second.getId()));
+		DeleteMembersRequest request = new DeleteMembersRequest(List.of(first.getId(), second.getId()));
 
 		// when
 		mockMvc.perform(delete("/admin/members/makers")
 				.contentType(MediaType.APPLICATION_JSON)
 				.content(objectMapper.writeValueAsString(request)))
 			.andExpect(status().isOk())
-			.andExpect(jsonPath("$.status").value("SUCCESS"));
+			.andExpect(jsonPath("$.status").value("SUCCESS"))
+			.andExpect(jsonPath("$.data").value(2));
 
 		// then
 		assertThat(memberActivityRepository.findAllById(List.of(first.getId(), second.getId()))).isEmpty();
 		assertThat(memberRepository.findAllById(List.of(first.getMemberId(), second.getMemberId()))).isEmpty();
+		// 이미 삭제된 대상은 다시 삭제하지 않고 0 반환
+		mockMvc.perform(delete("/admin/members/makers")
+				.contentType(MediaType.APPLICATION_JSON)
+				.content(objectMapper.writeValueAsString(request)))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.data").value(0));
 	}
 
 	@Test
-	@DisplayName("일괄 삭제 대상에 존재하지 않는 활동이 있으면 아무도 삭제하지 않는다")
-	void 일괄_삭제_대상에_존재하지_않는_활동이_있으면_아무도_삭제하지_않는다() throws Exception {
+	@DisplayName("존재하지 않는 활동은 건너뛰고 메이커스팀 구성원을 삭제한다")
+	void 존재하지_않는_활동은_건너뛰고_메이커스팀_구성원을_삭제한다() throws Exception {
 		// given
 		MemberActivity memberActivity = saveMakersActivity(uniqueEmail("bulk-invalid"), JobFamily.FE, MakersTeam.TEAM_1);
-		DeleteMembersRequest request = new DeleteMembersRequest(Set.of(memberActivity.getId(), 999999999L));
+		DeleteMembersRequest request = new DeleteMembersRequest(List.of(memberActivity.getId(), 999999999L));
 
 		// when
 		mockMvc.perform(delete("/admin/members/makers")
 				.contentType(MediaType.APPLICATION_JSON)
 				.content(objectMapper.writeValueAsString(request)))
-			.andExpect(status().isNotFound())
-			.andExpect(jsonPath("$.status").value(MemberErrorCode.NOT_FOUND_MEMBER_MAKERS_ACTIVITY.getCode()));
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.data").value(1));
+
+		entityManager.flush();
+		entityManager.clear();
 
 		// then
-		assertThat(memberActivityRepository.findById(memberActivity.getId())).isPresent();
-		assertThat(memberRepository.findById(memberActivity.getMemberId())).isPresent();
+		assertThat(memberActivityRepository.findById(memberActivity.getId())).isEmpty();
+		assertThat(memberRepository.findById(memberActivity.getMemberId())).isEmpty();
 	}
 
 	@Test
@@ -409,14 +428,14 @@ class AdminMemberMakersControllerTest {
 		MemberActivity makers = saveMakersActivity(uniqueEmail("bulk-makers"), JobFamily.FE, MakersTeam.TEAM_1);
 		Member member = memberRepository.save(member().email(uniqueEmail("bulk-semester")).build());
 		MemberActivity semester = memberActivityRepository.saveAndFlush(semesterActivity().memberId(member.getId()).build());
-		DeleteMembersRequest request = new DeleteMembersRequest(Set.of(makers.getId(), semester.getId()));
+		DeleteMembersRequest request = new DeleteMembersRequest(List.of(makers.getId(), semester.getId()));
 
 		// when
 		mockMvc.perform(delete("/admin/members/makers")
 				.contentType(MediaType.APPLICATION_JSON)
 				.content(objectMapper.writeValueAsString(request)))
-			.andExpect(status().isNotFound())
-			.andExpect(jsonPath("$.status").value(MemberErrorCode.NOT_FOUND_MEMBER_MAKERS_ACTIVITY.getCode()));
+			.andExpect(status().isBadRequest())
+			.andExpect(jsonPath("$.status").value(MemberErrorCode.INVALID_MEMBER_TYPE.getCode()));
 
 		// then
 		assertThat(memberActivityRepository.findById(makers.getId())).isPresent();
@@ -424,8 +443,8 @@ class AdminMemberMakersControllerTest {
 	}
 
 	@Test
-	@DisplayName("중복된 활동 ID는 하나로 처리해 메이커스팀 구성원을 삭제한다")
-	void 중복된_활동_ID는_하나로_처리해_메이커스팀_구성원을_삭제한다() throws Exception {
+	@DisplayName("중복된 활동 ID가 포함되면 메이커스팀 구성원을 유지한다")
+	void 중복된_활동_ID가_포함되면_메이커스팀_구성원을_유지한다() throws Exception {
 		// given
 		MemberActivity memberActivity = saveMakersActivity(uniqueEmail("bulk-duplicate"), JobFamily.FE, MakersTeam.TEAM_1);
 		String request = "{\"memberActivityIds\":[%d,%d]}".formatted(memberActivity.getId(), memberActivity.getId());
@@ -434,13 +453,14 @@ class AdminMemberMakersControllerTest {
 		mockMvc.perform(delete("/admin/members/makers")
 				.contentType(MediaType.APPLICATION_JSON)
 				.content(request))
-			.andExpect(status().isOk());
+			.andExpect(status().isBadRequest())
+			.andExpect(jsonPath("$.status").value(MemberErrorCode.DUPLICATE_MEMBER_ACTIVITY_ID.getCode()));
 		entityManager.flush();
 		entityManager.clear();
 
 		// then
-		assertThat(memberActivityRepository.findById(memberActivity.getId())).isEmpty();
-		assertThat(memberRepository.findById(memberActivity.getMemberId())).isEmpty();
+		assertThat(memberActivityRepository.findById(memberActivity.getId())).isPresent();
+		assertThat(memberRepository.findById(memberActivity.getMemberId())).isPresent();
 	}
 
 	@Test

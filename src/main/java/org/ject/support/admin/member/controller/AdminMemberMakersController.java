@@ -64,8 +64,8 @@ public class AdminMemberMakersController implements AdminMemberMakersApiSpec {
 
 	@Override
 	@DeleteMapping
-	public void deleteAdminMemberMakersList(@RequestBody @Valid DeleteMembersRequest request) {
-		adminMemberMakersUseCase.deleteMemberMakersList(request);
+	public int deleteAdminMemberMakersList(@RequestBody @Valid DeleteMembersRequest request) {
+		return adminMemberMakersUseCase.deleteMemberMakersList(request);
 	}
 
 }

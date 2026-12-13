@@ -14,6 +14,7 @@ import org.ject.support.admin.member.dto.request.MemberMakersListRequest;
 import org.ject.support.admin.member.dto.request.UpdateMemberMakersRequest;
 import org.ject.support.admin.member.dto.response.MemberMakersDetailResponse;
 import org.ject.support.admin.member.dto.response.MemberMakersListResponse;
+import org.ject.support.admin.member.dto.result.DeleteMembersResult;
 import org.ject.support.admin.member.dto.result.MemberPageResult;
 import org.ject.support.common.response.CursorPageResponse;
 import org.ject.support.domain.member.ActivityStatus;
@@ -176,13 +177,14 @@ class AdminMemberMakersUseCaseTest {
 	@DisplayName("선택한 메이커스팀 구성원을 모두 삭제한다")
 	void 선택한_메이커스팀_구성원을_모두_삭제한다() {
 		// given
-		DeleteMembersRequest request = new DeleteMembersRequest(Set.of(1L, 2L));
+		DeleteMembersRequest request = new DeleteMembersRequest(List.of(1L, 2L));
 		Set<Long> memberIds = Set.of(10L, 20L);
 		given(adminMemberActivityService.deleteMemberActivities(request.memberActivityIds(), MemberType.MAKERS))
-			.willReturn(memberIds);
+			.willReturn(new DeleteMembersResult(memberIds, 2));
 
 		// when
-		adminMemberMakersUseCase.deleteMemberMakersList(request);
+		int deletedCount = adminMemberMakersUseCase.deleteMemberMakersList(request);
+		assertThat(deletedCount).isEqualTo(2);
 
 		// then
 		verify(adminMemberService).deleteMembersIfNoActivity(memberIds);

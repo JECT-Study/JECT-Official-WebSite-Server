@@ -25,6 +25,7 @@ import org.ject.support.admin.member.dto.request.CreateMemberSupportersRequest;
 import org.ject.support.admin.member.dto.request.MemberSemesterSearchCondition;
 import org.ject.support.admin.member.dto.request.MemberSupportersListRequest;
 import org.ject.support.admin.member.dto.result.MemberPageResult;
+import org.ject.support.admin.member.dto.result.DeleteMembersResult;
 import org.ject.support.common.response.CursorPageResponse;
 import org.ject.support.domain.member.ActivityStatus;
 import org.ject.support.domain.member.Availability;
@@ -765,102 +766,77 @@ class AdminMemberActivityServiceTest {
 		verify(memberActivity).delete();
 	}
 
-	@Test
-	@DisplayName("선택한 운영 서포터즈 구성원을 모두 삭제한다")
-	void 선택한_운영_서포터즈_구성원을_모두_삭제한다() {
+	@ParameterizedTest
+	@EnumSource(MemberType.class)
+	@DisplayName("존재하지 않는 활동은 건너뛰고 실제 삭제한 활동 수를 반환한다")
+	void 존재하지_않는_활동은_건너뛰고_실제_삭제한_활동_수를_반환한다(MemberType type) {
 		// given
-		Set<Long> memberActivityIds = Set.of(1L, 2L);
-		MemberActivity first = memberActivity(1L, 10L);
-		MemberActivity second = memberActivity(2L, 20L);
-		List<MemberActivity> memberActivities = List.of(first, second);
-		given(memberActivityRepository.findAllByIdInAndMemberType(memberActivityIds, MemberType.SUPPORTERS))
-			.willReturn(memberActivities);
+		List<Long> ids = List.of(1L, 2L, 3L);
+		MemberActivity first = mock(MemberActivity.class);
+		MemberActivity second = mock(MemberActivity.class);
+		given(first.getMemberId()).willReturn(10L);
+		given(second.getMemberId()).willReturn(10L);
+		given(first.getMemberType()).willReturn(type);
+		given(second.getMemberType()).willReturn(type);
+		given(memberActivityRepository.findAllById(ids)).willReturn(List.of(first, second));
 
 		// when
-		Set<Long> memberIds = adminMemberActivityService.deleteMemberActivities(
-			memberActivityIds,
-			MemberType.SUPPORTERS
-		);
+		DeleteMembersResult result = adminMemberActivityService.deleteMemberActivities(ids, type);
 
 		// then
-		assertThat(memberIds).containsExactlyInAnyOrder(10L, 20L);
+		assertThat(result.memberIds()).containsExactly(10L);
+		assertThat(result.deletedCount()).isEqualTo(2);
 		verify(first).delete();
 		verify(second).delete();
 	}
 
-	@Test
-	@DisplayName("유효하지 않은 구성원이 포함되면 모든 운영 서포터즈 구성원을 유지한다")
-	void 유효하지_않은_구성원이_포함되면_모든_운영_서포터즈_구성원을_유지한다() {
+	@ParameterizedTest
+	@EnumSource(MemberType.class)
+	@DisplayName("다른 유형의 활동이 포함되면 모든 활동을 유지한다")
+	void 다른_유형의_활동이_포함되면_모든_활동을_유지한다(MemberType type) {
 		// given
-		Set<Long> memberActivityIds = Set.of(1L, 2L);
-		MemberActivity memberActivity = memberActivity(1L);
-		given(memberActivityRepository.findAllByIdInAndMemberType(memberActivityIds, MemberType.SUPPORTERS))
-			.willReturn(List.of(memberActivity));
+		List<Long> ids = List.of(1L, 2L);
+		MemberActivity first = mock(MemberActivity.class);
+		MemberActivity other = memberActivity(2L);
+		given(first.getMemberType()).willReturn(type);
+		given(other.getMemberType()).willReturn(type == MemberType.SEMESTER ? MemberType.MAKERS : MemberType.SEMESTER);
+		given(memberActivityRepository.findAllById(ids)).willReturn(List.of(first, other));
 
-		// when
-		Throwable throwable = catchThrowable(() ->
-			adminMemberActivityService.deleteMemberActivities(memberActivityIds, MemberType.SUPPORTERS)
-		);
-
-		// then
-		assertThat(throwable)
-			.isInstanceOf(MemberException.class)
-			.extracting("errorCode")
-			.isEqualTo(MemberErrorCode.NOT_FOUND_MEMBER_SUPPORTERS_ACTIVITY);
-		verify(memberActivity, never()).delete();
+		// when & then
+		assertThat(catchThrowable(() -> adminMemberActivityService.deleteMemberActivities(ids, type)))
+			.isInstanceOf(MemberException.class).extracting("errorCode").isEqualTo(MemberErrorCode.INVALID_MEMBER_TYPE);
+		verify(first, never()).delete();
+		verify(other, never()).delete();
 	}
 
-	@Test
-	@DisplayName("선택한 메이커스팀 활동을 모두 삭제한다")
-	void 선택한_메이커스팀_활동을_모두_삭제한다() {
-		// given
-		Set<Long> memberActivityIds = Set.of(1L, 2L);
-		MemberActivity first = memberActivity(1L, 10L);
-		MemberActivity second = memberActivity(2L, 20L);
-		List<MemberActivity> memberActivities = List.of(first, second);
-		given(memberActivityRepository.findAllByIdInAndMemberType(memberActivityIds, MemberType.MAKERS))
-			.willReturn(memberActivities);
-
-		// when
-		Set<Long> memberIds = adminMemberActivityService.deleteMemberActivities(memberActivityIds, MemberType.MAKERS);
-
-		// then
-		assertThat(memberIds).containsExactlyInAnyOrder(10L, 20L);
-		verify(first).delete();
-		verify(second).delete();
+	@ParameterizedTest
+	@EnumSource(MemberType.class)
+	@DisplayName("중복 활동 ID가 포함되면 삭제 요청을 거부한다")
+	void 중복_활동_ID가_포함되면_삭제_요청을_거부한다(MemberType type) {
+		// when & then
+		assertThat(catchThrowable(() -> adminMemberActivityService.deleteMemberActivities(List.of(1L, 1L), type)))
+			.isInstanceOf(MemberException.class).extracting("errorCode")
+			.isEqualTo(MemberErrorCode.DUPLICATE_MEMBER_ACTIVITY_ID);
 	}
 
-	@Test
-	@DisplayName("존재하지 않는 활동이 포함되면 모든 활동을 유지한다")
-	void 존재하지_않는_활동이_포함되면_모든_활동을_유지한다() {
+	@ParameterizedTest
+	@EnumSource(MemberType.class)
+	@DisplayName("삭제할 활동이 없으면 삭제 개수는 0이다")
+	void 삭제할_활동이_없으면_삭제_개수는_0이다(MemberType type) {
 		// given
-		Set<Long> memberActivityIds = Set.of(1L, 2L);
-		MemberActivity memberActivity = memberActivity(1L);
-		given(memberActivityRepository.findAllByIdInAndMemberType(memberActivityIds, MemberType.MAKERS))
-			.willReturn(List.of(memberActivity));
+		given(memberActivityRepository.findAllById(List.of(1L))).willReturn(List.of());
 
 		// when
-		Throwable throwable = catchThrowable(() ->
-			adminMemberActivityService.deleteMemberActivities(memberActivityIds, MemberType.MAKERS)
-		);
+		DeleteMembersResult result = adminMemberActivityService.deleteMemberActivities(List.of(1L), type);
 
 		// then
-		assertThat(throwable)
-			.isInstanceOf(MemberException.class)
-			.extracting("errorCode")
-			.isEqualTo(MemberErrorCode.NOT_FOUND_MEMBER_MAKERS_ACTIVITY);
-		verify(memberActivity, never()).delete();
+		assertThat(result.deletedCount()).isZero();
+		assertThat(result.memberIds()).isEmpty();
 	}
 
 	private MemberActivity memberActivity(Long memberActivityId) {
 		MemberActivity memberActivity = mock(MemberActivity.class);
 		given(memberActivity.getId()).willReturn(memberActivityId);
-		return memberActivity;
-	}
-
-	private MemberActivity memberActivity(Long memberActivityId, Long memberId) {
-		MemberActivity memberActivity = memberActivity(memberActivityId);
-		given(memberActivity.getMemberId()).willReturn(memberId);
 		return memberActivity;
 	}
 
