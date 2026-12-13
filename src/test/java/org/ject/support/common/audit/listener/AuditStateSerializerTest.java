@@ -5,6 +5,8 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import java.util.Map;
+import org.hibernate.bytecode.enhance.spi.LazyPropertyInitializer;
+import org.hibernate.property.access.internal.PropertyAccessStrategyBackRefImpl;
 import org.hibernate.engine.spi.SessionFactoryImplementor;
 import org.hibernate.engine.spi.SharedSessionContractImplementor;
 import org.hibernate.persister.entity.EntityPersister;
@@ -14,6 +16,24 @@ import org.ject.support.base.UnitTestSupport;
 import org.junit.jupiter.api.Test;
 
 class AuditStateSerializerTest extends UnitTestSupport {
+
+    @Test
+    void 변경이력에서_내부_표시값은_제외하고_일반_속성을_유지한다() {
+        // given
+        String[] propertyNames = {"backref", "unfetched", "name", "isDeleted", "count", "note"};
+        Object[] state = {PropertyAccessStrategyBackRefImpl.UNKNOWN, LazyPropertyInitializer.UNFETCHED_PROPERTY,
+            "홍길동", false, 3L, null};
+
+        // when
+        Map<String, Object> result = AuditStateSerializer.toStateMap(propertyNames, state, null, null);
+
+        // then
+        assertThat(result).containsOnlyKeys("name", "isDeleted", "count", "note")
+            .containsEntry("name", "홍길동")
+            .containsEntry("isDeleted", false)
+            .containsEntry("count", 3L)
+            .containsEntry("note", null);
+    }
 
     @Test
     void 속성명과_상태_배열을_맵으로_변환한다() {
