@@ -12,8 +12,8 @@ public record EditEventParticipationRequest(
 	@NotNull(message = "기수별 행사를 선택해주세요.")
 	Long semesterEventId,
 
-	@Schema(description = "행사 참여 상태. null이면 미지정 처리", example = "ATTENDED",
-		allowableValues = {"ATTENDED", "ABSENT"}, nullable = true)
+	@Schema(description = "EVENT: ATTENDED·ABSENT, SURVEY: PARTICIPATED·NOT_PARTICIPATED. null이면 미지정 처리", example = "ATTENDED",
+		allowableValues = {"ATTENDED", "ABSENT", "PARTICIPATED", "NOT_PARTICIPATED"}, nullable = true)
 	ParticipationStatus participationStatus
 ) {
 }

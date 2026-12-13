@@ -46,6 +46,8 @@ import org.ject.support.testconfig.AuthenticatedUser;
 import org.ject.support.testconfig.IntegrationTest;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.cache.support.NullValue;
@@ -401,19 +403,20 @@ class AdminMemberSemesterControllerTest {
 			.andExpect(jsonPath("$.status").value(MemberErrorCode.NOT_FOUND_MEMBER_SEMESTER_ACTIVITY.getCode()));
 	}
 
-	@Test
+	@ParameterizedTest
+	@CsvSource({"EVENT, ATTENDED", "EVENT, ABSENT", "SURVEY, PARTICIPATED", "SURVEY, NOT_PARTICIPATED"})
 	@DisplayName("일반 구성원의 행사 참여 상태를 수정한다")
-	void 일반_구성원의_행사_참여_상태를_수정한다() throws Exception {
+	void 일반_구성원의_행사_참여_상태를_수정한다(SemesterEventType type, ParticipationStatus status) throws Exception {
 		// given
 		Semester semester = saveSemester();
 		MemberActivity memberActivity = saveMemberSemesterActivity(
 			uniqueEmail("participation"), semester.getId(), null, JobFamily.BE,
 			RecruitTypeDetail.REGULAR, CareerDetails.EMPLOYEE, ExperiencePeriod.ONE_TO_TWO);
 		SemesterEvent semesterEvent = semesterEventRepository.save(
-			SemesterEvent.create(semester.getId(), SemesterEventType.EVENT, "오리엔테이션")
+			SemesterEvent.create(semester.getId(), type, "행사")
 		);
 		EditEventParticipationRequest request = new EditEventParticipationRequest(
-			semesterEvent.getId(), ParticipationStatus.ATTENDED);
+			semesterEvent.getId(), status);
 
 		// when
 		mockMvc.perform(patch("/admin/members/semester/{memberActivityId}/event-participation", memberActivity.getId())
@@ -429,7 +432,7 @@ class AdminMemberSemesterControllerTest {
 			.orElseThrow();
 		assertThat(result.getEventParticipations()).singleElement()
 			.extracting("semesterEventId", "participationStatus")
-			.containsExactly(semesterEvent.getId(), ParticipationStatus.ATTENDED);
+			.containsExactly(semesterEvent.getId(), status);
 	}
 
 	@Test

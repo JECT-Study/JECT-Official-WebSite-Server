@@ -3,7 +3,10 @@ package org.ject.support.common.audit.listener;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+
+import org.hibernate.bytecode.enhance.spi.LazyPropertyInitializer;
 import org.hibernate.engine.spi.SharedSessionContractImplementor;
+import org.hibernate.property.access.internal.PropertyAccessStrategyBackRefImpl;
 import org.hibernate.type.CollectionType;
 import org.hibernate.type.EntityType;
 import org.hibernate.type.Type;
@@ -38,13 +41,22 @@ final class AuditStateSerializer {
         return map;
     }
 
-    static Object normalize(Object value, Type type, SharedSessionContractImplementor session) {
+    static Object normalize(Object value, Type type,
+        SharedSessionContractImplementor session) {
+        if (value == PropertyAccessStrategyBackRefImpl.UNKNOWN
+            || value == LazyPropertyInitializer.UNFETCHED_PROPERTY) {
+            return EXCLUDED;
+        }
+
         if (type instanceof CollectionType) {
             return EXCLUDED;
         }
+
         if (type instanceof EntityType entityType && value != null) {
-            return entityType.getAssociatedEntityPersister(session.getFactory()).getIdentifier(value, session);
+            return entityType.getAssociatedEntityPersister(session.getFactory())
+                .getIdentifier(value, session);
         }
+
         return value;
     }
 

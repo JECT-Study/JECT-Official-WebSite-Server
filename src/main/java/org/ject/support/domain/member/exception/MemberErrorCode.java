@@ -27,6 +27,7 @@ public enum MemberErrorCode implements ErrorCode {
     NOT_FOUND_MEMBER_MAKERS_ACTIVITY(NOT_FOUND, "MEMBER-15", "메이커스팀 구성원 활동을 찾을 수 없습니다."),
     NOT_FOUND_MEMBER_SEMESTER_ACTIVITY(NOT_FOUND, "MEMBER-16", "일반 구성원 활동을 찾을 수 없습니다."),
     NOT_FOUND_MEMBER_SUPPORTERS_ACTIVITY(NOT_FOUND, "MEMBER-17", "운영 서포터즈 구성원 활동을 찾을 수 없습니다."),
+    INVALID_EVENT_PARTICIPATION_STATUS(BAD_REQUEST, "MEMBER-18", "행사 유형에 맞지 않는 참여 상태입니다."),
     ;
 
     private final HttpStatus httpStatus;
