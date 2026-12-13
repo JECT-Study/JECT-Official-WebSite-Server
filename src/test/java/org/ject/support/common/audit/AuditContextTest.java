@@ -6,6 +6,7 @@ import org.ject.support.base.UnitTestSupport;
 import org.ject.support.common.audit.actor.AuditActor;
 import org.ject.support.domain.changehistory.domain.ChangeActionType;
 import org.ject.support.domain.changehistory.domain.ChangeDetail;
+import org.ject.support.domain.changehistory.domain.ChangeHistoryDomain;
 import org.junit.jupiter.api.Test;
 
 class AuditContextTest extends UnitTestSupport {
@@ -13,10 +14,10 @@ class AuditContextTest extends UnitTestSupport {
     @Test
     void 컨텍스트에_작업_메타데이터가_보관된다() {
         // given & when
-        AuditContext context = new AuditContext("MEMBER", ChangeActionType.UPDATE, "7", AuditActor.user(10L));
+        AuditContext context = new AuditContext(ChangeHistoryDomain.MEMBER, ChangeActionType.UPDATE, "7", AuditActor.user(10L));
 
         // then
-        assertThat(context.getDomain()).isEqualTo("MEMBER");
+        assertThat(context.getDomain()).isEqualTo(ChangeHistoryDomain.MEMBER);
         assertThat(context.getAction()).isEqualTo(ChangeActionType.UPDATE);
         assertThat(context.getTargetId()).isEqualTo("7");
         assertThat(context.getActor()).isEqualTo(AuditActor.user(10L));
@@ -26,7 +27,7 @@ class AuditContextTest extends UnitTestSupport {
     @Test
     void 수집된_변경_상세가_누적된다() {
         // given
-        AuditContext context = new AuditContext("MEMBER", ChangeActionType.UPDATE, "7", null);
+        AuditContext context = new AuditContext(ChangeHistoryDomain.MEMBER, ChangeActionType.UPDATE, "7", null);
         ChangeDetail first = ChangeDetail.create("Member", "1", ChangeActionType.UPDATE, "{}", "{}");
         ChangeDetail second = ChangeDetail.create("Member", "2", ChangeActionType.UPDATE, "{}", "{}");
 

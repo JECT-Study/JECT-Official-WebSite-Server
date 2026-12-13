@@ -14,6 +14,7 @@ import org.ject.support.common.audit.listener.AuditListenerTestFixtures.Auditabl
 import org.ject.support.common.audit.listener.AuditListenerTestFixtures.NonAuditableEntity;
 import org.ject.support.domain.changehistory.domain.ChangeActionType;
 import org.ject.support.domain.changehistory.domain.ChangeDetail;
+import org.ject.support.domain.changehistory.domain.ChangeHistoryDomain;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
@@ -41,7 +42,7 @@ class AuditInsertEventListenerTest extends UnitTestSupport {
     @Test
     void Auditable가_아니면_수집하지_않는다() {
         // given
-        AuditContext context = new AuditContext("DOMAIN", ChangeActionType.CREATE, "1", null);
+        AuditContext context = new AuditContext(ChangeHistoryDomain.MEMBER, ChangeActionType.CREATE, "1", null);
         AuditContextHolder.set(context);
         PostInsertEvent event = insertEvent(new NonAuditableEntity(), new String[]{"name"}, new Object[]{"홍길동"});
 
@@ -55,7 +56,7 @@ class AuditInsertEventListenerTest extends UnitTestSupport {
     @Test
     void CREATE_상세가_컨텍스트에_수집된다() {
         // given
-        AuditContext context = new AuditContext("DOMAIN", ChangeActionType.CREATE, "1", null);
+        AuditContext context = new AuditContext(ChangeHistoryDomain.MEMBER, ChangeActionType.CREATE, "1", null);
         AuditContextHolder.set(context);
         PostInsertEvent event = insertEvent(new AuditableEntity(), new String[]{"name"}, new Object[]{"홍길동"});
 

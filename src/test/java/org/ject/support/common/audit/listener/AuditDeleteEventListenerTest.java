@@ -14,6 +14,7 @@ import org.ject.support.common.audit.listener.AuditListenerTestFixtures.Auditabl
 import org.ject.support.common.audit.listener.AuditListenerTestFixtures.NonAuditableEntity;
 import org.ject.support.domain.changehistory.domain.ChangeActionType;
 import org.ject.support.domain.changehistory.domain.ChangeDetail;
+import org.ject.support.domain.changehistory.domain.ChangeHistoryDomain;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
@@ -42,7 +43,7 @@ class AuditDeleteEventListenerTest extends UnitTestSupport {
     @Test
     void Auditable가_아니면_수집하지_않는다() {
         // given
-        AuditContext context = new AuditContext("DOMAIN", ChangeActionType.DELETE, "1", null);
+        AuditContext context = new AuditContext(ChangeHistoryDomain.MEMBER, ChangeActionType.DELETE, "1", null);
         AuditContextHolder.set(context);
         PreDeleteEvent event = deleteEvent(new NonAuditableEntity(), new String[]{"name"}, new Object[]{"홍길동"});
 
@@ -57,7 +58,7 @@ class AuditDeleteEventListenerTest extends UnitTestSupport {
     @Test
     void DELETE_상세가_삭제_전_상태로_수집되고_삭제를_거부하지_않는다() {
         // given
-        AuditContext context = new AuditContext("DOMAIN", ChangeActionType.DELETE, "1", null);
+        AuditContext context = new AuditContext(ChangeHistoryDomain.MEMBER, ChangeActionType.DELETE, "1", null);
         AuditContextHolder.set(context);
         PreDeleteEvent event = deleteEvent(new AuditableEntity(), new String[]{"name"}, new Object[]{"홍길동"});
 

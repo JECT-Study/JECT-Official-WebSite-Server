@@ -18,6 +18,7 @@ import org.ject.support.common.audit.listener.AuditListenerTestFixtures.Auditabl
 import org.ject.support.common.audit.listener.AuditListenerTestFixtures.NonAuditableEntity;
 import org.ject.support.domain.changehistory.domain.ChangeActionType;
 import org.ject.support.domain.changehistory.domain.ChangeDetail;
+import org.ject.support.domain.changehistory.domain.ChangeHistoryDomain;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
@@ -49,7 +50,7 @@ class AuditUpdateEventListenerTest extends UnitTestSupport {
     @Test
     void Auditable가_아니면_수집하지_않는다() {
         // given
-        AuditContext context = new AuditContext("DOMAIN", ChangeActionType.UPDATE, "1", null);
+        AuditContext context = new AuditContext(ChangeHistoryDomain.MEMBER, ChangeActionType.UPDATE, "1", null);
         AuditContextHolder.set(context);
         PreUpdateEvent event = updateEvent(new NonAuditableEntity(),
             new Object[]{"변경전", false}, new Object[]{"변경후", false});
@@ -64,7 +65,7 @@ class AuditUpdateEventListenerTest extends UnitTestSupport {
     @Test
     void 변경된_속성이_없으면_수집하지_않는다() {
         // given
-        AuditContext context = new AuditContext("DOMAIN", ChangeActionType.UPDATE, "1", null);
+        AuditContext context = new AuditContext(ChangeHistoryDomain.MEMBER, ChangeActionType.UPDATE, "1", null);
         AuditContextHolder.set(context);
         PreUpdateEvent event = updateEvent(new AuditableEntity(),
             new Object[]{"동일값", false}, new Object[]{"동일값", false});
@@ -79,7 +80,7 @@ class AuditUpdateEventListenerTest extends UnitTestSupport {
     @Test
     void 변경된_속성만_UPDATE_상세로_수집된다() {
         // given
-        AuditContext context = new AuditContext("DOMAIN", ChangeActionType.UPDATE, "1", null);
+        AuditContext context = new AuditContext(ChangeHistoryDomain.MEMBER, ChangeActionType.UPDATE, "1", null);
         AuditContextHolder.set(context);
         PreUpdateEvent event = updateEvent(new AuditableEntity(),
             new Object[]{"변경전", false}, new Object[]{"변경후", false});
@@ -99,7 +100,7 @@ class AuditUpdateEventListenerTest extends UnitTestSupport {
     @Test
     void SoftDeletable_엔티티의_isDeleted가_true로_바뀌면_DELETE로_분류된다() {
         // given
-        AuditContext context = new AuditContext("DOMAIN", ChangeActionType.UPDATE, "1", null);
+        AuditContext context = new AuditContext(ChangeHistoryDomain.MEMBER, ChangeActionType.UPDATE, "1", null);
         AuditContextHolder.set(context);
         PreUpdateEvent event = updateEvent(new AuditableSoftDeletableEntity(),
             new Object[]{"이름", false}, new Object[]{"이름", true});
@@ -115,7 +116,7 @@ class AuditUpdateEventListenerTest extends UnitTestSupport {
     @Test
     void SoftDeletable_엔티티의_isDeleted가_false로_바뀌면_RESTORE로_분류된다() {
         // given
-        AuditContext context = new AuditContext("DOMAIN", ChangeActionType.UPDATE, "1", null);
+        AuditContext context = new AuditContext(ChangeHistoryDomain.MEMBER, ChangeActionType.UPDATE, "1", null);
         AuditContextHolder.set(context);
         PreUpdateEvent event = updateEvent(new AuditableSoftDeletableEntity(),
             new Object[]{"이름", true}, new Object[]{"이름", false});
@@ -131,7 +132,7 @@ class AuditUpdateEventListenerTest extends UnitTestSupport {
     @Test
     void SoftDeletable가_아니면_isDeleted_변화와_무관하게_UPDATE로_분류된다() {
         // given
-        AuditContext context = new AuditContext("DOMAIN", ChangeActionType.UPDATE, "1", null);
+        AuditContext context = new AuditContext(ChangeHistoryDomain.MEMBER, ChangeActionType.UPDATE, "1", null);
         AuditContextHolder.set(context);
         PreUpdateEvent event = updateEvent(new AuditableEntity(),
             new Object[]{"이름", false}, new Object[]{"이름2", false});
@@ -146,7 +147,7 @@ class AuditUpdateEventListenerTest extends UnitTestSupport {
     @Test
     void oldState가_없으면_DB_스냅샷으로_비교한다() {
         // given
-        AuditContext context = new AuditContext("DOMAIN", ChangeActionType.UPDATE, "1", null);
+        AuditContext context = new AuditContext(ChangeHistoryDomain.MEMBER, ChangeActionType.UPDATE, "1", null);
         AuditContextHolder.set(context);
         PreUpdateEvent event = updateEvent(new AuditableEntity(),
             null, new Object[]{"변경후", false}, new Object[]{"변경전", false});
@@ -165,7 +166,7 @@ class AuditUpdateEventListenerTest extends UnitTestSupport {
     @Test
     void oldState와_DB_스냅샷이_모두_없으면_수집하지_않는다() {
         // given
-        AuditContext context = new AuditContext("DOMAIN", ChangeActionType.UPDATE, "1", null);
+        AuditContext context = new AuditContext(ChangeHistoryDomain.MEMBER, ChangeActionType.UPDATE, "1", null);
         AuditContextHolder.set(context);
         PreUpdateEvent event = updateEvent(new AuditableEntity(),
             null, new Object[]{"값", false}, null);
@@ -180,7 +181,7 @@ class AuditUpdateEventListenerTest extends UnitTestSupport {
     @Test
     void Hibernate_타입_비교로_내용이_같으면_수집하지_않는다() {
         // given
-        AuditContext context = new AuditContext("DOMAIN", ChangeActionType.UPDATE, "1", null);
+        AuditContext context = new AuditContext(ChangeHistoryDomain.MEMBER, ChangeActionType.UPDATE, "1", null);
         AuditContextHolder.set(context);
 
         Type arrayType = mock(Type.class);
@@ -199,7 +200,7 @@ class AuditUpdateEventListenerTest extends UnitTestSupport {
     @Test
     void Hibernate_타입_비교로_다르면_수집한다() {
         // given
-        AuditContext context = new AuditContext("DOMAIN", ChangeActionType.UPDATE, "1", null);
+        AuditContext context = new AuditContext(ChangeHistoryDomain.MEMBER, ChangeActionType.UPDATE, "1", null);
         AuditContextHolder.set(context);
 
         Type arrayType = mock(Type.class);

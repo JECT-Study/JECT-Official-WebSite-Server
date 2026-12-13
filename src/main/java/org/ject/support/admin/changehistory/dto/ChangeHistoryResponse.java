@@ -31,7 +31,7 @@ public record ChangeHistoryResponse(
     public static ChangeHistoryResponse from(final ChangeHistory history, final Map<Long, String> actorEmails) {
         return new ChangeHistoryResponse(
             history.getId(),
-            history.getDomain(),
+            history.getDomain().name(),
             history.getTargetId(),
             history.getActionType().getLabel(),
             formatChangedAt(history.getCreatedAt()),

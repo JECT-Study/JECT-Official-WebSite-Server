@@ -13,6 +13,7 @@ import org.ject.support.common.exception.BusinessException;
 import org.ject.support.domain.apply.domain.Apply;
 import org.ject.support.domain.apply.domain.SelectionResult;
 import org.ject.support.domain.changehistory.domain.ChangeActionType;
+import org.ject.support.domain.changehistory.domain.ChangeHistoryDomain;
 import org.ject.support.domain.recruit.domain.Recruit;
 import org.ject.support.domain.recruit.exception.RecruitErrorCode;
 import org.ject.support.domain.recruit.exception.RecruitException;
@@ -32,7 +33,7 @@ public class RecruitCompleteUseCase {
 
     // 제출완료 지원자의 구성원 반영과 선정 결과 정리 및 공고 종료를 일괄 처리
     @Transactional
-    @Audit(domain = "MEMBER", action = ChangeActionType.CREATE)
+    @Audit(domain = ChangeHistoryDomain.MEMBER, action = ChangeActionType.CREATE)
     public void completeRecruit(Long recruitId) {
         Recruit recruit = recruitUsecase.getRecruitEntity(recruitId);
         if (recruit.isClosed()) {

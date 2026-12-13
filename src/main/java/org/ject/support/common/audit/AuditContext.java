@@ -4,6 +4,7 @@ import lombok.Getter;
 import org.ject.support.common.audit.actor.AuditActor;
 import org.ject.support.domain.changehistory.domain.ChangeActionType;
 import org.ject.support.domain.changehistory.domain.ChangeDetail;
+import org.ject.support.domain.changehistory.domain.ChangeHistoryDomain;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -13,14 +14,14 @@ import java.util.Map;
 @Getter
 public class AuditContext {
 
-    private final String domain;
+    private final ChangeHistoryDomain domain;
     private final ChangeActionType action;
     private final String targetId;
     private final AuditActor actor;
     private final List<ChangeDetail> details = new ArrayList<>();
     private final Map<String, List<ChangeDetail>> detailsByTargetId = new LinkedHashMap<>();
 
-    public AuditContext(String domain, ChangeActionType action, String targetId, AuditActor actor) {
+    public AuditContext(ChangeHistoryDomain domain, ChangeActionType action, String targetId, AuditActor actor) {
         this.domain = domain;
         this.action = action;
         this.targetId = targetId;

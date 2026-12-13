@@ -1,6 +1,7 @@
 package org.ject.support.common.audit;
 
 import org.ject.support.domain.changehistory.domain.ChangeActionType;
+import org.ject.support.domain.changehistory.domain.ChangeHistoryDomain;
 
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
@@ -15,7 +16,7 @@ import java.lang.annotation.Target;
 @Retention(RetentionPolicy.RUNTIME)
 public @interface Audit {
 
-    String domain();
+    ChangeHistoryDomain domain();
 
     ChangeActionType action();
 

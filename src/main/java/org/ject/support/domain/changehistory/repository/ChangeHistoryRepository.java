@@ -1,6 +1,7 @@
 package org.ject.support.domain.changehistory.repository;
 
 import org.ject.support.domain.changehistory.domain.ChangeHistory;
+import org.ject.support.domain.changehistory.domain.ChangeHistoryDomain;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -13,7 +14,7 @@ public interface ChangeHistoryRepository extends JpaRepository<ChangeHistory, Lo
     @EntityGraph(attributePaths = "changeDetails")
     @Query("select ch from ChangeHistory ch where ch.domain = :domain and ch.targetId = :targetId order by ch.id desc")
     List<ChangeHistory> findAllByDomainAndTargetIdOrderByIdDesc(
-        @Param("domain") String domain,
+        @Param("domain") ChangeHistoryDomain domain,
         @Param("targetId") String targetId
     );
 }

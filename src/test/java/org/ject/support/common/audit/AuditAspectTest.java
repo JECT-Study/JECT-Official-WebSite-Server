@@ -20,6 +20,7 @@ import org.ject.support.common.audit.actor.AuditActor;
 import org.ject.support.common.audit.actor.AuditActorResolver;
 import org.ject.support.domain.changehistory.domain.ChangeActionType;
 import org.ject.support.domain.changehistory.domain.ChangeDetail;
+import org.ject.support.domain.changehistory.domain.ChangeHistoryDomain;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -69,7 +70,7 @@ class AuditAspectTest extends UnitTestSupport {
         verify(changeHistoryRecorder).record(captor.capture());
 
         AuditContext recorded = captor.getValue();
-        assertThat(recorded.getDomain()).isEqualTo("MEMBER");
+        assertThat(recorded.getDomain()).isEqualTo(ChangeHistoryDomain.MEMBER);
         assertThat(recorded.getAction()).isEqualTo(ChangeActionType.UPDATE);
         assertThat(recorded.getTargetId()).isNull();
         assertThat(recorded.getActor()).isEqualTo(AuditActor.user(42L));
@@ -144,7 +145,7 @@ class AuditAspectTest extends UnitTestSupport {
     @Test
     void 바깥_컨텍스트가_있으면_내부_호출은_컨텍스트를_덮어쓰거나_정리하지_않는다() throws Throwable {
         // given
-        AuditContext outerContext = new AuditContext("OUTER", ChangeActionType.DELETE, "1", AuditActor.user(42L));
+        AuditContext outerContext = new AuditContext(ChangeHistoryDomain.ADMIN_ACCOUNT, ChangeActionType.DELETE, "1", AuditActor.user(42L));
         AuditContextHolder.set(outerContext);
         Audit innerAudit = annotatedAudit("inner");
         when(joinPoint.proceed()).thenAnswer(invocation -> {
@@ -193,7 +194,7 @@ class AuditAspectTest extends UnitTestSupport {
         ArgumentCaptor<AuditContext> captor = ArgumentCaptor.forClass(AuditContext.class);
         verify(changeHistoryRecorder, times(1)).record(captor.capture());
         AuditContext recorded = captor.getValue();
-        assertThat(recorded.getDomain()).isEqualTo("MEMBER");
+        assertThat(recorded.getDomain()).isEqualTo(ChangeHistoryDomain.MEMBER);
         assertThat(recorded.getAction()).isEqualTo(ChangeActionType.UPDATE);
         assertThat(recorded.getDetails()).containsExactly(innerDetail, outerDetail);
 
@@ -205,7 +206,7 @@ class AuditAspectTest extends UnitTestSupport {
     @Test
     void 내부_호출에서_예외가_발생해도_바깥_컨텍스트는_유지된다() throws Throwable {
         // given
-        AuditContext outerContext = new AuditContext("OUTER", ChangeActionType.DELETE, "1", AuditActor.user(42L));
+        AuditContext outerContext = new AuditContext(ChangeHistoryDomain.ADMIN_ACCOUNT, ChangeActionType.DELETE, "1", AuditActor.user(42L));
         AuditContextHolder.set(outerContext);
         Audit innerAudit = annotatedAudit("inner");
         when(joinPoint.proceed()).thenThrow(new IllegalStateException("inner failure"));
@@ -250,15 +251,15 @@ class AuditAspectTest extends UnitTestSupport {
 
     private static class DummyService {
 
-        @Audit(domain = "MEMBER", action = ChangeActionType.UPDATE)
+        @Audit(domain = ChangeHistoryDomain.MEMBER, action = ChangeActionType.UPDATE)
         void noTarget() {
         }
 
-        @Audit(domain = "MEMBER", action = ChangeActionType.UPDATE, targetId = "#memberId")
+        @Audit(domain = ChangeHistoryDomain.MEMBER, action = ChangeActionType.UPDATE, targetId = "#memberId")
         void withTarget(Long memberId) {
         }
 
-        @Audit(domain = "APPLICANT", action = ChangeActionType.DELETE)
+        @Audit(domain = ChangeHistoryDomain.APPLY, action = ChangeActionType.DELETE)
         void inner() {
         }
     }
