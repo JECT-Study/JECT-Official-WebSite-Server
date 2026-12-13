@@ -48,7 +48,8 @@ public class RecruitQueryRepositoryImpl implements RecruitQueryRepository {
                         recruit.jobFamily,
                         recruit.startDate,
                         recruit.endDate,
-                        countSubmittedApplies(),
+                        countApplies(ApplyStatus.SUBMITTED),
+                        countApplies(ApplyStatus.TEMP_SAVED),
                         countSelectionResult(SelectionResult.PASSED),
                         countSelectionResult(SelectionResult.FAILED),
                         countSelectionResult(SelectionResult.WAITLISTED)
@@ -96,12 +97,12 @@ public class RecruitQueryRepositoryImpl implements RecruitQueryRepository {
                 .toList();
     }
 
-    private com.querydsl.jpa.JPQLQuery<Long> countSubmittedApplies() {
+    private com.querydsl.jpa.JPQLQuery<Long> countApplies(ApplyStatus status) {
         return JPAExpressions.select(apply.id.count())
                 .from(apply)
                 .where(
                         apply.recruit.id.eq(recruit.id),
-                        apply.status.eq(ApplyStatus.SUBMITTED),
+                        apply.status.eq(status),
                         apply.isDeleted.isFalse()
                 );
     }

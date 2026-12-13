@@ -14,6 +14,7 @@ public record ApplyManagementRecruitProjection(
         LocalDateTime startDate,
         LocalDateTime endDate,
         long submittedApplyCount,
+        long tempSavedApplyCount,
         long passedCount,
         long failedCount,
         long waitlistedCount

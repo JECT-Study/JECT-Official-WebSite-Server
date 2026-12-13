@@ -25,6 +25,8 @@ public record ApplyManagementRecruitResponse(
         @Schema(nullable = false, requiredMode = Schema.RequiredMode.REQUIRED)
         long submittedApplyCount,
         @Schema(nullable = false, requiredMode = Schema.RequiredMode.REQUIRED)
+        long tempSavedApplyCount,
+        @Schema(nullable = false, requiredMode = Schema.RequiredMode.REQUIRED)
         long passedCount,
         @Schema(nullable = false, requiredMode = Schema.RequiredMode.REQUIRED)
         long failedCount,
@@ -45,6 +47,7 @@ public record ApplyManagementRecruitResponse(
                 projection.startDate(),
                 projection.endDate(),
                 projection.submittedApplyCount(),
+                projection.tempSavedApplyCount(),
                 projection.passedCount(),
                 projection.failedCount(),
                 projection.waitlistedCount()
