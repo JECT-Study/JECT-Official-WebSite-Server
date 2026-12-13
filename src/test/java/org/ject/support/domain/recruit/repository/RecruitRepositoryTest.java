@@ -79,6 +79,7 @@ class RecruitRepositoryTest {
             assertThat(found.recruitId()).isEqualTo(recruit.getId());
             assertThat(found.title()).isEqualTo("FE 모집");
             assertThat(found.submittedApplyCount()).isZero();
+            assertThat(found.tempSavedApplyCount()).isZero();
             assertThat(found.passedCount()).isZero();
             assertThat(found.failedCount()).isZero();
             assertThat(found.waitlistedCount()).isZero();
@@ -158,6 +159,35 @@ class RecruitRepositoryTest {
         assertThat(result.passedCount()).isEqualTo(1L);
         assertThat(result.failedCount()).isEqualTo(1L);
         assertThat(result.waitlistedCount()).isEqualTo(1L);
+    }
+
+    @Test
+    @DisplayName("임시저장하고 삭제되지 않은 지원서만 통계에 포함한다")
+    void 임시저장하고_삭제되지_않은_지원서만_통계에_포함한다() {
+        // given
+        Semester semester = saveSemester("임시저장 통계 기수");
+        Recruit recruit = saveRecruit(semester, FE, RecruitType.SEMESTER);
+        saveApply(recruit, ApplyStatus.TEMP_SAVED, SelectionResult.UNDECIDED, "temp1@test.com");
+        saveApply(recruit, ApplyStatus.TEMP_SAVED, SelectionResult.UNDECIDED, "temp2@test.com");
+        saveApply(recruit, ApplyStatus.SUBMITTED, SelectionResult.UNDECIDED, "submitted@test.com");
+        Apply deleted = saveApply(
+                recruit, ApplyStatus.TEMP_SAVED, SelectionResult.UNDECIDED, "deleted@test.com");
+        applyRepository.flush();
+        applyRepository.delete(deleted);
+        applyRepository.flush();
+        entityManager.clear();
+
+        ApplyManagementRecruitSearchCondition condition = searchCondition(
+                RecruitType.SEMESTER, Set.of(FE), null);
+
+        // when
+        ApplyManagementRecruitProjection result = recruitRepository
+                .searchApplyManagementRecruits(condition, 20)
+                .getFirst();
+
+        // then
+        assertThat(result.tempSavedApplyCount()).isEqualTo(2L);
+        assertThat(result.submittedApplyCount()).isEqualTo(1L);
     }
 
     @Test

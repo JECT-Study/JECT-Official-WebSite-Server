@@ -67,7 +67,7 @@ class RecruitServiceTest extends UnitTestSupport {
         ApplyManagementRecruitSearchCondition condition = searchCondition(
                 ApplyStatus.TEMP_SAVED, RecruitType.MAKERS, Set.of(FE), null, 20);
         ApplyManagementRecruitProjection projection = recruitProjection(
-                1L, RecruitType.MAKERS, FE, 10L, 2L, 6L, 1L);
+                1L, RecruitType.MAKERS, FE, 10L, 3L, 2L, 6L, 1L);
         when(recruitRepository.searchApplyManagementRecruits(condition, 21)).thenReturn(List.of(projection));
         when(recruitRepository.countApplyManagementRecruits(condition)).thenReturn(1L);
         when(recruitRepository.countRecruitsByRecruitType()).thenReturn(List.of(
@@ -82,6 +82,7 @@ class RecruitServiceTest extends UnitTestSupport {
             assertThat(recruit.semesterId()).isNull();
             assertThat(recruit.semesterName()).isNull();
             assertThat(recruit.submittedApplyCount()).isEqualTo(10L);
+            assertThat(recruit.tempSavedApplyCount()).isEqualTo(3L);
             assertThat(recruit.passedCount()).isEqualTo(2L);
             assertThat(recruit.failedCount()).isEqualTo(6L);
             assertThat(recruit.waitlistedCount()).isEqualTo(1L);
@@ -116,9 +117,9 @@ class RecruitServiceTest extends UnitTestSupport {
         ApplyManagementRecruitSearchCondition condition = searchCondition(
                 ApplyStatus.SUBMITTED, RecruitType.SEMESTER, Set.of(FE), null, 2);
         when(recruitRepository.searchApplyManagementRecruits(condition, 3)).thenReturn(List.of(
-                recruitProjection(3L, RecruitType.SEMESTER, FE, 0L, 0L, 0L, 0L),
-                recruitProjection(2L, RecruitType.SEMESTER, FE, 0L, 0L, 0L, 0L),
-                recruitProjection(1L, RecruitType.SEMESTER, FE, 0L, 0L, 0L, 0L)));
+                recruitProjection(3L, RecruitType.SEMESTER, FE, 0L, 0L, 0L, 0L, 0L),
+                recruitProjection(2L, RecruitType.SEMESTER, FE, 0L, 0L, 0L, 0L, 0L),
+                recruitProjection(1L, RecruitType.SEMESTER, FE, 0L, 0L, 0L, 0L, 0L)));
         when(recruitRepository.countApplyManagementRecruits(condition)).thenReturn(3L);
 
         // when
@@ -138,8 +139,8 @@ class RecruitServiceTest extends UnitTestSupport {
         ApplyManagementRecruitSearchCondition condition = searchCondition(
                 ApplyStatus.SUBMITTED, RecruitType.SEMESTER, Set.of(FE), null, 3);
         when(recruitRepository.searchApplyManagementRecruits(condition, 4)).thenReturn(List.of(
-                recruitProjection(2L, RecruitType.SEMESTER, FE, 0L, 0L, 0L, 0L),
-                recruitProjection(1L, RecruitType.SEMESTER, FE, 0L, 0L, 0L, 0L)));
+                recruitProjection(2L, RecruitType.SEMESTER, FE, 0L, 0L, 0L, 0L, 0L),
+                recruitProjection(1L, RecruitType.SEMESTER, FE, 0L, 0L, 0L, 0L, 0L)));
         when(recruitRepository.countApplyManagementRecruits(condition)).thenReturn(2L);
 
         // when
@@ -412,6 +413,7 @@ class RecruitServiceTest extends UnitTestSupport {
             RecruitType recruitType,
             JobFamily jobFamily,
             long submittedApplyCount,
+            long tempSavedApplyCount,
             long passedCount,
             long failedCount,
             long waitlistedCount
@@ -426,6 +428,7 @@ class RecruitServiceTest extends UnitTestSupport {
                 LocalDateTime.now().minusDays(1),
                 LocalDateTime.now().plusDays(1),
                 submittedApplyCount,
+                tempSavedApplyCount,
                 passedCount,
                 failedCount,
                 waitlistedCount);

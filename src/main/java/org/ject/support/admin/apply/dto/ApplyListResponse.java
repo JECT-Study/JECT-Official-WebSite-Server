@@ -4,7 +4,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import java.util.List;
 
 public record ApplyListResponse<T>(
-        @Schema(description = "조회 중인 모집 공고 제목", nullable = true, requiredMode = Schema.RequiredMode.REQUIRED)
+        @Schema(description = "조회 중인 모집 공고 제목", nullable = false, requiredMode = Schema.RequiredMode.REQUIRED)
         String recruitTitle,
         @Schema(nullable = false, requiredMode = Schema.RequiredMode.REQUIRED)
         List<T> content,

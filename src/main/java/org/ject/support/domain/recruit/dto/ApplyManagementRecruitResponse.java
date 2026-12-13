@@ -8,7 +8,7 @@ import org.ject.support.domain.recruit.domain.RecruitType;
 public record ApplyManagementRecruitResponse(
         @Schema(nullable = false, requiredMode = Schema.RequiredMode.REQUIRED)
         Long recruitId,
-        @Schema(nullable = true, requiredMode = Schema.RequiredMode.REQUIRED)
+        @Schema(nullable = false, requiredMode = Schema.RequiredMode.REQUIRED)
         String title,
         @Schema(nullable = true, requiredMode = Schema.RequiredMode.REQUIRED)
         Long semesterId,
@@ -24,6 +24,8 @@ public record ApplyManagementRecruitResponse(
         LocalDateTime endDate,
         @Schema(nullable = false, requiredMode = Schema.RequiredMode.REQUIRED)
         long submittedApplyCount,
+        @Schema(nullable = false, requiredMode = Schema.RequiredMode.REQUIRED)
+        long tempSavedApplyCount,
         @Schema(nullable = false, requiredMode = Schema.RequiredMode.REQUIRED)
         long passedCount,
         @Schema(nullable = false, requiredMode = Schema.RequiredMode.REQUIRED)
@@ -45,6 +47,7 @@ public record ApplyManagementRecruitResponse(
                 projection.startDate(),
                 projection.endDate(),
                 projection.submittedApplyCount(),
+                projection.tempSavedApplyCount(),
                 projection.passedCount(),
                 projection.failedCount(),
                 projection.waitlistedCount()
