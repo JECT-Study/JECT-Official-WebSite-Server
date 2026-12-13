@@ -50,10 +50,10 @@ public class SemesterInquiryService implements SemesterInquiryUsecase {
 		return semesterEventRepository.findAllBySemesterIdOrderByIdAsc(semesterId);
 	}
 
-	// 기수에 속한 행사 검증 및 조회
+	// 기수에 속한 행사 단건 조회
 	@Override
 	@Transactional(readOnly = true)
-	public SemesterEvent validateSemesterEvent(Long semesterId, Long semesterEventId) {
+	public SemesterEvent getSemesterEvent(Long semesterId, Long semesterEventId) {
 		return semesterEventRepository.findByIdAndSemesterId(semesterEventId, semesterId)
 			.orElseThrow(() -> new SemesterException(SemesterErrorCode.NOT_FOUND_SEMESTER_EVENT));
 	}

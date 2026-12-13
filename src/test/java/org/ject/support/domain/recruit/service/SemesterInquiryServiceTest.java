@@ -113,7 +113,7 @@ class SemesterInquiryServiceTest {
             .willReturn(Optional.of(SemesterEvent.create(1L, SemesterEventType.EVENT, "행사")));
 
 		// when & then
-		semesterInquiryService.validateSemesterEvent(1L, 2L);
+		semesterInquiryService.getSemesterEvent(1L, 2L);
 	}
 
 	@Test
@@ -123,7 +123,7 @@ class SemesterInquiryServiceTest {
 		given(semesterEventRepository.findByIdAndSemesterId(2L, 1L)).willReturn(Optional.empty());
 
 		// when
-		Throwable throwable = catchThrowable(() -> semesterInquiryService.validateSemesterEvent(1L, 2L));
+		Throwable throwable = catchThrowable(() -> semesterInquiryService.getSemesterEvent(1L, 2L));
 
 		// then
 		assertThat(throwable)

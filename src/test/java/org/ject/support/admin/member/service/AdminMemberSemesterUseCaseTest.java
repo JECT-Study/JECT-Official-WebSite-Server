@@ -341,14 +341,14 @@ class AdminMemberSemesterUseCaseTest {
 		EditEventParticipationRequest request = new EditEventParticipationRequest(2L, status);
 		given(adminMemberActivityService.getMemberSemesterActivityWithParticipations(3L)).willReturn(memberActivity);
 
-		given(semesterInquiryUsecase.validateSemesterEvent(1L, 2L))
+		given(semesterInquiryUsecase.getSemesterEvent(1L, 2L))
 			.willReturn(SemesterEvent.create(1L, type, "행사"));
 
 		// when
 		adminMemberSemesterUseCase.editEventParticipation(3L, request);
 
 		// then
-		verify(semesterInquiryUsecase).validateSemesterEvent(1L, request.semesterEventId());
+		verify(semesterInquiryUsecase).getSemesterEvent(1L, request.semesterEventId());
 		verify(adminMemberActivityService).editEventParticipation(
 			memberActivity, request.semesterEventId(), request.participationStatus());
 	}
@@ -360,7 +360,7 @@ class AdminMemberSemesterUseCaseTest {
 		// given
 		MemberActivity memberActivity = memberActivityWithSemester(1L);
 		given(adminMemberActivityService.getMemberSemesterActivityWithParticipations(3L)).willReturn(memberActivity);
-		given(semesterInquiryUsecase.validateSemesterEvent(1L, 2L)).willReturn(SemesterEvent.create(1L, type, "행사"));
+		given(semesterInquiryUsecase.getSemesterEvent(1L, 2L)).willReturn(SemesterEvent.create(1L, type, "행사"));
 
 		// when
 		Throwable throwable = catchThrowable(() -> adminMemberSemesterUseCase.editEventParticipation(
@@ -378,7 +378,7 @@ class AdminMemberSemesterUseCaseTest {
 		// given
 		MemberActivity memberActivity = memberActivityWithSemester(1L);
 		given(adminMemberActivityService.getMemberSemesterActivityWithParticipations(3L)).willReturn(memberActivity);
-		given(semesterInquiryUsecase.validateSemesterEvent(1L, 2L))
+		given(semesterInquiryUsecase.getSemesterEvent(1L, 2L))
 			.willReturn(SemesterEvent.create(1L, SemesterEventType.SURVEY, "만족도 조사"));
 
 		// when
@@ -396,7 +396,7 @@ class AdminMemberSemesterUseCaseTest {
 		EditEventParticipationRequest request = new EditEventParticipationRequest(99L, ParticipationStatus.ATTENDED);
 		SemesterException exception = new SemesterException(SemesterErrorCode.NOT_FOUND_SEMESTER_EVENT);
 		given(adminMemberActivityService.getMemberSemesterActivityWithParticipations(3L)).willReturn(memberActivity);
-		willThrow(exception).given(semesterInquiryUsecase).validateSemesterEvent(1L, request.semesterEventId());
+		willThrow(exception).given(semesterInquiryUsecase).getSemesterEvent(1L, request.semesterEventId());
 
 		// when
 		Throwable throwable = catchThrowable(() -> adminMemberSemesterUseCase.editEventParticipation(3L, request));
@@ -414,7 +414,7 @@ class AdminMemberSemesterUseCaseTest {
 		EditEventParticipationRequest request = new EditEventParticipationRequest(2L, ParticipationStatus.ABSENT);
 		SemesterException exception = new SemesterException(SemesterErrorCode.NOT_FOUND_SEMESTER_EVENT);
 		given(adminMemberActivityService.getMemberSemesterActivityWithParticipations(3L)).willReturn(memberActivity);
-		willThrow(exception).given(semesterInquiryUsecase).validateSemesterEvent(1L, request.semesterEventId());
+		willThrow(exception).given(semesterInquiryUsecase).getSemesterEvent(1L, request.semesterEventId());
 
 		// when
 		Throwable throwable = catchThrowable(() -> adminMemberSemesterUseCase.editEventParticipation(3L, request));

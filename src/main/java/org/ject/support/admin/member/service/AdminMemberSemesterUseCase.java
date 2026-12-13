@@ -112,7 +112,7 @@ public class AdminMemberSemesterUseCase {
 	public void editEventParticipation(Long memberActivityId, EditEventParticipationRequest request) {
 		MemberActivity memberActivity = adminMemberActivityService.getMemberSemesterActivityWithParticipations(memberActivityId);
 		Long semesterId = memberActivity.getMemberSemester().getSemesterId();
-		SemesterEvent semesterEvent = semesterInquiryUsecase.validateSemesterEvent(semesterId, request.semesterEventId());
+		SemesterEvent semesterEvent = semesterInquiryUsecase.getSemesterEvent(semesterId, request.semesterEventId());
 		if (request.participationStatus() != null && !request.participationStatus().canApplyTo(semesterEvent.getType())) {
 			throw new MemberException(INVALID_EVENT_PARTICIPATION_STATUS);
 		}
