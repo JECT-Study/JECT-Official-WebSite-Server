@@ -49,4 +49,19 @@ class PortfolioDeletionOutboxTest {
         assertThat(outbox.getStatus()).isEqualTo(PortfolioDeletionOutboxStatus.FAILED);
         assertThat(outbox.getFailureReason()).isEqualTo("FILE-4");
     }
+
+    @Test
+    @DisplayName("삭제 Outbox를 실패 후 취소로 변경하면 사유가 제거된다")
+    void 삭제_Outbox를_실패_후_취소로_변경하면_사유가_제거된다() {
+        // given
+        PortfolioDeletionOutbox outbox = PortfolioDeletionOutbox.create(FILE_URL);
+        outbox.markFailed("FILE-4");
+
+        // when
+        outbox.markCancelled();
+
+        // then
+        assertThat(outbox.getStatus()).isEqualTo(PortfolioDeletionOutboxStatus.CANCELLED);
+        assertThat(outbox.getFailureReason()).isNull();
+    }
 }

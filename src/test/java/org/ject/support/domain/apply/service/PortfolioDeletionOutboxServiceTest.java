@@ -6,10 +6,12 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.willThrow;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Set;
 import org.ject.support.base.UnitTestSupport;
 import org.ject.support.domain.apply.domain.PortfolioDeletionOutbox;
 import org.ject.support.domain.apply.domain.PortfolioDeletionOutboxStatus;
@@ -141,5 +143,47 @@ class PortfolioDeletionOutboxServiceTest extends UnitTestSupport {
         assertThat(failed.getStatus()).isEqualTo(PortfolioDeletionOutboxStatus.FAILED);
         assertThat(failed.getFailureReason()).isEqualTo(FileErrorCode.FILE_DELETE_FAILURE.getCode());
         verify(repository).save(failed);
+    }
+
+    @Test
+    void 다시_첨부된_파일은_삭제하지_않고_취소로_기록한다() {
+        // given
+        PortfolioDeletionOutbox attached = PortfolioDeletionOutbox.create("attached.pdf");
+        attached.markFailed(FileErrorCode.FILE_DELETE_FAILURE.getCode());
+        PortfolioDeletionOutbox detached = PortfolioDeletionOutbox.create("detached.pdf");
+        detached.markFailed(FileErrorCode.FILE_DELETE_FAILURE.getCode());
+        given(repository.findAllByStatusInAndCreatedAtBefore(any(), any()))
+                .willReturn(List.of(attached, detached));
+        given(repository.findAttachedFileUrls(List.of("attached.pdf", "detached.pdf")))
+                .willReturn(Set.of("attached.pdf"));
+
+        // when
+        service.retryPortfolioFileDeletions();
+
+        // then
+        assertThat(attached.getStatus()).isEqualTo(PortfolioDeletionOutboxStatus.CANCELLED);
+        assertThat(detached.getStatus()).isEqualTo(PortfolioDeletionOutboxStatus.DELETED);
+        verify(s3Service, never()).deletePortfolio("attached.pdf");
+        verify(s3Service).deletePortfolio("detached.pdf");
+        verify(repository).save(attached);
+        verify(repository).save(detached);
+    }
+
+    @Test
+    void 재시도_중_저장이_실패해도_나머지_파일은_계속_처리한다() {
+        // given
+        PortfolioDeletionOutbox broken = PortfolioDeletionOutbox.create("broken.pdf");
+        PortfolioDeletionOutbox next = PortfolioDeletionOutbox.create("next.pdf");
+        given(repository.findAllByStatusInAndCreatedAtBefore(any(), any()))
+                .willReturn(List.of(broken, next));
+        willThrow(new IllegalStateException()).given(repository).save(broken);
+
+        // when
+        service.retryPortfolioFileDeletions();
+
+        // then
+        assertThat(next.getStatus()).isEqualTo(PortfolioDeletionOutboxStatus.DELETED);
+        verify(s3Service).deletePortfolio("next.pdf");
+        verify(repository).save(next);
     }
 }
