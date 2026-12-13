@@ -127,7 +127,7 @@ class AdminMemberActivityServiceTest {
 		assertThat(memberActivity.getJobFamily()).isEqualTo(JobFamily.FE);
 		assertThat(memberActivity.getCareerDetails()).isEqualTo(CareerDetails.JOB_SEEKER);
 		assertThat(memberActivity.getActivityStatus()).isEqualTo(ActivityStatus.COMPLETED);
-		assertThat(memberActivity.getMemberSemester().getCertNumber()).isEqualTo("SEMESTER-EDIT");
+		assertThat(memberActivity.getMemberSemester().getActivityCertNumber()).isEqualTo("SEMESTER-EDIT");
 	}
 
 	@Test
@@ -529,7 +529,6 @@ class AdminMemberActivityServiceTest {
             original.name(),
             original.phoneNumber(),
             original.email(),
-            original.memberType(),
             original.jobFamily(),
             original.recruitTypeDetail(),
             ActivityStatus.ACTIVE,
@@ -581,7 +580,8 @@ class AdminMemberActivityServiceTest {
                 "01012345678",
                 CareerDetails.EMPLOYEE,
                 ExperiencePeriod.ONE_TO_TWO,
-                ActivityStatus.ACTIVE
+                ActivityStatus.ACTIVE,
+                "목록 메모"
             )
         );
         given(memberActivityRepository.searchMemberSemesters(condition, condition.getSizeOrDefault()+1)).willReturn(projections);
@@ -916,7 +916,6 @@ class AdminMemberActivityServiceTest {
             "김서포터",
             "01012341234",
             "supporter@ject.kr",
-            MemberType.SUPPORTERS,
             JobFamily.OPS,
             RecruitTypeDetail.REGULAR,
             ActivityStatus.ENDED,

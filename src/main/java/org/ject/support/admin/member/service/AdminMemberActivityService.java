@@ -202,7 +202,7 @@ public class AdminMemberActivityService {
 			activityCommand.recruitTypeDetail(),
 			activityCommand.experiencePeriod(),
 			activityCommand.memo(),
-			semesterCommand.certNumber(),
+			semesterCommand.activityCertNumber(),
 			semesterCommand.firstReview(),
 			semesterCommand.secondReview()
 		);

@@ -26,7 +26,7 @@ public record MemberSemesterProjection(
 	String semesterName,
 	Long teamId,
 	String teamName,
-	String certNumber,
+	String activityCertNumber,
 	String firstReview,
 	String secondReview
 ) {

@@ -17,6 +17,7 @@ import org.ject.support.admin.member.dto.request.EditMemberSemesterRequest;
 import org.ject.support.admin.member.dto.request.MemberSemesterSearchCondition;
 import org.ject.support.admin.member.dto.response.SearchMemberSemesterResponse;
 import org.ject.support.admin.member.dto.response.MemberSemesterResponse;
+import org.ject.support.admin.member.dto.response.TeamResponse;
 import org.ject.support.admin.member.dto.result.MemberPageResult;
 import org.ject.support.common.response.CursorPageResponse;
 import org.ject.support.common.audit.Audit;
@@ -75,7 +76,7 @@ public class AdminMemberSemesterUseCase {
 		// 유효성 검증
 		validateSemester(condition.semesterId());
 		validateSearchTeam(condition.semesterId(), condition.teamId());
-		validateStatus(condition.status(), MemberType.SEMESTER);
+		validateStatus(condition.activityStatus(), MemberType.SEMESTER);
 		// size만큼 조회 + 전체 행 수 조회
 		MemberPageResult<SearchMemberSemesterProjection> pageResult =
 			adminMemberActivityService.searchMemberSemesterList(condition);
@@ -84,6 +85,13 @@ public class AdminMemberSemesterUseCase {
 			SearchMemberSemesterResponse::from,
 			SearchMemberSemesterProjection::memberActivityId
 		);
+	}
+
+	// 기수 존재 여부를 확인하고 소속 팀 목록 조회
+	@Transactional(readOnly = true)
+	public List<TeamResponse> getTeams(Long semesterId) {
+		semesterInquiryUsecase.getSemester(semesterId);
+		return adminMemberTeamService.getTeams(semesterId);
 	}
 
 	// 일반 구성원 정보 수정

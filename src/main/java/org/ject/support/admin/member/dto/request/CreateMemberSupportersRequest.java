@@ -5,7 +5,6 @@ import java.util.List;
 
 import org.ject.support.domain.member.ActivityStatus;
 import org.ject.support.domain.member.JobFamily;
-import org.ject.support.domain.member.MemberType;
 import org.ject.support.domain.member.Region;
 import org.ject.support.domain.recruit.domain.RecruitTypeDetail;
 
@@ -30,9 +29,6 @@ public record CreateMemberSupportersRequest(
 	@Email(message = "올바른 이메일 형식이 아닙니다.")
 	@Size(max = 30, message = "이메일은 30자 이하로 입력해주세요.")
 	String email,
-
-	@NotNull(message = "소속을 선택해주세요")
-	MemberType memberType,
 
 	@NotNull(message = "포지션을 선택해주세요")
 	JobFamily jobFamily,

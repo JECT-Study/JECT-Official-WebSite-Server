@@ -88,6 +88,72 @@ class AdminMemberSemesterControllerTest {
 	private EntityManager entityManager;
 
 	@Test
+	@DisplayName("기수에 속한 팀 목록을 ID 순서로 조회한다")
+	void 기수에_속한_팀_목록을_ID_순서로_조회한다() throws Exception {
+		// given
+		Semester semester = saveSemester();
+		Team first = saveTeam(semester.getId(), "1팀");
+		Team second = saveTeam(semester.getId(), "2팀");
+		Semester other = saveSemester();
+		saveTeam(other.getId(), "다른 기수 팀");
+
+		// when & then
+		mockMvc.perform(get("/admin/members/semester/teams").param("semesterId", semester.getId().toString()))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.data", hasSize(2)))
+			.andExpect(jsonPath("$.data[0].teamId").value(first.getId()))
+			.andExpect(jsonPath("$.data[0].teamName").value(first.getName()))
+			.andExpect(jsonPath("$.data[1].teamId").value(second.getId()))
+			.andExpect(jsonPath("$.data[1].teamName").value(second.getName()));
+	}
+
+	@Test
+	@DisplayName("팀이 없는 기수는 빈 목록을 반환한다")
+	void 팀이_없는_기수는_빈_목록을_반환한다() throws Exception {
+		// given
+		Semester semester = saveSemester();
+
+		// when & then
+		mockMvc.perform(get("/admin/members/semester/teams").param("semesterId", semester.getId().toString()))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.data", hasSize(0)));
+	}
+
+	@Test
+	@DisplayName("존재하지 않는 기수의 팀은 조회할 수 없다")
+	void 존재하지_않는_기수의_팀은_조회할_수_없다() throws Exception {
+		// when & then
+		mockMvc.perform(get("/admin/members/semester/teams").param("semesterId", Long.toString(Long.MAX_VALUE)))
+			.andExpect(status().isNotFound())
+			.andExpect(jsonPath("$.status").value(SemesterErrorCode.NOT_FOUND_SEMESTER.getCode()));
+	}
+
+	@Test
+	@DisplayName("기수 ID가 없거나 양수가 아니면 팀 조회를 거부한다")
+	void 기수_ID가_없거나_양수가_아니면_팀_조회를_거부한다() throws Exception {
+		// when & then
+		mockMvc.perform(get("/admin/members/semester/teams")).andExpect(status().isBadRequest());
+		mockMvc.perform(get("/admin/members/semester/teams").param("semesterId", "0"))
+			.andExpect(status().isBadRequest());
+	}
+
+	@Test
+	@DisplayName("비고가 없는 일반 구성원도 목록에 포함한다")
+	void 비고가_없는_일반_구성원도_목록에_포함한다() throws Exception {
+		// given
+		Semester semester = saveSemester();
+		Member member = memberRepository.save(member().email(uniqueEmail("null-memo")).build());
+		MemberActivity activity = memberActivityRepository.saveAndFlush(semesterActivity()
+			.memberId(member.getId()).semesterId(semester.getId()).teamId(null).memo(null).build());
+
+		// when & then
+		mockMvc.perform(get("/admin/members/semester").param("semesterId", semester.getId().toString()))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.data.content[0].memberActivityId").value(activity.getId()))
+			.andExpect(jsonPath("$.data.content[0].memo").value(nullValue()));
+	}
+
+	@Test
 	@DisplayName("일반 구성원의 상세정보와 기수별 행사 참여 상태를 조회한다")
 	void 일반_구성원의_상세정보와_기수별_행사_참여_상태를_조회한다() throws Exception {
 		// given
@@ -299,12 +365,14 @@ class AdminMemberSemesterControllerTest {
 				.param("recruitTypeDetail", "REGULAR")
 				.param("careerDetails", "EMPLOYEE")
 				.param("teamId", String.valueOf(team.getId()))
-				.param("status", ActivityStatus.ACTIVE.name()))
+				.param("activityStatus", ActivityStatus.ACTIVE.name()))
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.status").value("SUCCESS"))
 			.andExpect(jsonPath("$.data.content", hasSize(1)))
 			.andExpect(jsonPath("$.data.content[0].memberActivityId").value(matched.getId()))
-			.andExpect(jsonPath("$.data.content[0].status").value(ActivityStatus.ACTIVE.name()))
+			.andExpect(jsonPath("$.data.content[0].activityStatus").value(ActivityStatus.ACTIVE.name()))
+			.andExpect(jsonPath("$.data.content[0].memo").value(matched.getMemo()))
+			.andExpect(jsonPath("$.data.content[0].status").doesNotExist())
 			.andExpect(jsonPath("$.data.totalCount").value(1));
 	}
 
@@ -354,7 +422,7 @@ class AdminMemberSemesterControllerTest {
 	void 일반_구성원에서_사용할_수_없는_활동_상태면_목록을_조회하지_않는다() throws Exception {
 		// when & then
 		mockMvc.perform(get("/admin/members/semester")
-				.param("status", ActivityStatus.DROPOUT.name()))
+				.param("activityStatus", ActivityStatus.DROPOUT.name()))
 			.andExpect(status().isBadRequest())
 			.andExpect(jsonPath("$.status").value(MemberErrorCode.INVALID_ACTIVITY_STATUS.getCode()));
 	}
@@ -388,7 +456,11 @@ class AdminMemberSemesterControllerTest {
 		assertThat(changedActivity.getJobFamily()).isEqualTo(request.jobFamily());
 		assertThat(changedActivity.getActivityStatus()).isEqualTo(request.activityStatus());
 		assertThat(changedActivity.getMemberSemester().getTeamId()).isEqualTo(changedTeam.getId());
-		assertThat(changedActivity.getMemberSemester().getCertNumber()).isEqualTo(request.certNumber());
+		assertThat(changedActivity.getMemberSemester().getActivityCertNumber()).isEqualTo(request.activityCertNumber());
+		mockMvc.perform(get("/admin/members/semester/{memberActivityId}", memberActivity.getId()))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.data.activityCertNumber").value(request.activityCertNumber()))
+			.andExpect(jsonPath("$.data.certNumber").doesNotExist());
 	}
 
 	@Test

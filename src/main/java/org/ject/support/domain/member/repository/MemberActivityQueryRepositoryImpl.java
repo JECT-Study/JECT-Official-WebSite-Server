@@ -60,7 +60,7 @@ public class MemberActivityQueryRepositoryImpl implements MemberActivityQueryRep
 			semester.name,
 			memberSemester.teamId,
 			team.name,
-			memberSemester.certNumber,
+			memberSemester.activityCertNumber,
 			memberSemester.firstReview,
 			memberSemester.secondReview
 		))
@@ -89,7 +89,8 @@ public class MemberActivityQueryRepositoryImpl implements MemberActivityQueryRep
 			member.phoneNumber,
 			memberActivity.careerDetails,
 			memberActivity.experiencePeriod,
-			memberActivity.activityStatus
+			memberActivity.activityStatus,
+			memberActivity.memo
 			))
 			.from(memberActivity)
 			.join(member).on(member.id.eq(memberActivity.memberId))
@@ -101,7 +102,7 @@ public class MemberActivityQueryRepositoryImpl implements MemberActivityQueryRep
 				careerDetailsEq(condition.careerDetails()),
 				teamIdEq(condition.teamId()),
 				recruitTypeDetailEq(condition.recruitTypeDetail()),
-				statusEq(condition.status()),
+				statusEq(condition.activityStatus()),
 				member.isDeleted.isFalse(),
 				memberActivity.isDeleted.isFalse(),
 				memberActivity.memberType.eq(MemberType.SEMESTER)
@@ -123,7 +124,7 @@ public class MemberActivityQueryRepositoryImpl implements MemberActivityQueryRep
 				careerDetailsEq(condition.careerDetails()),
 				teamIdEq(condition.teamId()),
 				recruitTypeDetailEq(condition.recruitTypeDetail()),
-				statusEq(condition.status()),
+				statusEq(condition.activityStatus()),
 				member.isDeleted.isFalse(),
 				memberActivity.isDeleted.isFalse(),
 				memberActivity.memberType.eq(MemberType.SEMESTER)

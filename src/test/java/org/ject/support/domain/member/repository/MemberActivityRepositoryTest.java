@@ -793,7 +793,7 @@ class MemberActivityRepositoryTest {
             .extracting(SearchMemberSemesterProjection::memberActivityId)
             .containsExactly(matched.getId());
         assertThat(result)
-            .extracting(SearchMemberSemesterProjection::status)
+            .extracting(SearchMemberSemesterProjection::activityStatus)
             .containsExactly(ActivityStatus.COMPLETED);
     }
 

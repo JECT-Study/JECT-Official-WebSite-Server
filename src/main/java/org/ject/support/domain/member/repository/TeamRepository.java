@@ -9,6 +9,8 @@ import org.springframework.data.repository.query.Param;
 
 public interface TeamRepository extends JpaRepository<Team, Long> {
 
+	List<Team> findAllBySemesterIdOrderByIdAsc(Long semesterId);
+
 	@Query("select t.id from Team t where t.semesterId = :semesterId")
 	List<Long> findIdsBySemesterId(@Param("semesterId") Long semesterId);
 }
