@@ -41,7 +41,8 @@ public class AdminMemberComponent {
 
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     @Audit(domain = ChangeHistoryDomain.ADMIN_ACCOUNT, action = ChangeActionType.UPDATE)
-    public void changeMemberStatus(Applicant applicant, MemberStatus status) {
+    public void changeMemberStatus(Long memberId, MemberStatus status) {
+        Applicant applicant = getRequiredBackofficeMemberById(memberId);
         changeMemberStatusInternal(applicant, status);
     }
 

@@ -101,11 +101,10 @@ public class AdminAccountService {
                              final AdminAccountActiveUpdateRequest request) {
         validateNotLockingSelf(requesterId, memberId, request.active());
 
-        final Applicant applicant = adminMemberComponent.getRequiredBackofficeMemberById(memberId);
         final MemberStatus status = toMemberStatus(request.active());
 
         // 상태 변경이 REQUIRES_NEW에서 확정되므로 변경이력은 changeMemberStatus 메서드에서 수집한다. (CODE_CONVENTIONS.md 참고)
-        adminMemberComponent.changeMemberStatus(applicant, status);
+        adminMemberComponent.changeMemberStatus(memberId, status);
     }
 
     @Transactional

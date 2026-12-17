@@ -3,7 +3,10 @@ package org.ject.support.admin.account.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.BDDMockito.given;
 
+import jakarta.persistence.EntityManagerFactory;
 import java.util.List;
+import org.hibernate.SessionFactory;
+import org.hibernate.stat.Statistics;
 import org.ject.support.admin.account.dto.AdminAccountActiveUpdateRequest;
 import org.ject.support.admin.account.dto.AdminAccountBulkDeactivateRequest;
 import org.ject.support.admin.account.dto.AdminAccountCreateRequest;
@@ -61,6 +64,9 @@ class AdminAccountChangeHistoryIntegrationTest extends TestSupport {
     @Autowired
     private ChangeHistoryRepository changeHistoryRepository;
 
+    @Autowired
+    private EntityManagerFactory entityManagerFactory;
+
     @MockitoBean
     private PasswordEncoder passwordEncoder;
 
@@ -114,6 +120,26 @@ class AdminAccountChangeHistoryIntegrationTest extends TestSupport {
             .contains("SUPPORTER").doesNotContain("pin");
         assertThat(histories.get(0).getChangeDetails().get(0).getAfterData())
             .contains("ACTIVE").doesNotContain("pin");
+    }
+
+    @Test
+    void 단건_활성화_변경은_Applicant를_한_번만_UPDATE하고_이력을_한_건_남긴다() {
+        Applicant account = saveAccount("active@ject.kr", MemberStatus.ACTIVE);
+        Statistics statistics = entityManagerFactory.unwrap(SessionFactory.class).getStatistics();
+        boolean wasEnabled = statistics.isStatisticsEnabled();
+        statistics.setStatisticsEnabled(true);
+        statistics.clear();
+
+        try {
+            adminAccountService.updateActive(900L, account.getId(), new AdminAccountActiveUpdateRequest(false));
+
+            assertThat(statistics.getEntityStatistics(Applicant.class.getName()).getUpdateCount()).isEqualTo(1);
+            List<ChangeHistory> histories = histories(account.getId());
+            assertThat(histories).hasSize(1);
+            assertThat(histories.get(0).getChangeDetails().get(0).getAfterData()).contains("LOCKED");
+        } finally {
+            statistics.setStatisticsEnabled(wasEnabled);
+        }
     }
 
     @Test
