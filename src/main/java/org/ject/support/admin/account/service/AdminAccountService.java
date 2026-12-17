@@ -11,10 +11,13 @@ import org.ject.support.admin.account.dto.AdminAccountSearchCondition;
 import org.ject.support.admin.component.AdminMemberComponent;
 import org.ject.support.admin.exception.AdminErrorCode;
 import org.ject.support.admin.exception.AdminException;
+import org.ject.support.common.audit.Audit;
 import org.ject.support.common.response.CursorPageResponse;
 import org.ject.support.domain.applicant.entity.Applicant;
 import org.ject.support.domain.applicant.entity.ApplicantEditor;
 import org.ject.support.domain.applicant.repository.ApplicantRepository;
+import org.ject.support.domain.changehistory.domain.ChangeActionType;
+import org.ject.support.domain.changehistory.domain.ChangeHistoryDomain;
 import org.ject.support.domain.member.MemberStatus;
 import org.ject.support.domain.member.Role;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -48,6 +51,7 @@ public class AdminAccountService {
     }
 
     @Transactional
+    @Audit(domain = ChangeHistoryDomain.ADMIN_ACCOUNT, action = ChangeActionType.CREATE)
     public void createAccount(final AdminAccountCreateRequest request) {
         validateBackofficeRole(request.role());
         validateEmailUniqueness(request);
@@ -57,6 +61,7 @@ public class AdminAccountService {
     }
 
     @Transactional
+    @Audit(domain = ChangeHistoryDomain.ADMIN_ACCOUNT, action = ChangeActionType.UPDATE)
     public void updateAccount(final Long requesterId,
                               final Long memberId,
                               final AdminAccountUpdateRequest request) {
@@ -77,6 +82,7 @@ public class AdminAccountService {
     }
 
     @Transactional
+    @Audit(domain = ChangeHistoryDomain.ADMIN_ACCOUNT, action = ChangeActionType.UPDATE)
     public void updateRole(final Long memberId, final AdminAccountRoleUpdateRequest request) {
         validateBackofficeRole(request.role());
 
@@ -95,13 +101,14 @@ public class AdminAccountService {
                              final AdminAccountActiveUpdateRequest request) {
         validateNotLockingSelf(requesterId, memberId, request.active());
 
-        final Applicant applicant = adminMemberComponent.getRequiredBackofficeMemberById(memberId);
         final MemberStatus status = toMemberStatus(request.active());
 
-        adminMemberComponent.changeMemberStatus(applicant, status);
+        // 상태 변경이 REQUIRES_NEW에서 확정되므로 변경이력은 changeMemberStatus 메서드에서 수집한다. (CODE_CONVENTIONS.md 참고)
+        adminMemberComponent.changeMemberStatus(memberId, status);
     }
 
     @Transactional
+    @Audit(domain = ChangeHistoryDomain.ADMIN_ACCOUNT, action = ChangeActionType.UPDATE)
     public void deactivateAccounts(final Long requesterId,
                                    final List<AdminAccountBulkDeactivateRequest> requests) {
         requests.forEach(request -> validateNotLockingSelf(requesterId, request.memberId(), false));

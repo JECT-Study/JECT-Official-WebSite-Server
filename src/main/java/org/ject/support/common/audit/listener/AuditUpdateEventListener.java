@@ -47,6 +47,9 @@ public class AuditUpdateEventListener implements PreUpdateEventListener {
         Map<String, Object> before = new LinkedHashMap<>();
         Map<String, Object> after = new LinkedHashMap<>();
         for (int i = 0; i < propertyNames.length; i++) {
+            if (AuditStateSerializer.isSensitiveProperty(propertyNames[i])) {
+                continue;
+            }
             Type propertyType = propertyTypes == null ? null : propertyTypes[i];
             Object oldRaw = oldState[i];
             Object newRaw = newState[i];

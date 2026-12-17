@@ -18,6 +18,7 @@ import java.util.Set;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -147,19 +148,23 @@ class AdminMemberComponentTest extends UnitTestSupport {
     @Test
     void 회원의_상태를_변경할_경우_변경된_상태로_저장된다() {
         // given
+        Long memberId = 1L;
         Role adminRole = Role.ADMIN;
         Applicant applicant = Applicant.builder()
-                .id(1L)
+                .id(memberId)
                 .email("test@test.com")
                 .status(MemberStatus.ACTIVE)
                 .role(adminRole)
                 .build();
         MemberStatus changeStatus = MemberStatus.LOCKED;
+        given(applicantRepository.findByIdAndRoleIn(memberId, BACKOFFICE_ROLES))
+                .willReturn(Optional.of(applicant));
 
         // when
-        adminMemberComponent.changeMemberStatus(applicant, changeStatus);
+        adminMemberComponent.changeMemberStatus(memberId, changeStatus);
 
         // then
+        verify(applicantRepository).findByIdAndRoleIn(memberId, BACKOFFICE_ROLES);
         verify(applicantRepository).save(applicant);
         assertEquals(changeStatus, applicant.getStatus());
     }
@@ -167,19 +172,37 @@ class AdminMemberComponentTest extends UnitTestSupport {
     @Test
     void 회원의_상태가_이미_같으면_저장하지_않는다() {
         // given
+        Long memberId = 1L;
         Applicant applicant = Applicant.builder()
-                .id(1L)
+                .id(memberId)
                 .email("test@test.com")
                 .status(MemberStatus.ACTIVE)
                 .role(Role.ADMIN)
                 .build();
+        given(applicantRepository.findByIdAndRoleIn(memberId, BACKOFFICE_ROLES))
+                .willReturn(Optional.of(applicant));
 
         // when
-        adminMemberComponent.changeMemberStatus(applicant, MemberStatus.ACTIVE);
+        adminMemberComponent.changeMemberStatus(memberId, MemberStatus.ACTIVE);
 
         // then
+        verify(applicantRepository).findByIdAndRoleIn(memberId, BACKOFFICE_ROLES);
         verify(applicantRepository, never()).save(applicant);
         assertEquals(MemberStatus.ACTIVE, applicant.getStatus());
+    }
+
+    @Test
+    void 존재하지_않는_관리자_계정은_상태를_변경하지_않는다() {
+        Long memberId = 999L;
+        given(applicantRepository.findByIdAndRoleIn(memberId, BACKOFFICE_ROLES))
+                .willReturn(Optional.empty());
+
+        assertThatThrownBy(() -> adminMemberComponent.changeMemberStatus(memberId, MemberStatus.LOCKED))
+                .isInstanceOf(AdminException.class)
+                .extracting(e -> ((AdminException) e).getErrorCode())
+                .isEqualTo(AdminErrorCode.NOT_FOUND_ADMIN);
+
+        verify(applicantRepository, never()).save(any(Applicant.class));
     }
 
     @Test

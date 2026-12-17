@@ -32,6 +32,7 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.BDDMockito.willThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
@@ -411,22 +412,13 @@ class AdminAccountServiceTest extends UnitTestSupport {
         var requesterId = 2L;
         var memberId = 1L;
         var request = new AdminAccountActiveUpdateRequest(false);
-        var applicant = Applicant.builder()
-                .id(memberId)
-                .email(TEST_EMAIL)
-                .role(Role.OPERATIONS)
-                .status(MemberStatus.ACTIVE)
-                .semesterId(1L)
-                .build();
-
-        given(adminMemberComponent.getRequiredBackofficeMemberById(memberId)).willReturn(applicant);
 
         // when
         adminAccountService.updateActive(requesterId, memberId, request);
 
         // then
-        verify(adminMemberComponent).getRequiredBackofficeMemberById(memberId);
-        verify(adminMemberComponent).changeMemberStatus(eq(applicant), eq(MemberStatus.LOCKED));
+        verify(adminMemberComponent).changeMemberStatus(memberId, MemberStatus.LOCKED);
+        verify(adminMemberComponent, never()).getRequiredBackofficeMemberById(memberId);
     }
 
     @Test
@@ -435,22 +427,13 @@ class AdminAccountServiceTest extends UnitTestSupport {
         var requesterId = 2L;
         var memberId = 1L;
         var request = new AdminAccountActiveUpdateRequest(true);
-        var applicant = Applicant.builder()
-                .id(memberId)
-                .email(TEST_EMAIL)
-                .role(Role.OPERATIONS)
-                .status(MemberStatus.LOCKED)
-                .semesterId(1L)
-                .build();
-
-        given(adminMemberComponent.getRequiredBackofficeMemberById(memberId)).willReturn(applicant);
 
         // when
         adminAccountService.updateActive(requesterId, memberId, request);
 
         // then
-        verify(adminMemberComponent).getRequiredBackofficeMemberById(memberId);
-        verify(adminMemberComponent).changeMemberStatus(eq(applicant), eq(MemberStatus.ACTIVE));
+        verify(adminMemberComponent).changeMemberStatus(memberId, MemberStatus.ACTIVE);
+        verify(adminMemberComponent, never()).getRequiredBackofficeMemberById(memberId);
     }
 
     @Test
@@ -512,8 +495,8 @@ class AdminAccountServiceTest extends UnitTestSupport {
         var memberId = 999L;
         var request = new AdminAccountActiveUpdateRequest(false);
 
-        given(adminMemberComponent.getRequiredBackofficeMemberById(memberId))
-                .willThrow(new AdminException(AdminErrorCode.NOT_FOUND_ADMIN));
+        willThrow(new AdminException(AdminErrorCode.NOT_FOUND_ADMIN))
+                .given(adminMemberComponent).changeMemberStatus(memberId, MemberStatus.LOCKED);
 
         // when, then
         assertThatThrownBy(() -> adminAccountService.updateActive(requesterId, memberId, request))
@@ -521,7 +504,7 @@ class AdminAccountServiceTest extends UnitTestSupport {
                 .extracting(e -> ((AdminException) e).getErrorCode())
                 .isEqualTo(AdminErrorCode.NOT_FOUND_ADMIN);
 
-        verify(adminMemberComponent).getRequiredBackofficeMemberById(memberId);
+        verify(adminMemberComponent).changeMemberStatus(memberId, MemberStatus.LOCKED);
     }
 
     @Test
@@ -537,6 +520,6 @@ class AdminAccountServiceTest extends UnitTestSupport {
                 .extracting(e -> ((AdminException) e).getErrorCode())
                 .isEqualTo(AdminErrorCode.CANNOT_LOCK_SELF);
 
-        verify(adminMemberComponent, never()).getRequiredBackofficeMemberById(memberId);
+        verify(adminMemberComponent, never()).changeMemberStatus(memberId, MemberStatus.LOCKED);
     }
 }

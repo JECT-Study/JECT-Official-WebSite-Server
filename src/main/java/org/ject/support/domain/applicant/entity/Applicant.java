@@ -18,6 +18,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import org.hibernate.annotations.SQLDelete;
 import org.hibernate.annotations.SQLRestriction;
+import org.ject.support.common.audit.Auditable;
 import org.ject.support.common.util.StringListConverter;
 import org.ject.support.domain.applicant.exception.ApplicantException;
 import org.ject.support.domain.applicant.exception.ApplicantErrorCode;
@@ -42,7 +43,7 @@ import java.util.Objects;
 @SQLRestriction("is_deleted = false")
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @AllArgsConstructor(access = AccessLevel.PRIVATE)
-public class Applicant extends BaseTimeEntity {
+public class Applicant extends BaseTimeEntity implements Auditable {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -174,5 +175,10 @@ public class Applicant extends BaseTimeEntity {
 
     public boolean isProfileComplete() {
         return this.name != null && this.phoneNumber != null;
+    }
+
+    @Override
+    public String resolveAuditTargetId(String entityId, String contextTargetId) {
+        return entityId;
     }
 }
