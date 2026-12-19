@@ -151,7 +151,7 @@ class AdminAccountControllerTest extends UnitTestSupport {
     @Test
     void 관리자_계정_생성_성공() throws Exception {
         // given
-        var request = new AdminAccountCreateRequest("admin@ject.kr", "password123", "김젝트", Role.OPERATIONS);
+        var request = new AdminAccountCreateRequest("admin@ject.kr", "password123", "김젝트", Role.OPERATIONS, true);
 
         doNothing().when(adminAccountService).createAccount(any(AdminAccountCreateRequest.class));
 
@@ -163,6 +163,21 @@ class AdminAccountControllerTest extends UnitTestSupport {
                 .andDo(print());
 
         verify(adminAccountService).createAccount(any(AdminAccountCreateRequest.class));
+    }
+
+    @Test
+    void 관리자_계정_생성_성공_active_누락() throws Exception {
+        // given
+        var request = new AdminAccountCreateRequest("admin@ject.kr", "password123", "김젝트", Role.OPERATIONS, null);
+
+        doNothing().when(adminAccountService).createAccount(any(AdminAccountCreateRequest.class));
+
+        // when, then
+        mockMvc.perform(post("/admin/accounts")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isOk())
+                .andDo(print());
     }
 
     @Test
@@ -373,7 +388,7 @@ class AdminAccountControllerTest extends UnitTestSupport {
     @Test
     void 관리자_계정_생성_실패_올바르지_않은_이메일_형식() throws Exception {
         // given
-        var request = new AdminAccountCreateRequest("invalid-email", "password123", "김젝트", Role.OPERATIONS);
+        var request = new AdminAccountCreateRequest("invalid-email", "password123", "김젝트", Role.OPERATIONS, true);
 
         // when, then
         mockMvc.perform(post("/admin/accounts")
@@ -392,7 +407,8 @@ class AdminAccountControllerTest extends UnitTestSupport {
                 "very-long-admin-email-test@ject.kr",
                 "password123",
                 "김젝트",
-                Role.OPERATIONS
+                Role.OPERATIONS,
+                true
         );
 
         // when, then
@@ -412,7 +428,8 @@ class AdminAccountControllerTest extends UnitTestSupport {
                 "admin@ject.kr",
                 "password123",
                 "김젝트김젝트김젝트김젝트김젝트김젝트김젝트",
-                Role.OPERATIONS
+                Role.OPERATIONS,
+                true
         );
 
         // when, then

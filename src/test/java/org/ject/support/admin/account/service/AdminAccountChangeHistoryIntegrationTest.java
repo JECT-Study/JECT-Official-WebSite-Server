@@ -87,7 +87,7 @@ class AdminAccountChangeHistoryIntegrationTest extends TestSupport {
         given(passwordEncoder.encode("password123")).willReturn("secret-hash");
 
         adminAccountService.createAccount(new AdminAccountCreateRequest(
-            "create@ject.kr", "password123", "관리자", Role.ADMIN));
+            "create@ject.kr", "password123", "관리자", Role.ADMIN, true));
 
         Applicant account = applicantRepository.findByEmail("create@ject.kr").orElseThrow();
         ChangeHistory history = histories(account.getId()).get(0);

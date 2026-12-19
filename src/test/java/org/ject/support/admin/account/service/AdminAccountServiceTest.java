@@ -149,7 +149,7 @@ class AdminAccountServiceTest extends UnitTestSupport {
     @Test
     void 관리자_계정_생성_성공() {
         // given
-        var request = new AdminAccountCreateRequest(TEST_EMAIL, TEST_PASSWORD, "김젝트", Role.OPERATIONS);
+        var request = new AdminAccountCreateRequest(TEST_EMAIL, TEST_PASSWORD, "김젝트", Role.OPERATIONS, true);
 
         given(applicantRepository.existsByEmail(TEST_EMAIL)).willReturn(false);
         given(passwordEncoder.encode(TEST_PASSWORD)).willReturn(ENCODED_PASSWORD);
@@ -175,7 +175,7 @@ class AdminAccountServiceTest extends UnitTestSupport {
     @Test
     void 관리자_계정_생성_시_빈_이름은_null로_저장한다() {
         // given
-        var request = new AdminAccountCreateRequest(TEST_EMAIL, TEST_PASSWORD, "", Role.ADMIN);
+        var request = new AdminAccountCreateRequest(TEST_EMAIL, TEST_PASSWORD, "", Role.ADMIN, true);
 
         given(applicantRepository.existsByEmail(TEST_EMAIL)).willReturn(false);
         given(passwordEncoder.encode(TEST_PASSWORD)).willReturn(ENCODED_PASSWORD);
@@ -193,7 +193,7 @@ class AdminAccountServiceTest extends UnitTestSupport {
     @Test
     void 관리자_계정_생성_시_공백_이름은_null로_저장한다() {
         // given
-        var request = new AdminAccountCreateRequest(TEST_EMAIL, TEST_PASSWORD, "   ", Role.ADMIN);
+        var request = new AdminAccountCreateRequest(TEST_EMAIL, TEST_PASSWORD, "   ", Role.ADMIN, true);
 
         given(applicantRepository.existsByEmail(TEST_EMAIL)).willReturn(false);
         given(passwordEncoder.encode(TEST_PASSWORD)).willReturn(ENCODED_PASSWORD);
@@ -211,7 +211,7 @@ class AdminAccountServiceTest extends UnitTestSupport {
     @Test
     void 관리자_계정_생성_실패_이미_사용중인_이메일() {
         // given
-        var request = new AdminAccountCreateRequest(TEST_EMAIL, TEST_PASSWORD, "김젝트", Role.ADMIN);
+        var request = new AdminAccountCreateRequest(TEST_EMAIL, TEST_PASSWORD, "김젝트", Role.ADMIN, true);
 
         given(applicantRepository.existsByEmail(TEST_EMAIL)).willReturn(true);
 
@@ -229,7 +229,7 @@ class AdminAccountServiceTest extends UnitTestSupport {
     @Test
     void 관리자_계정_생성_실패_관리자_계정_유형이_아닌_role() {
         // given
-        var request = new AdminAccountCreateRequest(TEST_EMAIL, TEST_PASSWORD, "김젝트", Role.SEMESTER);
+        var request = new AdminAccountCreateRequest(TEST_EMAIL, TEST_PASSWORD, "김젝트", Role.SEMESTER, true);
 
         // expected
         assertThatThrownBy(() -> adminAccountService.createAccount(request))
