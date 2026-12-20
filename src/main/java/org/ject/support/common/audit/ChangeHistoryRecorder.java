@@ -1,8 +1,5 @@
 package org.ject.support.common.audit;
 
-import java.util.List;
-import java.util.Map;
-
 import lombok.RequiredArgsConstructor;
 import org.ject.support.domain.changehistory.domain.ChangeDetail;
 import org.ject.support.domain.changehistory.domain.ChangeHistory;
@@ -16,19 +13,15 @@ public class ChangeHistoryRecorder {
     private final ChangeHistoryRepository changeHistoryRepository;
 
     public void record(AuditContext context) {
-        if (context.getDetailsByTargetId().isEmpty()) {
-            return;
-        }
-
-        for (Map.Entry<String, List<ChangeDetail>> entry : context.getDetailsByTargetId().entrySet()) {
+        context.getDetailsByTarget().forEach((target, details) -> {
             ChangeHistory changeHistory = ChangeHistory.create(
-                context.getDomain(),
-                context.getAction(),
-                entry.getKey(),
+                target.domain(),
+                target.action(),
+                target.targetId(),
                 context.getActor(),
-                entry.getValue()
+                details
             );
             changeHistoryRepository.save(changeHistory);
-        }
+        });
     }
 }

@@ -16,6 +16,12 @@ class AuditDummyService {
     private final AuditDummyInnerService innerService;
 
     @Audit(domain = ChangeHistoryDomain.MEMBER, action = ChangeActionType.CREATE, targetId = "#name")
+    public void createAndRelabel(String name, Long childId) {
+        repository.save(AuditDummyEntity.create(name));
+        childRepository.findById(childId).orElseThrow().relabel(name);
+    }
+
+    @Audit(domain = ChangeHistoryDomain.MEMBER, action = ChangeActionType.CREATE, targetId = "#name")
     public Long create(String name) {
         AuditDummyEntity entity = AuditDummyEntity.create(name);
         repository.save(entity);

@@ -20,7 +20,7 @@ public class AuditDeleteEventListener implements PreDeleteEventListener {
         }
 
         Object entity = event.getEntity();
-        if (!(entity instanceof Auditable)) {
+        if (!(entity instanceof Auditable auditable)) {
             return false;
         }
 
@@ -28,8 +28,7 @@ public class AuditDeleteEventListener implements PreDeleteEventListener {
         Map<String, Object> beforeState = AuditStateSerializer.toStateMap(
             propertyNames, event.getDeletedState(), event.getPersister().getPropertyTypes(), event.getSession());
 
-        String targetId = ((Auditable) entity).resolveAuditTargetId(String.valueOf(event.getId()), context.getTargetId());
-        context.addDetail(targetId, ChangeDetail.create(
+        context.collectChange(auditable, ChangeDetail.create(
             entity.getClass().getSimpleName(),
             String.valueOf(event.getId()),
             ChangeActionType.DELETE,
