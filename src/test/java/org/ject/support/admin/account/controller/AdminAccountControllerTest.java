@@ -137,7 +137,7 @@ class AdminAccountControllerTest extends UnitTestSupport {
     }
 
     @Test
-    void 관리자_계정_목록_조회는_ADMIN_권한만_허용한다() throws Exception {
+    void 관리자_계정_목록_조회는_운영팀과_서포터즈도_허용한다() throws Exception {
         // when
         PreAuthorize preAuthorize = AdminAccountController.class
                 .getMethod("findAccounts", AdminAccountSearchCondition.class)
@@ -145,7 +145,7 @@ class AdminAccountControllerTest extends UnitTestSupport {
 
         // then
         assertThat(preAuthorize).isNotNull();
-        assertThat(preAuthorize.value()).isEqualTo("hasAuthority('ROLE_ADMIN')");
+        assertThat(preAuthorize.value()).isEqualTo("hasAnyAuthority('ROLE_ADMIN', 'ROLE_OPERATIONS', 'ROLE_SUPPORTER')");
     }
 
     @Test

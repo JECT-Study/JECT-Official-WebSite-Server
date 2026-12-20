@@ -35,7 +35,7 @@ public class AdminAccountController implements AdminAccountApiSpec {
 
     @Override
     @GetMapping
-    @PreAuthorize("hasAuthority('ROLE_ADMIN')")
+    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ROLE_OPERATIONS', 'ROLE_SUPPORTER')")
     public CursorPageResponse<AdminAccountResponse> findAccounts(
             @ModelAttribute @Valid final AdminAccountSearchCondition condition) {
         return adminAccountService.findAccounts(condition);
