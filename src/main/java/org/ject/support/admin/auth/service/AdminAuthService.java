@@ -50,14 +50,14 @@ public class AdminAuthService {
         clearLoginFailState(email);
 
         Authentication authentication = jwtTokenProvider.createAuthenticationByApplicant(applicant);
-        return new AdminLoginResult(authentication, applicant.getName(), applicant.getRole() == Role.ADMIN);
+        return new AdminLoginResult(authentication, applicant.getId(), applicant.getName(), applicant.getRole() == Role.ADMIN);
     }
 
     // 현재 계정 상태를 확인하고 DB 기준 이름과 관리자 여부 조회
     public AdminLoginResponse getAdminAuth(Long applicantId) {
         Applicant applicant = adminMemberComponent.getRequiredBackofficeMemberById(applicantId);
         checkMemberStatus(applicant);
-        return new AdminLoginResponse(applicant.getName(), applicant.getRole() == Role.ADMIN);
+        return new AdminLoginResponse(applicant.getId(), applicant.getName(), applicant.getRole() == Role.ADMIN);
     }
 
     private AdminException handleInvalidAdminCredentials(String email) {

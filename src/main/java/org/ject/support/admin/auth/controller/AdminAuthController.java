@@ -30,7 +30,7 @@ public class AdminAuthController implements AdminAuthApiSpec {
                                 HttpServletRequest httpRequest, HttpServletResponse response) {
         AdminLoginResult result = adminAuthService.authenticateAdmin(request.email(), request.password());
         customSuccessHandler.onAuthenticationSuccess(httpRequest, response, result.authentication());
-        return new AdminLoginResponse(result.name(), result.isAdmin());
+        return new AdminLoginResponse(result.memberId(), result.name(), result.isAdmin());
     }
 
     // 현재 인증된 백오피스 계정 정보 조회
