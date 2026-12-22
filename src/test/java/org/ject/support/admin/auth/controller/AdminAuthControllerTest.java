@@ -51,7 +51,7 @@ class AdminAuthControllerTest {
     @Test
     void 현재_인증정보의_이름과_관리자_여부를_반환한다() {
         // given
-        AdminLoginResponse response = new AdminLoginResponse("현재관리자", true);
+        AdminLoginResponse response = new AdminLoginResponse(1L, "현재관리자", true);
         when(adminAuthService.getAdminAuth(1L)).thenReturn(response);
 
         // when
@@ -67,13 +67,14 @@ class AdminAuthControllerTest {
         String email = "admin@ject.org";
         String password = "Password123";
         AdminLoginRequest request = new AdminLoginRequest(email, password);
-        AdminLoginResult loginResult = new AdminLoginResult(authentication, "관리자", true);
+        AdminLoginResult loginResult = new AdminLoginResult(authentication, 1L, "관리자", true);
         when(adminAuthService.authenticateAdmin(email, password)).thenReturn(loginResult);
 
         // when
         AdminLoginResponse result = adminAuthController.loginAdmin(request, httpServletRequest, httpServletResponse);
 
         // then
+        assertThat(result.memberId()).isEqualTo(1L);
         assertThat(result.name()).isEqualTo("관리자");
         assertThat(result.isAdmin()).isTrue();
         verify(adminAuthService).authenticateAdmin(email, password);

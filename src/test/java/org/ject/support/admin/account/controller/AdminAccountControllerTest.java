@@ -137,7 +137,7 @@ class AdminAccountControllerTest extends UnitTestSupport {
     }
 
     @Test
-    void 관리자_계정_목록_조회는_ADMIN_권한만_허용한다() throws Exception {
+    void 관리자_계정_목록_조회는_운영팀과_서포터즈도_허용한다() throws Exception {
         // when
         PreAuthorize preAuthorize = AdminAccountController.class
                 .getMethod("findAccounts", AdminAccountSearchCondition.class)
@@ -145,13 +145,13 @@ class AdminAccountControllerTest extends UnitTestSupport {
 
         // then
         assertThat(preAuthorize).isNotNull();
-        assertThat(preAuthorize.value()).isEqualTo("hasAuthority('ROLE_ADMIN')");
+        assertThat(preAuthorize.value()).isEqualTo("hasAnyAuthority('ROLE_ADMIN', 'ROLE_OPERATIONS', 'ROLE_SUPPORTER')");
     }
 
     @Test
     void 관리자_계정_생성_성공() throws Exception {
         // given
-        var request = new AdminAccountCreateRequest("admin@ject.kr", "password123", "김젝트", Role.OPERATIONS);
+        var request = new AdminAccountCreateRequest("admin@ject.kr", "password123", "김젝트", Role.OPERATIONS, true);
 
         doNothing().when(adminAccountService).createAccount(any(AdminAccountCreateRequest.class));
 
@@ -163,6 +163,21 @@ class AdminAccountControllerTest extends UnitTestSupport {
                 .andDo(print());
 
         verify(adminAccountService).createAccount(any(AdminAccountCreateRequest.class));
+    }
+
+    @Test
+    void 관리자_계정_생성_성공_active_누락() throws Exception {
+        // given
+        var request = new AdminAccountCreateRequest("admin@ject.kr", "password123", "김젝트", Role.OPERATIONS, null);
+
+        doNothing().when(adminAccountService).createAccount(any(AdminAccountCreateRequest.class));
+
+        // when, then
+        mockMvc.perform(post("/admin/accounts")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isOk())
+                .andDo(print());
     }
 
     @Test
@@ -373,7 +388,7 @@ class AdminAccountControllerTest extends UnitTestSupport {
     @Test
     void 관리자_계정_생성_실패_올바르지_않은_이메일_형식() throws Exception {
         // given
-        var request = new AdminAccountCreateRequest("invalid-email", "password123", "김젝트", Role.OPERATIONS);
+        var request = new AdminAccountCreateRequest("invalid-email", "password123", "김젝트", Role.OPERATIONS, true);
 
         // when, then
         mockMvc.perform(post("/admin/accounts")
@@ -392,7 +407,8 @@ class AdminAccountControllerTest extends UnitTestSupport {
                 "very-long-admin-email-test@ject.kr",
                 "password123",
                 "김젝트",
-                Role.OPERATIONS
+                Role.OPERATIONS,
+                true
         );
 
         // when, then
@@ -412,7 +428,8 @@ class AdminAccountControllerTest extends UnitTestSupport {
                 "admin@ject.kr",
                 "password123",
                 "김젝트김젝트김젝트김젝트김젝트김젝트김젝트",
-                Role.OPERATIONS
+                Role.OPERATIONS,
+                true
         );
 
         // when, then

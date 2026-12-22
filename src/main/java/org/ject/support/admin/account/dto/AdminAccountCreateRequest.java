@@ -6,6 +6,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import org.ject.support.domain.applicant.entity.Applicant;
+import org.ject.support.domain.member.MemberStatus;
 import org.ject.support.domain.member.MemberType;
 import org.ject.support.domain.member.Role;
 
@@ -31,7 +32,10 @@ public record AdminAccountCreateRequest(
                 example = "OPERATIONS",
                 allowableValues = {"ADMIN", "OPERATIONS", "SUPPORTER"})
         @NotNull
-        Role role
+        Role role,
+
+        @Schema(description = "관리자 계정 활성화 여부", example = "true", nullable = true)
+        Boolean active
 ) {
 
     private static final long DEFAULT_ADMIN_ACCOUNT_SEMESTER_ID = 1L;
@@ -44,6 +48,7 @@ public record AdminAccountCreateRequest(
                 .role(role)
                 .memberType(MemberType.fromRole(role))
                 .semesterId(DEFAULT_ADMIN_ACCOUNT_SEMESTER_ID)
+                .status(Boolean.FALSE.equals(active) ? MemberStatus.LOCKED : MemberStatus.ACTIVE)
                 .build();
     }
 

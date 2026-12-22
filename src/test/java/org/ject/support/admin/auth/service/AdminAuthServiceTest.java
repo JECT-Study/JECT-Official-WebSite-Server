@@ -1,6 +1,7 @@
 package org.ject.support.admin.auth.service;
 
 import org.ject.support.base.UnitTestSupport;
+import org.ject.support.admin.auth.dto.AdminLoginResponse;
 import org.ject.support.admin.auth.dto.AdminLoginResult;
 import org.ject.support.admin.exception.AdminErrorCode;
 import org.ject.support.admin.exception.AdminException;
@@ -64,6 +65,19 @@ class AdminAuthServiceTest extends UnitTestSupport {
     }
 
     @Test
+    void 인증정보_조회하면_식별자_반환() {
+        // given
+        Applicant applicant = Applicant.builder().id(1L).role(Role.ADMIN).status(MemberStatus.ACTIVE).build();
+        given(adminMemberComponent.getRequiredBackofficeMemberById(1L)).willReturn(applicant);
+
+        // when
+        AdminLoginResponse result = adminAuthService.getAdminAuth(1L);
+
+        // then
+        assertThat(result.memberId()).isEqualTo(1L);
+    }
+
+    @Test
     void 관리자_로그인_성공_시_Authentication_객체_반환_및_실패_상태_초기화() {
         // given
         String email = "admin@ject.org";
@@ -120,6 +134,7 @@ class AdminAuthServiceTest extends UnitTestSupport {
         AdminLoginResult result = adminAuthService.authenticateAdmin(email, password);
 
         // then
+        assertThat(result.memberId()).isEqualTo(2L);
         assertThat(result.isAdmin()).isFalse();
         verify(redisTemplate).delete(failCountKey);
         verify(redisTemplate).delete(blockKey);
