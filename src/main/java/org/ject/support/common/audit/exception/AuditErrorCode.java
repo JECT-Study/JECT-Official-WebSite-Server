@@ -12,6 +12,7 @@ import static org.springframework.http.HttpStatus.INTERNAL_SERVER_ERROR;
 public enum AuditErrorCode implements ErrorCode {
     AUDIT_ACTOR_RESOLUTION_FAILED(INTERNAL_SERVER_ERROR, "AUDIT-1", "변경이력 작업자를 식별할 수 없습니다."),
     INVALID_AUDIT_ACTOR(INTERNAL_SERVER_ERROR, "AUDIT-2", "변경이력 작업자 정보가 올바르지 않습니다."),
+    DUPLICATE_AUDIT_TARGET_RESOLVER(INTERNAL_SERVER_ERROR, "AUDIT-3", "하나의 변경에 여러 변경이력 분류 규칙이 적용되었습니다."),
     ;
 
     private final HttpStatus httpStatus;

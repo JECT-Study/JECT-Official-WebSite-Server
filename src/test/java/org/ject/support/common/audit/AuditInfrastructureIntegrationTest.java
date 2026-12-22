@@ -6,6 +6,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
 
 import java.util.List;
+import java.util.Optional;
 import org.ject.support.base.TestSupport;
 import org.ject.support.common.audit.actor.AuditActorResolver;
 import org.ject.support.common.audit.actor.AuditActorScope;
@@ -27,6 +28,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.EnableAspectJAutoProxy;
 import org.springframework.context.annotation.Import;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -47,6 +49,15 @@ class AuditInfrastructureIntegrationTest extends TestSupport {
     @TestConfiguration
     @EnableAspectJAutoProxy
     static class AopConfig {
+        @Bean
+        AuditTargetResolver childResolver() {
+            return (entity, context, action) -> {
+                if (entity instanceof AuditDummyChildEntity child && context.getAction() == ChangeActionType.CREATE) {
+                    return Optional.of(new AuditTarget(ChangeHistoryDomain.APPLY, action, child.getId().toString()));
+                }
+                return Optional.empty();
+            };
+        }
     }
 
     @Autowired
@@ -75,6 +86,27 @@ class AuditInfrastructureIntegrationTest extends TestSupport {
     @AfterEach
     void tearDownAuthentication() {
         SecurityContextHolder.clearContext();
+    }
+
+    @Test
+    void 하나의_작업에서_기본_대상과_재분류된_대상의_이력을_각각_저장한다() {
+        Long childId = dummyChildEntityRepository.save(AuditDummyChildEntity.create("기존")).getId();
+
+        auditDummyService.createAndRelabel("신규", childId);
+
+        assertThat(changeHistoryRepository.findAllByDomainAndTargetIdOrderByIdDesc(ChangeHistoryDomain.MEMBER, "신규"))
+            .singleElement().satisfies(history -> {
+                assertThat(history.getActionType()).isEqualTo(ChangeActionType.CREATE);
+                assertThat(history.getChangeDetails()).extracting(ChangeDetail::getEntityName)
+                    .containsExactly("AuditDummyEntity");
+            });
+        assertThat(changeHistoryRepository.findAllByDomainAndTargetIdOrderByIdDesc(
+            ChangeHistoryDomain.APPLY, childId.toString())).singleElement().satisfies(history -> {
+                assertThat(history.getActionType()).isEqualTo(ChangeActionType.UPDATE);
+                assertThat(history.getActorId()).isEqualTo(ACTOR_ID);
+                assertThat(history.getChangeDetails()).extracting(ChangeDetail::getEntityName)
+                    .containsExactly("AuditDummyChildEntity");
+            });
     }
 
     @Test

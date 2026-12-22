@@ -17,6 +17,7 @@ import org.springframework.expression.spel.support.StandardEvaluationContext;
 import org.springframework.stereotype.Component;
 
 import java.lang.reflect.Method;
+import java.util.List;
 
 @Aspect
 @Component
@@ -30,6 +31,7 @@ public class AuditAspect {
     private final EntityManager entityManager;
     private final ChangeHistoryRecorder changeHistoryRecorder;
     private final AuditActorResolver auditActorResolver;
+    private final List<AuditTargetResolver> targetResolvers;
 
     @Around("@annotation(audit)")
     public Object around(ProceedingJoinPoint joinPoint, Audit audit) throws Throwable {
@@ -41,7 +43,8 @@ public class AuditAspect {
             audit.domain(),
             audit.action(),
             resolveTargetId(audit, joinPoint),
-            auditActorResolver.resolveCurrentActor()
+            auditActorResolver.resolveCurrentActor(),
+            targetResolvers
         );
 
         AuditContextHolder.set(context);

@@ -26,7 +26,7 @@ public class AuditUpdateEventListener implements PreUpdateEventListener {
         }
 
         Object entity = event.getEntity();
-        if (!(entity instanceof Auditable)) {
+        if (!(entity instanceof Auditable auditable)) {
             return false;
         }
 
@@ -77,8 +77,7 @@ public class AuditUpdateEventListener implements PreUpdateEventListener {
 
         ChangeActionType actionType = resolveActionType(entity, propertyNames, oldState, newState);
 
-        String targetId = ((Auditable) entity).resolveAuditTargetId(String.valueOf(event.getId()), context.getTargetId());
-        context.addDetail(targetId, ChangeDetail.create(
+        context.collectChange(auditable, ChangeDetail.create(
             entity.getClass().getSimpleName(),
             String.valueOf(event.getId()),
             actionType,
