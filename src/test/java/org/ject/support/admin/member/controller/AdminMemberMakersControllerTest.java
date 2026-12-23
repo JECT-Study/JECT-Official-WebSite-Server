@@ -13,6 +13,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import jakarta.persistence.EntityManager;
 import java.util.List;
 import java.util.Set;
@@ -39,6 +40,8 @@ import org.ject.support.testconfig.AuthenticatedUser;
 import org.ject.support.testconfig.IntegrationTest;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
@@ -302,6 +305,7 @@ class AdminMemberMakersControllerTest {
 		assertThat(updatedActivity.getActivityStatus()).isEqualTo(request.activityStatus());
 		assertThat(updatedActivity.getMemberMakers().getMakersTeam()).isEqualTo(request.makersTeam());
 		assertThat(updatedActivity.getMemberMakers().getCompany()).isEqualTo(request.company());
+		assertThat(updatedActivity.getMemberMakers().getCareerLevel()).isEqualTo(request.careerLevel());
 	}
 
 	@Test
@@ -485,6 +489,56 @@ class AdminMemberMakersControllerTest {
 			.andExpect(jsonPath("$.status").value("GLOBAL-15"));
 	}
 
+	@ParameterizedTest
+	@ValueSource(booleans = {true, false})
+	@DisplayName("경력을 지정하지 않으면 메이커스팀 구성원을 등록하지 않는다")
+	void 경력을_지정하지_않으면_메이커스팀_구성원을_등록하지_않는다(boolean omitted) throws Exception {
+		// given
+		String email = uniqueEmail("career-required");
+		ObjectNode request = objectMapper.valueToTree(createMemberMakersRequest(email));
+		if (omitted) {
+			request.remove("careerLevel");
+		} else {
+			request.putNull("careerLevel");
+		}
+
+		// when & then
+		mockMvc.perform(post("/admin/members/makers")
+				.contentType(MediaType.APPLICATION_JSON)
+				.content(objectMapper.writeValueAsString(request)))
+			.andExpect(status().isBadRequest())
+			.andExpect(jsonPath("$.status").value("GLOBAL-15"));
+		assertThat(memberRepository.findByEmail(email)).isEmpty();
+	}
+
+	@ParameterizedTest
+	@ValueSource(booleans = {true, false})
+	@DisplayName("경력을 지정하지 않으면 메이커스팀 구성원 정보를 유지한다")
+	void 경력을_지정하지_않으면_메이커스팀_구성원_정보를_유지한다(boolean omitted) throws Exception {
+		// given
+		MemberActivity activity = saveMakersActivity(uniqueEmail("career-edit"), JobFamily.FE, MakersTeam.TEAM_1);
+		CareerLevel careerLevel = activity.getMemberMakers().getCareerLevel();
+		ObjectNode request = objectMapper.createObjectNode().put("careerLevel", "JOB_SEEKING")
+			.put("company", "변경회사");
+		if (omitted) {
+			request.remove("careerLevel");
+		} else {
+			request.putNull("careerLevel");
+		}
+
+		// when & then
+		mockMvc.perform(patch("/admin/members/makers/{memberActivityId}", activity.getId())
+				.contentType(MediaType.APPLICATION_JSON)
+				.content(objectMapper.writeValueAsString(request)))
+			.andExpect(status().isBadRequest())
+			.andExpect(jsonPath("$.status").value("GLOBAL-15"));
+		entityManager.flush();
+		entityManager.clear();
+		MemberMakers unchanged = memberActivityRepository.findById(activity.getId()).orElseThrow().getMemberMakers();
+		assertThat(unchanged.getCareerLevel()).isEqualTo(careerLevel);
+		assertThat(unchanged.getCompany()).isNotEqualTo("변경회사");
+	}
+
 	private CreateMemberMakersRequest createMemberMakersRequest(String email) {
 		return new CreateMemberMakersRequest(
 			"김메이커",
@@ -501,7 +555,7 @@ class AdminMemberMakersControllerTest {
 			Availability.HIGHLY_AVAILABLE,
 			Availability.AVAILABLE_BY_TOPIC,
 			Availability.CONSIDER_LATER,
-			CareerLevel.JUNIOR,
+			CareerLevel.JOB_SEEKING,
 			"Spring",
 			"JECT",
 			"백오피스",
@@ -526,7 +580,7 @@ class AdminMemberMakersControllerTest {
 			Availability.AVAILABLE_BY_TOPIC,
 			Availability.HIGHLY_AVAILABLE,
 			Availability.UNAVAILABLE,
-			CareerLevel.MIDDLE,
+			CareerLevel.JOB_SEEKING,
 			"Java, Spring",
 			"수정된회사",
 			"성능 최적화",
