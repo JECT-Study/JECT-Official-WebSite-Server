@@ -14,40 +14,49 @@ import org.ject.support.domain.recruit.domain.RecruitTypeDetail;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
-@Schema(description = "메이커스팀 구성원 수정 요청. 경력은 필수이며 나머지 전달하지 않은 항목은 기존 값 유지")
+@Schema(description = "메이커스팀 구성원 전체 정보 수정 요청. null인 선택값은 초기화")
 public record UpdateMemberMakersRequest(
 
-	@Schema(description = "이름", example = "김젝트", maxLength = 20, nullable = true)
+	@Schema(description = "이름", example = "김젝트", maxLength = 20, nullable = false)
 	@Size(max = 20, message = "이름은 20자 이하로 입력해주세요.")
 	@Pattern(regexp = "^[^\\s]+$", message = "이름은 공백없이 입력해주세요")
+	@NotBlank(message = "이름을 입력해주세요")
 	String name,
 
-	@Schema(description = "이메일", example = "member@ject.kr", maxLength = 30, nullable = true)
+	@Schema(description = "이메일", example = "member@ject.kr", maxLength = 30, nullable = false)
 	@Email(message = "올바른 이메일 형식이 아닙니다.")
 	@Size(max = 30, message = "이메일은 30자 이하로 입력해주세요.")
+	@NotBlank(message = "이메일을 입력해주세요.")
 	String email,
 
-	@Schema(description = "전화번호", example = "01012345678", nullable = true)
+	@Schema(description = "전화번호", example = "01012345678", nullable = false)
 	@Pattern(regexp = "^010\\d{8}$", message = "010으로 시작하는 11자리 숫자를 입력해주세요.")
+	@NotBlank(message = "전화번호를 입력해주세요")
 	String phoneNumber,
 
-	@Schema(description = "직군", example = "BE", allowableValues = {"PM", "PD", "FE", "BE"}, nullable = true)
+	@Schema(description = "직군", example = "BE", allowableValues = {"PM", "PD", "FE", "BE"}, nullable = false)
+	@NotNull(message = "포지션을 선택해주세요")
 	JobFamily jobFamily,
 
-	@Schema(description = "지원자 신분", example = "EMPLOYEE", allowableValues = {"STUDENT", "EXPECTED_GRADUATE", "JOB_SEEKER", "BETWEEN_JOBS", "EMPLOYEE"}, nullable = true)
+	@Schema(description = "지원자 신분", example = "EMPLOYEE", allowableValues = {"STUDENT", "EXPECTED_GRADUATE", "JOB_SEEKER", "BETWEEN_JOBS", "EMPLOYEE"}, nullable = false)
+	@NotNull(message = "지원자 신분을 선택해주세요")
 	CareerDetails careerDetails,
 
-	@Schema(description = "메이커스팀 소속", example = "TEAM_1", allowableValues = {"TEAM_1", "TEAM_2"}, nullable = true)
+	@Schema(description = "메이커스팀 소속", example = "TEAM_1", allowableValues = {"TEAM_1", "TEAM_2"}, nullable = false)
+	@NotNull(message = "소속을 선택해주세요")
 	MakersTeam makersTeam,
 
-	@Schema(description = "모집 단위", example = "REGULAR", allowableValues = {"REGULAR", "NEW", "REFILL"}, nullable = true)
+	@Schema(description = "모집 단위", example = "REGULAR", allowableValues = {"REGULAR", "NEW", "REFILL"}, nullable = false)
+	@NotNull(message = "모집 단위를 선택해주세요")
 	RecruitTypeDetail recruitTypeDetail,
 
-	@Schema(description = "활동 상태", example = "ACTIVE", allowableValues = {"ACTIVE", "ENDED", "DROPOUT"}, nullable = true)
+	@Schema(description = "활동 상태", example = "ACTIVE", allowableValues = {"ACTIVE", "ENDED", "DROPOUT"}, nullable = false)
+	@NotNull(message = "활동 상태를 선택해주세요")
 	ActivityStatus activityStatus,
 
 	@Schema(description = "거주 지역", example = "SEOUL", nullable = true)
