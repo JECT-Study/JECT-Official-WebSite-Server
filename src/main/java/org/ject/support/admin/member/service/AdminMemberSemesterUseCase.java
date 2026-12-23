@@ -100,12 +100,8 @@ public class AdminMemberSemesterUseCase {
 	@Audit(domain = ChangeHistoryDomain.MEMBER, action = ChangeActionType.UPDATE)
 	public void editMemberSemester(Long memberActivityId, EditMemberSemesterRequest request) {
 		MemberActivity memberActivity = adminMemberActivityService.getMemberSemesterActivity(memberActivityId);
-		Long semesterId = request.semesterId() != null
-			? request.semesterId()
-			: memberActivity.getMemberSemester().getSemesterId();
-
-		if (request.semesterId() != null) semesterInquiryUsecase.getSemester(request.semesterId());
-		if (request.teamId() != null) validateTeam(semesterId, request.teamId());
+		semesterInquiryUsecase.getSemester(request.semesterId());
+		if (request.teamId() != null) validateTeam(request.semesterId(), request.teamId());
 
 		Long memberId = adminMemberActivityService.editMemberSemesterActivity(
 			memberActivity,

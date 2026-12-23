@@ -99,11 +99,16 @@ public class Member extends BaseTimeEntity implements Auditable, SoftDeletable {
 
     // 전달된 구성원 기본정보 수정
     public void update(String name, String email, String phoneNumber, Region region, List<String> interestedDomains) {
-        if (name != null) this.name = name;
-        if (email != null) this.email = email;
-        if (phoneNumber != null) this.phoneNumber = phoneNumber;
-        if (region != null) this.region = region;
-        if (interestedDomains != null) this.interestedDomains = interestedDomains;
+        editPersonalInfo(name, email, phoneNumber);
+        this.region = region;
+        this.interestedDomains = interestedDomains;
+    }
+
+    // 구성원 이름과 연락처 편집
+    public void editPersonalInfo(String name, String email, String phoneNumber) {
+        this.name = name;
+        this.email = email;
+        this.phoneNumber = phoneNumber;
     }
 
     // 구성원 삭제 처리

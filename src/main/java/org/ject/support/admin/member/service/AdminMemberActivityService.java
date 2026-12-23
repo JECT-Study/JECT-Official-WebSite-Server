@@ -209,12 +209,8 @@ public class AdminMemberActivityService {
 			semesterCommand.firstReview(),
 			semesterCommand.secondReview()
 		);
-		if (semesterCommand.semesterId() != null) {
-			memberActivity.changeSemester(semesterCommand.semesterId());
-			memberActivity.changeTeam(semesterCommand.teamId());
-		} else if (semesterCommand.teamId() != null) {
-			memberActivity.changeTeam(semesterCommand.teamId());
-		}
+		memberActivity.changeSemester(semesterCommand.semesterId());
+		memberActivity.changeTeam(semesterCommand.teamId());
 		if (activityStatus != null) editActivityStatus(memberActivity, activityStatus);
 		return memberActivity.getMemberId();
 	}

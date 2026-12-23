@@ -71,7 +71,7 @@ public class AdminMemberSupportersUseCase {
 			request.activityCertNumber(),
 			request.activityStatus()
 		);
-		adminMemberService.editMember(memberId, EditMemberCommand.from(request));
+		adminMemberService.editMemberSupporters(memberId, EditMemberCommand.from(request));
 	}
 
 	// 운영 서포터즈 구성원 단건 삭제
