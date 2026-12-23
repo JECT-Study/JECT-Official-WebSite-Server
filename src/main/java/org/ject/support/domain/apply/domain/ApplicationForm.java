@@ -44,11 +44,6 @@ public class ApplicationForm extends BaseTimeEntity implements Auditable {
     @JoinColumn(name = "apply_id", nullable = false)
     private Apply apply;
 
-    @Override
-    public String resolveAuditTargetId(String entityId, String contextTargetId) {
-        return apply.getId().toString();
-    }
-
     @OneToMany(mappedBy = "applicationForm", fetch = FetchType.LAZY, cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("sequence asc")
     @Builder.Default
@@ -88,5 +83,10 @@ public class ApplicationForm extends BaseTimeEntity implements Auditable {
 
     public boolean hasNoPortfolio() {
         return portfolios == null || portfolios.isEmpty();
+    }
+
+    @Override
+    public String resolveAuditTargetId(String entityId, String contextTargetId) {
+        return apply.getId().toString();
     }
 }

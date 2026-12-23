@@ -48,11 +48,6 @@ public class MailScenario extends BaseTimeEntity implements Auditable {
     @Column(nullable = false)
     private boolean active;
 
-    @Override
-    public String resolveAuditTargetId(String entityId, String contextTargetId) {
-        return entityId;
-    }
-
     @Builder
     public MailScenario(String name,
                         MailScenarioCategory category,
@@ -83,5 +78,10 @@ public class MailScenario extends BaseTimeEntity implements Auditable {
         this.subjectTemplate = subjectTemplate;
         this.bodyTemplate = bodyTemplate;
         this.active = active != null ? active : this.active;
+    }
+
+    @Override
+    public String resolveAuditTargetId(String entityId, String contextTargetId) {
+        return entityId;
     }
 }

@@ -134,7 +134,7 @@ public class AdminApplyService {
 
     // 지원 상태와 공고 정보를 유지하며 개인정보·선정 결과·지원서 내용을 함께 편집
     @Transactional
-    // 지원자 정보는 요청한 지원서 ID로, 예비번호가 조정된 다른 지원서는 각자의 ID로 분류한다.
+    // 여러 대상의 변경이 발생할 수 있는 작업으로, 기본 대상(#applyId) 외의 변경이력은 AuditTargetResolver를 통해 분류한다.
     @Audit(domain = ChangeHistoryDomain.APPLY, action = ChangeActionType.UPDATE, targetId = "#applyId")
     public void editApply(Long applyId, EditApplyRequest request) {
         Apply apply = getApplyForEdit(applyId);
@@ -170,6 +170,8 @@ public class AdminApplyService {
 
     // 지원서 삭제 후 연결된 지원자를 같은 트랜잭션에서 소프트 삭제
     @Transactional
+    // 같은 도메인(APPLY)에서 여러 작업 유형이 발생할 수 있어, AuditTargetResolver를 통해 대상별로 작업 유형을 구분한다.
+    @Audit(domain = ChangeHistoryDomain.APPLY, action = ChangeActionType.DELETE, targetId = "#applyId")
     public void deleteApply(final Long applyId) {
         Apply apply = getApplyForEdit(applyId);
         apply.getRecruit().validateApplicationChangeable();
@@ -223,6 +225,7 @@ public class AdminApplyService {
 
     // 선택한 제출완료 지원자의 결과를 공통 적용하고 예비 합격 순서를 연속 번호로 유지
     @Transactional
+    @Audit(domain = ChangeHistoryDomain.APPLY, action = ChangeActionType.UPDATE)
     public void updateSelectionResults(UpdateSelectionResultsRequest request) {
         if (new HashSet<>(request.applyIds()).size() != request.applyIds().size()) {
             throw new ApplyException(ApplyErrorCode.DUPLICATE_APPLY_ID);
@@ -248,6 +251,7 @@ public class AdminApplyService {
 
     // 예비 합격자 전체 목록을 요청 순서로 저장하여 누락과 중복 차단
     @Transactional
+    @Audit(domain = ChangeHistoryDomain.APPLY, action = ChangeActionType.UPDATE)
     public int editWaitlistOrder(EditWaitlistOrderRequest request) {
         List<Apply> waitlisted = adminApplyRepository.findWaitlistedApplies(request.recruitId());
         waitlisted.forEach(apply -> apply.getRecruit().validateApplicationChangeable());

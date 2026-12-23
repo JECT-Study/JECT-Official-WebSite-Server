@@ -33,11 +33,6 @@ public class MailDispatchJob extends BaseTimeEntity implements Auditable {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Override
-    public String resolveAuditTargetId(String entityId, String contextTargetId) {
-        return entityId;
-    }
-
     @Column(name = "scenario_id", nullable = false)
     private Long scenarioId;
 
@@ -270,5 +265,10 @@ public class MailDispatchJob extends BaseTimeEntity implements Auditable {
         if (status != expectedStatus) {
             throw new MailException(MailErrorCode.INVALID_DISPATCH_JOB_STATUS);
         }
+    }
+
+    @Override
+    public String resolveAuditTargetId(String entityId, String contextTargetId) {
+        return entityId;
     }
 }
