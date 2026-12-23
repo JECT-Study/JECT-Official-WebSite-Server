@@ -3,14 +3,20 @@ package org.ject.support.admin.changehistory.service;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import jakarta.persistence.EntityManager;
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 import org.ject.support.admin.apply.audit.ApplyAuditTargetResolver;
+import org.ject.support.admin.apply.dto.EditApplyRequest;
 import org.ject.support.admin.apply.service.AdminApplyService;
 import org.ject.support.admin.mail.domain.MailScenarioCategory;
 import org.ject.support.admin.mail.domain.MailScenarioType;
 import org.ject.support.admin.mail.dto.DeleteMailScenariosRequest;
 import org.ject.support.admin.mail.dto.MailScenarioRequest;
+import org.ject.support.admin.mail.service.MailDispatchCancellationService;
+import org.ject.support.admin.mail.service.MailDispatchPersistenceService;
+import org.ject.support.admin.mail.service.MailDispatchPlan;
 import org.ject.support.admin.mail.service.MailScenarioService;
 import org.ject.support.admin.mail.service.MailTemplateValidator;
 import org.ject.support.admin.member.service.AdminMemberActivityService;
@@ -36,6 +42,7 @@ import org.ject.support.domain.changehistory.domain.ChangeDetail;
 import org.ject.support.domain.changehistory.domain.ChangeHistory;
 import org.ject.support.domain.changehistory.domain.ChangeHistoryDomain;
 import org.ject.support.domain.changehistory.repository.ChangeHistoryRepository;
+import org.ject.support.domain.member.CareerDetails;
 import org.ject.support.domain.member.JobFamily;
 import org.ject.support.domain.member.Role;
 import org.ject.support.domain.member.repository.MemberRepository;
@@ -58,7 +65,8 @@ import org.springframework.validation.beanvalidation.LocalValidatorFactoryBean;
 @Import({QueryDslTestConfig.class, AuditAspect.class, AuditActorResolver.class, AuditTransactionConfig.class,
     ChangeHistoryRecorder.class, ApplyAuditTargetResolver.class, MailScenarioService.class, MailTemplateValidator.class,
     RecruitCompleteUseCase.class, RecruitService.class, AdminApplyService.class, AdminMemberService.class,
-    AdminMemberActivityService.class, LocalValidatorFactoryBean.class, ObjectMapperConfig.class, Map2JsonSerializer.class})
+    AdminMemberActivityService.class, LocalValidatorFactoryBean.class, ObjectMapperConfig.class, Map2JsonSerializer.class,
+    MailDispatchPersistenceService.class, MailDispatchCancellationService.class})
 class AdminChangeHistoryCollectionTest extends TestSupport {
 
     @TestConfiguration
@@ -70,6 +78,9 @@ class AdminChangeHistoryCollectionTest extends TestSupport {
     @Autowired private RecruitCompleteUseCase recruitCompleteUseCase;
     @Autowired private MemberRepository members;
     @Autowired private MailScenarioService scenarios;
+    @Autowired private MailDispatchPersistenceService dispatches;
+    @Autowired private MailDispatchCancellationService cancellations;
+    @Autowired private AdminApplyService applies;
     @Autowired private ChangeHistoryRepository histories;
     @MockitoBean private RecruitRegisterService registerService;
     @MockitoBean private ApplicantCommandService applicantService;
@@ -137,6 +148,69 @@ class AdminChangeHistoryCollectionTest extends TestSupport {
             assertThat(find(ChangeHistoryDomain.MAIL_TEMPLATE, id)).extracting(ChangeHistory::getActionType)
                 .containsExactly(ChangeActionType.DELETE, ChangeActionType.CREATE);
         }
+    }
+
+    @Test
+    void 지원자_정보와_답변_수정은_지원서_ID로_묶는다() {
+        Recruit recruit = createRecruit();
+        // 지원자와 지원서의 ID가 우연히 일치해도 잘못된 매핑을 검출할 수 있도록 구분한다.
+        entityManager.persist(Applicant.builder().email("other@test.kr").role(Role.APPLY).build());
+        Apply apply = submit(recruit, "before@test.kr", SelectionResult.PASSED, null);
+        Long applicantId = apply.getApplicant().getId();
+        assertThat(applicantId).isNotEqualTo(apply.getId());
+        apply.getApplicationForm().editContent("{\"1\":\"기존 답변\"}");
+        entityManager.flush();
+        entityManager.clear();
+        EditApplyRequest request = new EditApplyRequest("김젝트", "01087654321", "after@test.kr",
+            CareerDetails.STUDENT, null, null, List.of("GAME"), SelectionResult.PASSED, "", Map.of(), null);
+
+        AuditActorScope.runWith(AuditActor.user(42L), () -> applies.editApply(apply.getId(), request));
+        entityManager.clear();
+
+        assertThat(find(ChangeHistoryDomain.APPLY, applicantId)).isEmpty();
+        assertThat(find(ChangeHistoryDomain.APPLY, apply.getId())).singleElement().satisfies(history -> {
+            assertThat(history.getChangeDetails()).extracting(ChangeDetail::getEntityName)
+                .containsExactlyInAnyOrder("Applicant", "ApplicationForm");
+            assertThat(history.getChangeDetails()).filteredOn(d -> d.getEntityName().equals("Applicant"))
+                .singleElement().satisfies(detail -> {
+                    assertThat(detail.getEntityId()).isEqualTo(applicantId.toString());
+                    assertThat(detail.getAfterData()).contains("김젝트", "01087654321", "after@test.kr");
+                });
+        });
+    }
+
+    @Test
+    void 즉시_발송과_예약_및_취소는_수신자별_상세_없이_발송_작업별로_기록한다() {
+        Long immediateId;
+        Long scheduledId;
+        try (var ignored = AuditActorScope.open(AuditActor.user(42L))) {
+            immediateId = dispatches.createJob(plan("immediate"), "first").getId();
+            scheduledId = dispatches.createScheduledJob(plan("scheduled"), "second", Instant.now().plusSeconds(3600)).getId();
+            cancellations.cancelMail(42L, scheduledId);
+            cancellations.cancelMail(42L, scheduledId);
+        }
+        entityManager.clear();
+
+        assertThat(find(ChangeHistoryDomain.MAIL_DISPATCH, immediateId)).singleElement().satisfies(history -> {
+            assertThat(history.getActionType()).isEqualTo(ChangeActionType.CREATE);
+            assertThat(history.getChangeDetails()).singleElement().satisfies(detail ->
+                assertThat(detail.getAfterData()).contains("REQUESTED").doesNotContain("recipient@test.kr"));
+        });
+        List<ChangeHistory> result = find(ChangeHistoryDomain.MAIL_DISPATCH, scheduledId);
+        assertThat(result).extracting(ChangeHistory::getActionType)
+            .containsExactly(ChangeActionType.UPDATE, ChangeActionType.CREATE);
+        assertThat(result).allSatisfy(history -> {
+            assertThat(history.getActorId()).isEqualTo(42L);
+            assertThat(history.getChangeDetails()).extracting(ChangeDetail::getEntityName).containsExactly("MailDispatchJob");
+        });
+        assertThat(result.get(1).getChangeDetails().get(0).getAfterData()).contains("SCHEDULED", "scheduledAt");
+        assertThat(result.get(0).getChangeDetails().get(0).getAfterData()).contains("CANCELLED");
+    }
+
+    private MailDispatchPlan plan(String key) {
+        return new MailDispatchPlan(1L, 2L, 42L, key, "안내", "본문",
+            List.of(new MailDispatchPlan.Target(3L, "recipient@test.kr", "안내", "본문", "PASSED")),
+            MailScenarioType.FINAL_PASS);
     }
 
     private Recruit createRecruit() {

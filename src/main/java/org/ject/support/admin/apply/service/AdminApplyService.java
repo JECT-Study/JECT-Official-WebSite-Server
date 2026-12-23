@@ -25,6 +25,7 @@ import org.ject.support.admin.apply.dto.WaitlistOrderResponse;
 import org.ject.support.admin.apply.dto.WaitlistOrdersResponse;
 import org.ject.support.admin.apply.repository.AdminApplyRepository;
 import org.ject.support.admin.apply.dto.ApplyListResponse;
+import org.ject.support.common.audit.Audit;
 import org.ject.support.common.util.Map2JsonSerializer;
 import org.ject.support.common.util.String2MapSerializer;
 import org.ject.support.domain.applicant.dto.DeleteApplicantsRequest;
@@ -39,6 +40,8 @@ import org.ject.support.domain.apply.dto.PortfolioDeletedEvent;
 import org.ject.support.domain.apply.exception.ApplyErrorCode;
 import org.ject.support.domain.apply.exception.ApplyException;
 import org.ject.support.domain.apply.service.PortfolioDeletionOutboxService;
+import org.ject.support.domain.changehistory.domain.ChangeActionType;
+import org.ject.support.domain.changehistory.domain.ChangeHistoryDomain;
 import org.ject.support.domain.recruit.domain.Recruit;
 import org.ject.support.domain.recruit.service.RecruitUsecase;
 import org.ject.support.domain.recruit.exception.QuestionErrorCode;
@@ -131,6 +134,8 @@ public class AdminApplyService {
 
     // 지원 상태와 공고 정보를 유지하며 개인정보·선정 결과·지원서 내용을 함께 편집
     @Transactional
+    // 지원자 정보는 요청한 지원서 ID로, 예비번호가 조정된 다른 지원서는 각자의 ID로 분류한다.
+    @Audit(domain = ChangeHistoryDomain.APPLY, action = ChangeActionType.UPDATE, targetId = "#applyId")
     public void editApply(Long applyId, EditApplyRequest request) {
         Apply apply = getApplyForEdit(applyId);
         apply.getRecruit().validateApplicationChangeable();

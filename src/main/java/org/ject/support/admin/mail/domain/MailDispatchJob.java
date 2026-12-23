@@ -18,6 +18,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import org.ject.support.admin.mail.exception.MailErrorCode;
 import org.ject.support.admin.mail.exception.MailException;
+import org.ject.support.common.audit.Auditable;
 import org.ject.support.domain.base.BaseTimeEntity;
 
 @Entity
@@ -26,11 +27,16 @@ import org.ject.support.domain.base.BaseTimeEntity;
 @Table(name = "mail_dispatch_job", uniqueConstraints = @UniqueConstraint(
         name = "uk_mail_dispatch_job_requester_key",
         columnNames = {"requested_by_admin_id", "idempotency_key"}))
-public class MailDispatchJob extends BaseTimeEntity {
+public class MailDispatchJob extends BaseTimeEntity implements Auditable {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    @Override
+    public String resolveAuditTargetId(String entityId, String contextTargetId) {
+        return entityId;
+    }
 
     @Column(name = "scenario_id", nullable = false)
     private Long scenarioId;

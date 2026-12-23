@@ -5,5 +5,6 @@ public enum ChangeHistoryDomain {
     MEMBER,
     ADMIN_ACCOUNT,
     APPLY,
-    MAIL_TEMPLATE
+    MAIL_TEMPLATE,
+    MAIL_DISPATCH
 }
