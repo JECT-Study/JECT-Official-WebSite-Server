@@ -26,8 +26,8 @@ class MemberSupportersTest {
 	}
 
 	@Test
-	@DisplayName("상세정보를 입력하지 않으면 기존 정보가 유지된다")
-	void 상세정보를_입력하지_않으면_기존_정보가_유지된다() {
+	@DisplayName("상세정보에 null을 전달하면 기존 정보가 초기화된다")
+	void 상세정보에_null을_전달하면_기존_정보가_초기화된다() {
 		// given
 		MemberSupporters memberSupporters = supportersActivity().getMemberSupporters();
 
@@ -35,7 +35,7 @@ class MemberSupportersTest {
 		memberSupporters.update(null);
 
 		// then
-		assertThat(memberSupporters.getActivityCertNumber()).isEqualTo("SP-001");
+		assertThat(memberSupporters.getActivityCertNumber()).isNull();
 	}
 
 	private MemberActivity supportersActivity() {

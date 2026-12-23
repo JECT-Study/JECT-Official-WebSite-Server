@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.ject.support.domain.member.fixture.MakersActivityFixture.makersActivity;
 import static org.ject.support.domain.member.fixture.SemesterActivityFixture.semesterActivity;
 
+import java.time.LocalDate;
 import org.ject.support.domain.member.ActivityStatus;
 import org.ject.support.domain.member.Availability;
 import org.ject.support.domain.member.CareerDetails;
@@ -380,15 +381,15 @@ class MemberActivityTest {
 	}
 
 	@Test
-	@DisplayName("입력하지 않은 일반 구성원 활동정보는 기존 값을 유지한다")
-	void 입력하지_않은_일반_구성원_활동정보는_기존_값을_유지한다() {
+	@DisplayName("일반 구성원 선택값에 null을 전달하면 초기화한다")
+	void 일반_구성원_선택값에_null을_전달하면_초기화한다() {
 		// given
 		MemberActivity memberActivity = semesterActivity().build();
 		JobFamily jobFamily = memberActivity.getJobFamily();
 		Long semesterId = memberActivity.getMemberSemester().getSemesterId();
 
 		// when
-		memberActivity.updateSemesterActivity(null, null, null, null, null, null, null, null);
+		memberActivity.updateSemesterActivity(jobFamily, CareerDetails.EMPLOYEE, RecruitTypeDetail.REGULAR, null, null, null, null, null);
 
 		// then
 		assertThat(memberActivity.getJobFamily()).isEqualTo(jobFamily);
@@ -436,19 +437,19 @@ class MemberActivityTest {
 	}
 
 	@Test
-	@DisplayName("입력한 활동정보만 변경되고 입력하지 않은 활동정보는 유지된다")
-	void 입력한_활동정보만_변경되고_입력하지_않은_활동정보는_유지된다() {
+	@DisplayName("입력한 활동정보로 변경하고 null인 선택값은 초기화한다")
+	void 입력한_활동정보로_변경하고_null인_선택값은_초기화한다() {
 		// given
 		MemberActivity memberActivity = makersActivity().build();
 		// when
-		memberActivity.update(JobFamily.BE, null, RecruitTypeDetail.REFILL, null, null);
+		memberActivity.update(JobFamily.BE, CareerDetails.EMPLOYEE, RecruitTypeDetail.REFILL, null, null);
 
 		// then
 		assertThat(memberActivity.getJobFamily()).isEqualTo(JobFamily.BE);
 		assertThat(memberActivity.getRecruitTypeDetail()).isEqualTo(RecruitTypeDetail.REFILL);
 		assertThat(memberActivity.getCareerDetails()).isEqualTo(CareerDetails.EMPLOYEE);
-		assertThat(memberActivity.getExperiencePeriod()).isEqualTo(ExperiencePeriod.ONE_TO_TWO);
-		assertThat(memberActivity.getMemo()).isEqualTo("테스트 메모");
+		assertThat(memberActivity.getExperiencePeriod()).isNull();
+		assertThat(memberActivity.getMemo()).isNull();
 	}
 
 	@Test
@@ -531,19 +532,19 @@ class MemberActivityTest {
 	}
 
 	@Test
-	@DisplayName("입력한 운영 서포터즈 구성원 활동정보만 변경되고 입력하지 않은 활동정보는 유지된다")
-	void 입력한_운영_서포터즈_구성원_활동정보만_변경되고_입력하지_않은_활동정보는_유지된다() {
+	@DisplayName("운영 서포터즈 활동정보를 변경하고 null인 종료일은 초기화한다")
+	void 운영_서포터즈_활동정보를_변경하고_null인_종료일은_초기화한다() {
 		// given
 		MemberActivity memberActivity = supportersActivity();
 		// when
 		memberActivity.updateSupportersActivity(
-			JobFamily.INFRA, null, java.time.LocalDate.of(2026, 2, 1), null, "수정된 메모", null);
+			JobFamily.INFRA, RecruitTypeDetail.REGULAR, LocalDate.of(2026, 2, 1), null, "수정된 메모", null);
 
 		// then
 		assertThat(memberActivity.getJobFamily()).isEqualTo(JobFamily.INFRA);
 		assertThat(memberActivity.getRecruitTypeDetail()).isEqualTo(RecruitTypeDetail.REGULAR);
 		assertThat(memberActivity.getStartDate()).isEqualTo(java.time.LocalDate.of(2026, 2, 1));
-		assertThat(memberActivity.getEndDate()).isEqualTo(java.time.LocalDate.of(2026, 12, 31));
+		assertThat(memberActivity.getEndDate()).isNull();
 		assertThat(memberActivity.getMemo()).isEqualTo("수정된 메모");
 	}
 
@@ -571,7 +572,7 @@ class MemberActivityTest {
 		// when
 		Throwable throwable = catchThrowable(() ->
 			memberActivity.updateSupportersActivity(
-				null, null, null, java.time.LocalDate.of(2025, 12, 31), null, null));
+				JobFamily.OPS, RecruitTypeDetail.REGULAR, LocalDate.of(2026, 1, 1), LocalDate.of(2025, 12, 31), null, null));
 
 		// then
 		assertThat(throwable)

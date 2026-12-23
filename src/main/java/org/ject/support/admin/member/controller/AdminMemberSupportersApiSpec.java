@@ -38,7 +38,7 @@ public interface AdminMemberSupportersApiSpec {
 
 	@Operation(
 		summary = "운영 서포터즈 구성원 수정",
-		description = "전달한 활동 ID에 해당하는 운영 서포터즈 구성원의 입력된 정보만 수정합니다."
+		description = "전달한 활동 ID에 해당하는 운영 서포터즈 구성원의 전체 정보를 수정하며 null인 선택값은 초기화합니다."
 	)
 	void editAdminMemberSupporters(@PathVariable Long memberActivityId, @RequestBody @Valid UpdateMemberSupportersRequest request);
 

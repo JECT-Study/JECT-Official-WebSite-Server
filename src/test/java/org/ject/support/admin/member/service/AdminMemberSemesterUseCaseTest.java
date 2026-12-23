@@ -127,8 +127,8 @@ class AdminMemberSemesterUseCaseTest {
 	@DisplayName("일반 구성원의 활동정보를 수정한다")
 	void 일반_구성원의_활동정보를_수정한다() {
 		// given
-		MemberActivity memberActivity = memberActivityWithSemester(1L);
-		EditMemberSemesterRequest request = editMemberSemesterRequest(null, null);
+		MemberActivity memberActivity = mock(MemberActivity.class);
+		EditMemberSemesterRequest request = editMemberSemesterRequest(1L, null);
 		given(adminMemberActivityService.getMemberSemesterActivity(3L)).willReturn(memberActivity);
 		given(adminMemberActivityService.editMemberSemesterActivity(
 			memberActivity, EditMemberActivityCommand.from(request), EditMemberSemesterCommand.from(request),
@@ -165,8 +165,8 @@ class AdminMemberSemesterUseCaseTest {
 	@DisplayName("현재 기수에 속한 팀으로 변경한다")
 	void 현재_기수에_속한_팀으로_변경한다() {
 		// given
-		MemberActivity memberActivity = memberActivityWithSemester(1L);
-		EditMemberSemesterRequest request = editMemberSemesterRequest(null, 2L);
+		MemberActivity memberActivity = mock(MemberActivity.class);
+		EditMemberSemesterRequest request = editMemberSemesterRequest(1L, 2L);
 		given(adminMemberActivityService.getMemberSemesterActivity(3L)).willReturn(memberActivity);
 		given(adminMemberTeamService.getTeamIdsBySemesterId(1L)).willReturn(List.of(2L));
 		given(adminMemberActivityService.editMemberSemesterActivity(any(), any(), any(), any())).willReturn(10L);
@@ -242,8 +242,8 @@ class AdminMemberSemesterUseCaseTest {
 	@DisplayName("일반 구성원 활동정보 수정 중 오류가 발생하면 모든 활동정보를 유지한다")
 	void 일반_구성원_활동정보_수정_중_오류가_발생하면_모든_활동정보를_유지한다() {
 		// given
-		MemberActivity memberActivity = memberActivityWithSemester(1L);
-		EditMemberSemesterRequest request = editMemberSemesterRequest(null, null);
+		MemberActivity memberActivity = mock(MemberActivity.class);
+		EditMemberSemesterRequest request = editMemberSemesterRequest(1L, null);
 		given(adminMemberActivityService.getMemberSemesterActivity(3L)).willReturn(memberActivity);
 		given(adminMemberActivityService.editMemberSemesterActivity(any(), any(), any(), any()))
 			.willThrow(new IllegalStateException("활동정보 수정 실패"));
@@ -452,7 +452,7 @@ class AdminMemberSemesterUseCaseTest {
 
 	private EditMemberSemesterRequest editMemberSemesterRequest(Long semesterId, Long teamId) {
 		return new EditMemberSemesterRequest(
-			"수정구성원", null, null, JobFamily.FE, RecruitTypeDetail.REFILL, ActivityStatus.COMPLETED,
+			"수정구성원", "edited@ject.kr", "01012345678", JobFamily.FE, RecruitTypeDetail.REFILL, ActivityStatus.COMPLETED,
 			CareerDetails.JOB_SEEKER, semesterId, teamId, ExperiencePeriod.THREE_TO_FOUR, "수정된 활동정보",
 			List.of("커머스", "핀테크"), Region.BUSAN, "SEMESTER-EDIT", "https://review/1", null
 		);

@@ -97,15 +97,15 @@ public class MemberMakers extends BaseTimeEntity implements Auditable {
     public void update(MakersTeam makersTeam, Availability mentoringAvailability,
         Availability projectSupplementAvailability, Availability speakerAvailability, CareerLevel careerLevel,
         String skills, String company, String expertTopics, String activityCertNumber) {
-        if (makersTeam != null) this.makersTeam = makersTeam;
-        if (mentoringAvailability != null) this.mentoringAvailability = mentoringAvailability;
-        if (projectSupplementAvailability != null) this.projectSupplementAvailability = projectSupplementAvailability;
-        if (speakerAvailability != null) this.speakerAvailability = speakerAvailability;
-        if (careerLevel != null) this.careerLevel = careerLevel;
-        if (skills != null) this.skills = skills;
-        if (company != null) this.company = company;
-        if (expertTopics != null) this.expertTopics = expertTopics;
-        if (activityCertNumber != null) this.activityCertNumber = activityCertNumber;
+        this.makersTeam = makersTeam;
+        this.mentoringAvailability = mentoringAvailability;
+        this.projectSupplementAvailability = projectSupplementAvailability;
+        this.speakerAvailability = speakerAvailability;
+        this.careerLevel = careerLevel;
+        this.skills = skills;
+        this.company = company;
+        this.expertTopics = expertTopics;
+        this.activityCertNumber = activityCertNumber;
     }
 
     // 메이커스팀 정보 변경이력을 상위 구성원 ID로 연결

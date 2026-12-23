@@ -220,14 +220,12 @@ public class MemberActivity extends BaseTimeEntity implements Auditable, SoftDel
     // 전달된 구성원 활동정보 수정
     public void update(JobFamily jobFamily, CareerDetails careerDetails, RecruitTypeDetail recruitTypeDetail,
         ExperiencePeriod experiencePeriod, String memo) {
-        if (jobFamily != null) {
-            validateJobFamily(memberType, jobFamily);
-            this.jobFamily = jobFamily;
-        }
-        if (careerDetails != null) this.careerDetails = careerDetails;
-        if (recruitTypeDetail != null) this.recruitTypeDetail = recruitTypeDetail;
-        if (experiencePeriod != null) this.experiencePeriod = experiencePeriod;
-        if (memo != null) this.memo = memo;
+        validateJobFamily(memberType, jobFamily);
+        this.jobFamily = jobFamily;
+        this.careerDetails = careerDetails;
+        this.recruitTypeDetail = recruitTypeDetail;
+        this.experiencePeriod = experiencePeriod;
+        this.memo = memo;
     }
 
     // 일반 구성원 활동정보 수정
@@ -286,18 +284,13 @@ public class MemberActivity extends BaseTimeEntity implements Auditable, SoftDel
         String memo,
         String activityCertNumber
     ) {
-        if (jobFamily != null) {
-            validateJobFamily(memberType, jobFamily);
-        }
-        LocalDate nextStartDate = startDate != null ? startDate : this.startDate;
-        LocalDate nextEndDate = endDate != null ? endDate : this.endDate;
-        validateActivityPeriod(nextStartDate, nextEndDate);
-
-        if (jobFamily != null) this.jobFamily = jobFamily;
-        if (recruitTypeDetail != null) this.recruitTypeDetail = recruitTypeDetail;
-        if (startDate != null) this.startDate = startDate;
-        if (endDate != null) this.endDate = endDate;
-        if (memo != null) this.memo = memo;
+        validateJobFamily(memberType, jobFamily);
+        validateActivityPeriod(startDate, endDate);
+        this.jobFamily = jobFamily;
+        this.recruitTypeDetail = recruitTypeDetail;
+        this.startDate = startDate;
+        this.endDate = endDate;
+        this.memo = memo;
         memberSupporters.update(activityCertNumber);
     }
 

@@ -43,7 +43,7 @@ public class MemberSupporters extends BaseTimeEntity implements Auditable {
 
     // 전달된 운영 서포터즈 구성원 상세정보 수정
     public void update(String activityCertNumber) {
-        if (activityCertNumber != null) this.activityCertNumber = activityCertNumber;
+        this.activityCertNumber = activityCertNumber;
     }
 
     // 서포터즈 정보 변경이력을 상위 구성원 ID로 연결

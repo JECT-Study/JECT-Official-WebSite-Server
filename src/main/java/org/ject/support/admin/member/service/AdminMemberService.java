@@ -85,6 +85,14 @@ public class AdminMemberService implements MemberQueryService {
 		member.update(command.name(), command.email(), command.phoneNumber(), command.region(), command.interestedDomains());
 	}
 
+	// 서포터즈 요청에 포함된 이름과 연락처만 편집
+	public void editMemberSupporters(Long memberId, EditMemberCommand command) {
+		Member member = memberRepository.findById(memberId)
+			.orElseThrow(() -> new MemberException(NOT_FOUND_MEMBER));
+		validateDuplicateEmail(member, command.email());
+		member.editPersonalInfo(command.name(), command.email(), command.phoneNumber());
+	}
+
 	// 남은 구성원 활동이 없으면 구성원 삭제
 	public void deleteMemberIfNoActivity(Long memberId) {
 		if (memberActivityRepository.existsByMemberId(memberId)) {

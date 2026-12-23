@@ -12,19 +12,19 @@ import org.junit.jupiter.api.Test;
 class MemberMakersTest {
 
 	@Test
-	@DisplayName("입력한 메이커스팀 구성원 상세정보만 변경되고 입력하지 않은 상세정보는 유지된다")
-	void 입력한_메이커스팀_구성원_상세정보만_변경되고_입력하지_않은_상세정보는_유지된다() {
+	@DisplayName("입력한 메이커스팀 구성원 상세정보로 변경하고 null인 선택값은 초기화한다")
+	void 입력한_메이커스팀_구성원_상세정보로_변경하고_null인_선택값은_초기화한다() {
 		// given
 		MemberMakers memberMakers = makersActivity().build().getMemberMakers();
 		// when
-		memberMakers.update(MakersTeam.TEAM_2, null, null, null, null, null, "수정된 회사", null, null);
+		memberMakers.update(MakersTeam.TEAM_2, null, null, null, CareerLevel.JUNIOR, null, "수정된 회사", null, null);
 
 		// then
 		assertThat(memberMakers.getMakersTeam()).isEqualTo(MakersTeam.TEAM_2);
 		assertThat(memberMakers.getCompany()).isEqualTo("수정된 회사");
-		assertThat(memberMakers.getMentoringAvailability()).isEqualTo(Availability.HIGHLY_AVAILABLE);
+		assertThat(memberMakers.getMentoringAvailability()).isNull();
 		assertThat(memberMakers.getCareerLevel()).isEqualTo(CareerLevel.JUNIOR);
-		assertThat(memberMakers.getSkills()).isEqualTo("Spring");
+		assertThat(memberMakers.getSkills()).isNull();
 	}
 
 	@Test

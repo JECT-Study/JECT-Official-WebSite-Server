@@ -24,8 +24,8 @@ class MemberSemesterTest {
     }
 
     @Test
-    @DisplayName("입력하지 않은 일반 구성원 활동정보는 기존 값을 유지한다")
-    void 입력하지_않은_일반_구성원_활동정보는_기존_값을_유지한다() {
+    @DisplayName("일반 구성원 선택값에 null을 전달하면 초기화한다")
+    void 일반_구성원_선택값에_null을_전달하면_초기화한다() {
         // given
         MemberSemester memberSemester = semesterActivity().build().getMemberSemester();
         Long semesterId = memberSemester.getSemesterId();
@@ -37,6 +37,9 @@ class MemberSemesterTest {
         // then
         assertThat(memberSemester.getSemesterId()).isEqualTo(semesterId);
         assertThat(memberSemester.getTeamId()).isEqualTo(teamId);
+        assertThat(memberSemester.getActivityCertNumber()).isNull();
+        assertThat(memberSemester.getFirstReview()).isNull();
+        assertThat(memberSemester.getSecondReview()).isNull();
     }
 
     @Test

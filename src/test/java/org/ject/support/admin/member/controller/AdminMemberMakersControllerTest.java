@@ -7,7 +7,7 @@ import static org.ject.support.domain.member.fixture.MemberFixture.member;
 import static org.ject.support.domain.member.fixture.SemesterActivityFixture.semesterActivity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -290,7 +290,7 @@ class AdminMemberMakersControllerTest {
 		UpdateMemberMakersRequest request = updateMemberMakersRequest("수정된이름", uniqueEmail("edited"));
 
 		// when
-		mockMvc.perform(patch("/admin/members/makers/{memberActivityId}", memberActivity.getId())
+		mockMvc.perform(put("/admin/members/makers/{memberActivityId}", memberActivity.getId())
 				.contentType(MediaType.APPLICATION_JSON)
 				.content(objectMapper.writeValueAsString(request)))
 			.andExpect(status().isOk())
@@ -315,7 +315,7 @@ class AdminMemberMakersControllerTest {
 		UpdateMemberMakersRequest request = updateMemberMakersRequest("수정된이름", uniqueEmail("not-found"));
 
 		// when & then
-		mockMvc.perform(patch("/admin/members/makers/{memberActivityId}", 999999999L)
+		mockMvc.perform(put("/admin/members/makers/{memberActivityId}", 999999999L)
 				.contentType(MediaType.APPLICATION_JSON)
 				.content(objectMapper.writeValueAsString(request)))
 			.andExpect(status().isNotFound())
@@ -518,8 +518,7 @@ class AdminMemberMakersControllerTest {
 		// given
 		MemberActivity activity = saveMakersActivity(uniqueEmail("career-edit"), JobFamily.FE, MakersTeam.TEAM_1);
 		CareerLevel careerLevel = activity.getMemberMakers().getCareerLevel();
-		ObjectNode request = objectMapper.createObjectNode().put("careerLevel", "JOB_SEEKING")
-			.put("company", "변경회사");
+		ObjectNode request = objectMapper.valueToTree(updateMemberMakersRequest("수정된이름", uniqueEmail("edit-required")));
 		if (omitted) {
 			request.remove("careerLevel");
 		} else {
@@ -527,7 +526,7 @@ class AdminMemberMakersControllerTest {
 		}
 
 		// when & then
-		mockMvc.perform(patch("/admin/members/makers/{memberActivityId}", activity.getId())
+		mockMvc.perform(put("/admin/members/makers/{memberActivityId}", activity.getId())
 				.contentType(MediaType.APPLICATION_JSON)
 				.content(objectMapper.writeValueAsString(request)))
 			.andExpect(status().isBadRequest())
@@ -536,7 +535,51 @@ class AdminMemberMakersControllerTest {
 		entityManager.clear();
 		MemberMakers unchanged = memberActivityRepository.findById(activity.getId()).orElseThrow().getMemberMakers();
 		assertThat(unchanged.getCareerLevel()).isEqualTo(careerLevel);
-		assertThat(unchanged.getCompany()).isNotEqualTo("변경회사");
+		assertThat(unchanged.getCompany()).isNotEqualTo("수정된회사");
+	}
+
+
+	@ParameterizedTest
+	@ValueSource(strings = {"name", "email", "phoneNumber"})
+	@DisplayName("필수 개인정보가 null이면 구성원 수정을 거부한다")
+	void 필수_개인정보가_null이면_구성원_수정을_거부한다(String field) throws Exception {
+		// given
+		ObjectNode request = objectMapper.valueToTree(updateMemberMakersRequest("수정된이름", uniqueEmail("required")));
+		request.putNull(field);
+
+		// when & then
+		mockMvc.perform(put("/admin/members/makers/{memberActivityId}", 1L)
+				.contentType(MediaType.APPLICATION_JSON)
+				.content(objectMapper.writeValueAsString(request)))
+			.andExpect(status().isBadRequest())
+			.andExpect(jsonPath("$.status").value("GLOBAL-15"));
+	}
+
+	@Test
+	@DisplayName("메이커스팀 선택값이 null이면 기존 정보를 초기화한다")
+	void 메이커스팀_선택값이_null이면_기존_정보를_초기화한다() throws Exception {
+		// given
+		MemberActivity activity = saveMakersActivity(uniqueEmail("clear"), JobFamily.FE, MakersTeam.TEAM_1);
+		ObjectNode request = objectMapper.valueToTree(updateMemberMakersRequest("수정된이름", uniqueEmail("cleared")));
+		List<String> fields = List.of("region", "interestedDomains", "experiencePeriod", "mentoringAvailability",
+			"projectSupplementAvailability", "speakerAvailability", "skills", "company", "expertTopics", "activityCertNumber", "memo");
+		fields.forEach(request::putNull);
+
+		// when
+		mockMvc.perform(put("/admin/members/makers/{memberActivityId}", activity.getId())
+				.contentType(MediaType.APPLICATION_JSON)
+				.content(objectMapper.writeValueAsString(request)))
+			.andExpect(status().isOk());
+		entityManager.flush();
+		entityManager.clear();
+
+		// then
+		var result = mockMvc.perform(get("/admin/members/makers/{memberActivityId}", activity.getId()))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.data.interestedDomains").isEmpty());
+		for (String field : fields) {
+			if (!field.equals("interestedDomains")) result.andExpect(jsonPath("$.data." + field).value(nullValue()));
+		}
 	}
 
 	private CreateMemberMakersRequest createMemberMakersRequest(String email) {

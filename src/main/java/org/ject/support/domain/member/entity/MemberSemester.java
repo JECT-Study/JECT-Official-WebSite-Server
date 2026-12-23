@@ -73,9 +73,9 @@ public class MemberSemester extends BaseTimeEntity implements Auditable {
 
     // 일반 구성원 활동정보 수정
     public void update(String activityCertNumber, String firstReview, String secondReview) {
-        if (activityCertNumber != null) this.activityCertNumber = activityCertNumber;
-        if (firstReview != null) this.firstReview = firstReview;
-        if (secondReview != null) this.secondReview = secondReview;
+        this.activityCertNumber = activityCertNumber;
+        this.firstReview = firstReview;
+        this.secondReview = secondReview;
     }
 
     // 기수 정보 변경이력을 상위 구성원 ID로 연결
