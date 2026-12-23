@@ -23,6 +23,8 @@ import org.ject.support.domain.member.repository.MemberRepository;
 import org.ject.support.domain.recruit.domain.RecruitTypeDetail;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
@@ -221,6 +223,30 @@ class AdminMemberServiceTest {
 		assertThat(deletedMember.getRegion()).isEqualTo(request.region());
 		verify(memberRepository).findByEmailIncludingDeleted(request.email());
 		verify(memberRepository, never()).save(any(Member.class));
+	}
+
+	@ParameterizedTest
+	@NullAndEmptySource
+	@DisplayName("기존 구성원 재등록 시 비어 있는 선택값은 유지한다")
+	void 기존_구성원_재등록_시_비어_있는_선택값은_유지한다(List<String> interestedDomains) {
+		// given
+		CreateMemberSemesterRequest request = new CreateMemberSemesterRequest(
+			"새이름", "member@ject.kr", "01012345678", JobFamily.BE, RecruitTypeDetail.REGULAR,
+			ActivityStatus.ACTIVE, CareerDetails.EMPLOYEE, 1L, null, ExperiencePeriod.ONE_TO_TWO,
+			"memo", interestedDomains, null);
+		Member existing = member().email(request.email()).name("기존이름").phoneNumber("01087654321")
+			.region(Region.BUSAN).interestedDomains(List.of("COMMERCE")).build();
+		ReflectionTestUtils.setField(existing, "id", 3L);
+		given(memberRepository.findByEmailIncludingDeleted(request.email())).willReturn(Optional.of(existing));
+
+		// when
+		adminMemberService.findOrCreateMember(request);
+
+		// then
+		assertThat(existing.getName()).isEqualTo(request.name());
+		assertThat(existing.getPhoneNumber()).isEqualTo(request.phoneNumber());
+		assertThat(existing.getRegion()).isEqualTo(Region.BUSAN);
+		assertThat(existing.getInterestedDomains()).containsExactly("COMMERCE");
 	}
 
 	@Test
