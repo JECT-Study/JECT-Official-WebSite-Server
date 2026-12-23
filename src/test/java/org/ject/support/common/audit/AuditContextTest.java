@@ -17,6 +17,29 @@ import org.junit.jupiter.api.Test;
 class AuditContextTest extends UnitTestSupport {
 
     @Test
+    void 같은_엔티티에_서로_다른_대상_ID를_등록할_수_없다() {
+        AuditContext context = new AuditContext(ChangeHistoryDomain.APPLY, ChangeActionType.DELETE, null,
+            AuditActor.user(10L));
+        context.registerTargetId(AuditDummyEntity.class, 1L, "101");
+
+        assertThatThrownBy(() -> context.registerTargetId(AuditDummyEntity.class, 1L, "102"))
+            .isInstanceOfSatisfying(AuditException.class, e ->
+                assertThat(e.getErrorCode()).isEqualTo(AuditErrorCode.CONFLICTING_AUDIT_TARGET));
+        assertThat(context.requireTargetId(AuditDummyEntity.class, 1L)).isEqualTo("101");
+    }
+
+    @Test
+    void 같은_ID라도_다른_엔티티의_대상_ID를_사용하지_않는다() {
+        AuditContext context = new AuditContext(ChangeHistoryDomain.APPLY, ChangeActionType.DELETE, null,
+            AuditActor.user(10L));
+        context.registerTargetId(AuditDummyEntity.class, 1L, "101");
+
+        assertThatThrownBy(() -> context.requireTargetId(AuditDummyChildEntity.class, 1L))
+            .isInstanceOfSatisfying(AuditException.class, e ->
+                assertThat(e.getErrorCode()).isEqualTo(AuditErrorCode.MISSING_AUDIT_TARGET));
+    }
+
+    @Test
     void 대상_ID가_같아도_도메인이나_작업_유형이_다르면_분리한다() {
         AuditTargetResolver resolver = (entity, ctx, action) -> Optional.of(new AuditTarget(
             entity instanceof AuditDummyChildEntity ? ChangeHistoryDomain.APPLY : ctx.getDomain(),

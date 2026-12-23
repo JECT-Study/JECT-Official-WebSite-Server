@@ -10,6 +10,7 @@ import java.util.Map;
 import org.ject.support.admin.apply.audit.ApplyAuditTargetResolver;
 import org.ject.support.admin.apply.dto.EditApplyRequest;
 import org.ject.support.admin.apply.dto.EditWaitlistOrderRequest;
+import org.ject.support.admin.apply.dto.SubmittedApplyBulkDeleteRequest;
 import org.ject.support.admin.apply.dto.UpdateSelectionResultsRequest;
 import org.ject.support.admin.apply.service.AdminApplyService;
 import org.ject.support.admin.mail.domain.MailScenarioCategory;
@@ -248,6 +249,33 @@ class AdminChangeHistoryCollectionTest extends TestSupport {
                 .singleElement().satisfies(detail -> assertThat(detail.getBeforeData()).doesNotContain("\"pin\""));
         });
         assertThat(find(ChangeHistoryDomain.APPLY, second.getId())).extracting(ChangeHistory::getActionType)
+            .containsExactly(ChangeActionType.UPDATE);
+    }
+
+    @Test
+    void 일괄_삭제는_지원자별로_연결된_지원서에_삭제_이력을_남기고_예비번호_변경을_분리한다() {
+        Recruit recruit = createRecruit();
+        entityManager.persist(Applicant.builder().email("other@test.kr").role(Role.APPLY).build());
+        Apply first = submit(recruit, "first@test.kr", SelectionResult.WAITLISTED, 1);
+        Apply second = submit(recruit, "second@test.kr", SelectionResult.WAITLISTED, 2);
+        Apply remaining = submit(recruit, "third@test.kr", SelectionResult.WAITLISTED, 3);
+        entityManager.flush();
+        entityManager.clear();
+        var request = new SubmittedApplyBulkDeleteRequest(List.of(second.getId(), first.getId()));
+
+        AuditActorScope.runWith(AuditActor.user(42L), () -> applies.deleteApplies(request));
+        entityManager.clear();
+
+        for (Apply apply : List.of(first, second)) {
+            assertThat(find(ChangeHistoryDomain.APPLY, apply.getId())).singleElement().satisfies(history -> {
+                assertThat(history.getActionType()).isEqualTo(ChangeActionType.DELETE);
+                assertThat(history.getChangeDetails()).extracting(ChangeDetail::getEntityName)
+                    .containsExactlyInAnyOrder("Apply", "ApplicationForm", "Applicant");
+                assertThat(history.getChangeDetails()).filteredOn(d -> d.getEntityName().equals("Applicant"))
+                    .extracting(ChangeDetail::getEntityId).containsExactly(apply.getApplicant().getId().toString());
+            });
+        }
+        assertThat(find(ChangeHistoryDomain.APPLY, remaining.getId())).extracting(ChangeHistory::getActionType)
             .containsExactly(ChangeActionType.UPDATE);
     }
 

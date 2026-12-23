@@ -19,9 +19,11 @@ public class ApplyAuditTargetResolver implements AuditTargetResolver {
         if (entity instanceof Apply apply) {
             return Optional.of(new AuditTarget(ChangeHistoryDomain.APPLY, detailAction, apply.getId().toString()));
         }
-        if (entity instanceof Applicant && context.getDomain() == ChangeHistoryDomain.APPLY
-                && context.getTargetId() != null) {
-            return Optional.of(new AuditTarget(ChangeHistoryDomain.APPLY, context.getAction(), context.getTargetId()));
+        if (entity instanceof Applicant applicant && context.getDomain() == ChangeHistoryDomain.APPLY) {
+            String targetId = context.getTargetId() != null
+                    ? context.getTargetId()
+                    : context.requireTargetId(Applicant.class, applicant.getId());
+            return Optional.of(new AuditTarget(ChangeHistoryDomain.APPLY, context.getAction(), targetId));
         }
         return Optional.empty();
     }

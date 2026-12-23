@@ -9,6 +9,7 @@ import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
+import org.ject.support.admin.apply.audit.ApplyAuditMapper;
 import org.ject.support.admin.apply.dto.AdminApplyDetailResponse;
 import org.ject.support.admin.apply.dto.EditApplyRequest;
 import org.ject.support.admin.apply.dto.EditWaitlistOrderRequest;
@@ -184,6 +185,8 @@ public class AdminApplyService {
 
     // 선택한 지원서와 연결된 지원자를 같은 트랜잭션에서 소프트 삭제
     @Transactional
+    // 같은 도메인(APPLY)에서 여러 작업 유형이 발생할 수 있어, AuditTargetResolver를 통해 대상별로 작업 유형을 구분한다.
+    @Audit(domain = ChangeHistoryDomain.APPLY, action = ChangeActionType.DELETE)
     public int deleteApplies(final SubmittedApplyBulkDeleteRequest request) {
         List<Long> applyIds = request.applyIds();
         if (applyIds.stream().distinct().count() != applyIds.size()) {
@@ -194,6 +197,7 @@ public class AdminApplyService {
             return 0;
         }
         applies.forEach(apply -> apply.getRecruit().validateApplicationChangeable());
+        ApplyAuditMapper.register(applies);
         Set<Long> applicantIds = applies.stream()
                 .map(apply -> apply.getApplicant().getId())
                 .collect(Collectors.toSet());
