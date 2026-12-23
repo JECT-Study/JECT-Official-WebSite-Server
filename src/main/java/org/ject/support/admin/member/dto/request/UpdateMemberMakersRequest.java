@@ -14,10 +14,11 @@ import org.ject.support.domain.recruit.domain.RecruitTypeDetail;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
-@Schema(description = "메이커스팀 구성원 수정 요청. 전달하지 않은 항목은 기존 값 유지")
+@Schema(description = "메이커스팀 구성원 수정 요청. 경력은 필수이며 나머지 전달하지 않은 항목은 기존 값 유지")
 public record UpdateMemberMakersRequest(
 
 	@Schema(description = "이름", example = "김젝트", maxLength = 20, nullable = true)
@@ -68,7 +69,8 @@ public record UpdateMemberMakersRequest(
 	@Schema(description = "연사 가능 여부", example = "CONSIDER_LATER", allowableValues = {"UNAVAILABLE", "CONSIDER_LATER", "AVAILABLE_BY_TOPIC", "HIGHLY_AVAILABLE"}, nullable = true)
 	Availability speakerAvailability,
 
-	@Schema(description = "경력 수준", example = "JUNIOR", allowableValues = {"UNDER_1_YEAR", "JUNIOR", "MIDDLE", "SENIOR"}, nullable = true)
+	@Schema(description = "경력 수준", example = "JUNIOR", allowableValues = {"JOB_SEEKING", "JUNIOR", "MIDDLE", "SENIOR"}, nullable = false)
+	@NotNull(message = "경력을 선택해주세요")
 	CareerLevel careerLevel,
 
 	@Schema(description = "보유 기술", example = "Java, Spring", maxLength = 255, nullable = true)
