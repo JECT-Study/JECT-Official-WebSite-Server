@@ -84,7 +84,7 @@ public class Member extends BaseTimeEntity implements Auditable, SoftDeletable {
         this.isDeleted = false;
     }
 
-    // 기존 구성원 신상정보를 새 입력값으로 갱신
+    // 기존 구성원 신상정보 갱신 및 비어 있는 선택값 유지
     public void updateProfile(
         String name,
         String phoneNumber,
@@ -93,8 +93,8 @@ public class Member extends BaseTimeEntity implements Auditable, SoftDeletable {
     ) {
         this.name = name;
         this.phoneNumber = phoneNumber;
-        this.interestedDomains = interestedDomains;
-        this.region = region;
+        if (interestedDomains != null && !interestedDomains.isEmpty()) this.interestedDomains = interestedDomains;
+        if (region != null) this.region = region;
     }
 
     // 전달된 구성원 기본정보 수정
