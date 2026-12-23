@@ -15,6 +15,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.stream.Stream;
 import org.ject.support.admin.mail.domain.MailScenarioCategory;
 import org.ject.support.admin.mail.domain.MailScenarioType;
 import org.ject.support.admin.mail.dto.MailPreviewResponse;
@@ -37,6 +38,8 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
@@ -331,6 +334,62 @@ class AdminMailScenarioControllerTest extends UnitTestSupport {
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.status").value("MAIL-24"));
+    }
+
+    @ParameterizedTest
+    @MethodSource("invalidTemplateLengths")
+    @DisplayName("글자 수 제한을 벗어나면 템플릿 생성과 수정을 거부한다")
+    void 글자_수_제한을_벗어나면_템플릿_생성과_수정을_거부한다(String name, String subject, String body) throws Exception {
+        // given
+        var request = new MailScenarioRequest(name, MailScenarioCategory.GENERAL, MailScenarioType.ETC,
+                subject, body, true);
+        String content = objectMapper.writeValueAsString(request);
+
+        // when & then
+        mockMvc.perform(post("/admin/mails/scenarios").contentType(MediaType.APPLICATION_JSON).content(content))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(put("/admin/mails/scenarios/{scenarioId}", 1L).contentType(MediaType.APPLICATION_JSON).content(content))
+                .andExpect(status().isBadRequest());
+    }
+
+    private static Stream<Arguments> invalidTemplateLengths() {
+        return Stream.of(
+                Arguments.of("가", "제목", "본문"),
+                Arguments.of("가" + " ".repeat(30), "제목", "본문"),
+                Arguments.of("안내", "가", "본문"),
+                Arguments.of("안내", "가" + " ".repeat(40), "본문"),
+                Arguments.of("안내", "제목", "<p>" + "가".repeat(501) + "</p>"),
+                Arguments.of("안내", "제목", "<p>" + "가".repeat(500) + " </p>"),
+                Arguments.of("안내", "제목", "<p>" + "가".repeat(500) + "&nbsp;</p>"),
+                Arguments.of("안내", "제목", "<p>" + "가".repeat(500) + "<br></p>")
+        );
+    }
+
+    @ParameterizedTest
+    @MethodSource("validTemplateLengths")
+    @DisplayName("서식을 제외한 공백 포함 경계값은 템플릿 생성과 수정을 허용한다")
+    void 서식을_제외한_공백_포함_경계값은_템플릿_생성과_수정을_허용한다(String name, String subject, String body) throws Exception {
+        // given
+        var request = new MailScenarioRequest(name, MailScenarioCategory.GENERAL, MailScenarioType.ETC,
+                subject, body, true);
+        String content = objectMapper.writeValueAsString(request);
+
+        // when & then
+        mockMvc.perform(post("/admin/mails/scenarios").contentType(MediaType.APPLICATION_JSON).content(content))
+                .andExpect(status().isCreated());
+        mockMvc.perform(put("/admin/mails/scenarios/{scenarioId}", 1L).contentType(MediaType.APPLICATION_JSON).content(content))
+                .andExpect(status().isOk());
+        verify(mailScenarioService).createScenario(request);
+        verify(mailScenarioService).updateScenario(1L, request);
+    }
+
+    private static Stream<Arguments> validTemplateLengths() {
+        String body = "<p><strong>" + "가".repeat(494) + "</strong>  &nbsp;&amp;<br>나</p>";
+        return Stream.of(
+                Arguments.of("가 ", "가 ", body),
+                Arguments.of("가" + " ".repeat(29), "가" + " ".repeat(39), body),
+                Arguments.of("안내", "{recruitment_name}", "<p>{name}님 안내</p>")
+        );
     }
 
 }

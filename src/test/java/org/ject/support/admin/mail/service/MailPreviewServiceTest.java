@@ -1,6 +1,7 @@
 package org.ject.support.admin.mail.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.util.ReflectionTestUtils.setField;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.BDDMockito.given;
 
@@ -72,8 +73,8 @@ class MailPreviewServiceTest extends UnitTestSupport {
     }
 
     @Test
-    @DisplayName("제목이 공백을 제외하고 40자를 초과하면 미리보기를 생성하지 않는다")
-    void 제목이_공백을_제외하고_40자를_초과하면_미리보기를_생성하지_않는다() {
+    @DisplayName("치환 전 제목이 공백을 포함해 40자를 초과하면 미리보기를 생성하지 않는다")
+    void 치환_전_제목이_공백을_포함해_40자를_초과하면_미리보기를_생성하지_않는다() {
         MailScenario scenario = scenario("가".repeat(41), "본문", true);
         given(mailScenarioRepository.findById(1L)).willReturn(Optional.of(scenario));
         given(applyRepository.findByIdAndStatusWithApplicant(20L, ApplyStatus.SUBMITTED))
@@ -139,6 +140,25 @@ class MailPreviewServiceTest extends UnitTestSupport {
                 .isInstanceOf(MailException.class)
                 .extracting("errorCode")
                 .isEqualTo(MailErrorCode.UNSUPPORTED_TEMPLATE_VARIABLE);
+    }
+
+    @Test
+    @DisplayName("변수 치환으로 제목과 본문 길이가 늘어나도 미리보기를 생성한다")
+    void 변수_치환으로_제목과_본문_길이가_늘어나도_미리보기를_생성한다() {
+        // given
+        MailScenario scenario = scenario("공고: {recruitment_name}", "{recruitment_name}".repeat(10), true);
+        Apply apply = submittedApply(SelectionResult.PASSED, null);
+        String title = "가".repeat(100);
+        setField(apply.getRecruit(), "title", title);
+        given(mailScenarioRepository.findById(1L)).willReturn(Optional.of(scenario));
+        given(applyRepository.findByIdAndStatusWithApplicant(20L, ApplyStatus.SUBMITTED)).willReturn(Optional.of(apply));
+
+        // when
+        MailPreviewResponse response = mailPreviewService.preview(new PreviewMailRequest(1L, 20L));
+
+        // then
+        assertThat(response.subject()).isEqualTo("공고: " + title);
+        assertThat(response.body()).isEqualTo(title.repeat(10));
     }
 
     private MailScenario scenario(String subject,
