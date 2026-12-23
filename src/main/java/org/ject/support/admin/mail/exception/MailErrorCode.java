@@ -19,7 +19,6 @@ public enum MailErrorCode implements ErrorCode {
     SCENARIO_NOT_FOUND(NOT_FOUND, "MAIL-1", "메일 발송 시나리오를 찾을 수 없습니다."),
     INVALID_TEMPLATE_SYNTAX(BAD_REQUEST, "MAIL-2", "템플릿 문법이 올바르지 않습니다."),
     UNSUPPORTED_TEMPLATE_VARIABLE(BAD_REQUEST, "MAIL-3", "허용되지 않은 템플릿 변수가 포함되어 있습니다."),
-    DUPLICATE_SCENARIO_CODE(CONFLICT, "MAIL-5", "이미 사용 중인 시나리오 코드입니다."),
     INACTIVE_SCENARIO(BAD_REQUEST, "MAIL-6", "비활성화된 시나리오입니다."),
     RECEIVER_NOT_FOUND(NOT_FOUND, "MAIL-7", "수신자 정보를 찾을 수 없습니다."),
     EMPTY_RECEIVERS(BAD_REQUEST, "MAIL-8", "수신자 목록은 비어 있을 수 없습니다."),

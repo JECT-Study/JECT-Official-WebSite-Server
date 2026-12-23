@@ -19,8 +19,6 @@ public record MailScenarioResponse(
         @Schema(nullable = false, requiredMode = Schema.RequiredMode.REQUIRED)
         MailScenarioType type,
         @Schema(nullable = false, requiredMode = Schema.RequiredMode.REQUIRED)
-        String scenarioCode,
-        @Schema(nullable = false, requiredMode = Schema.RequiredMode.REQUIRED)
         String subjectTemplate,
         @Schema(nullable = false, requiredMode = Schema.RequiredMode.REQUIRED)
         String bodyTemplate,
@@ -35,7 +33,6 @@ public record MailScenarioResponse(
                 scenario.getName(),
                 scenario.getCategory(),
                 scenario.getType(),
-                scenario.getScenarioCode(),
                 scenario.getSubjectTemplate(),
                 scenario.getBodyTemplate(),
                 scenario.isActive(),
