@@ -4,5 +4,6 @@ package org.ject.support.domain.changehistory.domain;
 public enum ChangeHistoryDomain {
     MEMBER,
     ADMIN_ACCOUNT,
-    APPLY
+    APPLY,
+    MAIL_TEMPLATE
 }

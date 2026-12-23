@@ -12,6 +12,7 @@ import lombok.AccessLevel;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.ject.support.common.audit.Auditable;
 import org.ject.support.domain.base.BaseTimeEntity;
 
 /**
@@ -21,7 +22,7 @@ import org.ject.support.domain.base.BaseTimeEntity;
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @Table(name = "mail_scenario")
-public class MailScenario extends BaseTimeEntity {
+public class MailScenario extends BaseTimeEntity implements Auditable {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -46,6 +47,11 @@ public class MailScenario extends BaseTimeEntity {
 
     @Column(nullable = false)
     private boolean active;
+
+    @Override
+    public String resolveAuditTargetId(String entityId, String contextTargetId) {
+        return entityId;
+    }
 
     @Builder
     public MailScenario(String name,
