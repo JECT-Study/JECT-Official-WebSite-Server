@@ -119,7 +119,6 @@ class MailDispatchQueryMysqlTest extends TestSupport {
         // given
         var scenario = scenarioService.createScenario(new MailScenarioRequest(
                 "예약 안내", MailScenarioCategory.GENERAL, MailScenarioType.ETC,
-                "SNAPSHOT_" + UUID.randomUUID().toString().replace("-", ""),
                 "{name} 안내", "수신자: {name}", true));
         var scheduledAt = OffsetDateTime.parse("2099-10-07T10:00:00+09:00").toInstant();
         var job = persistenceService.createScheduledJob(new MailDispatchPlan(
@@ -133,8 +132,7 @@ class MailDispatchQueryMysqlTest extends TestSupport {
 
         // when
         scenarioService.updateScenario(scenario.id(), new MailScenarioRequest(
-                "수정 안내", MailScenarioCategory.GENERAL, MailScenarioType.FIRST_PASS,
-                scenario.scenarioCode(), "변경 제목", "변경 본문", true));
+                "수정 안내", MailScenarioCategory.GENERAL, MailScenarioType.FIRST_PASS, "변경 제목", "변경 본문", true));
         assertThat(outboxRepository.findByDispatchJobIdAndApplyId(job.getId(), 10L)).get()
                 .extracting(MailDispatchOutbox::getBody).isEqualTo("수신자: 홍길동");
         scenarioService.deleteScenario(scenario.id());

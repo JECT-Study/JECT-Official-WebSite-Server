@@ -125,7 +125,6 @@ class MailScenarioQueryRepositoryTest {
                 .name(name)
                 .category(category)
                 .type(type)
-                .scenarioCode(name)
                 .subjectTemplate("제목")
                 .bodyTemplate("본문")
                 .active(true)

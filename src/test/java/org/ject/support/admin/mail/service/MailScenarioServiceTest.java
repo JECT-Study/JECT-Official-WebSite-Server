@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.util.ReflectionTestUtils.setField;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
 
@@ -48,10 +47,10 @@ class MailScenarioServiceTest {
         var request = new SearchMailScenarioRequest(null, null, null, 1);
         MailScenario first = MailScenario.builder().name("첫 번째")
                 .category(MailScenarioCategory.CLUB_MEMBER).type(MailScenarioType.REJECT)
-                .scenarioCode("첫 번째").subjectTemplate("제목").bodyTemplate("본문").active(true).build();
+                .subjectTemplate("제목").bodyTemplate("본문").active(true).build();
         MailScenario second = MailScenario.builder().name("두 번째")
                 .category(MailScenarioCategory.CLUB_MEMBER).type(MailScenarioType.REJECT)
-                .scenarioCode("두 번째").subjectTemplate("제목").bodyTemplate("본문").active(true).build();
+                .subjectTemplate("제목").bodyTemplate("본문").active(true).build();
         setField(first, "id", 2L);
         setField(second, "id", 1L);
         given(mailScenarioRepository.findScenarios(request, 2)).willReturn(List.of(first, second));
@@ -74,7 +73,7 @@ class MailScenarioServiceTest {
         var request = new SearchMailScenarioRequest(Set.of(MailScenarioCategory.CLUB_MEMBER), null, 2L, 1);
         MailScenario scenario = MailScenario.builder().name("마지막")
                 .category(MailScenarioCategory.CLUB_MEMBER).type(MailScenarioType.REJECT)
-                .scenarioCode("마지막").subjectTemplate("제목").bodyTemplate("본문").active(true).build();
+                .subjectTemplate("제목").bodyTemplate("본문").active(true).build();
         setField(scenario, "id", 1L);
         given(mailScenarioRepository.findScenarios(request, 2)).willReturn(List.of(scenario));
         given(mailScenarioRepository.countScenarios(request)).willReturn(3L);
@@ -117,7 +116,6 @@ class MailScenarioServiceTest {
                 .name("불합격 통지")
                 .category(MailScenarioCategory.CLUB_MEMBER)
                 .type(MailScenarioType.REJECT)
-                .scenarioCode("MEMBER_REJECT")
                 .subjectTemplate("subject")
                 .bodyTemplate("body")
                 .active(true)
@@ -139,25 +137,22 @@ class MailScenarioServiceTest {
                 "테스트 시나리오",
                 MailScenarioCategory.MAKERS,
                 MailScenarioType.FIRST_PASS,
-                "TEST_CODE",
                 "제목",
                 "본문",
                 true);
 
-        given(mailScenarioRepository.existsByScenarioCode(anyString())).willReturn(false);
         given(mailScenarioRepository.save(any())).willAnswer(invocation -> invocation.getArgument(0));
 
         MailScenarioResponse response = mailScenarioService.createScenario(request);
 
-        assertThat(response.scenarioCode()).isEqualTo("TEST_CODE");
+        assertThat(response.name()).isEqualTo("테스트 시나리오");
     }
 
     @Test
     void 사용자_변수가_포함된_템플릿은_등록할_수_없다() {
         // given
         MailScenarioRequest request = new MailScenarioRequest(
-                "안내", MailScenarioCategory.GENERAL, MailScenarioType.ETC,
-                "CUSTOM_VARIABLE", "안내 제목", "안내 링크: {link}", true);
+                "안내", MailScenarioCategory.GENERAL, MailScenarioType.ETC, "안내 제목", "안내 링크: {link}", true);
 
         // when & then
         assertThatThrownBy(() -> mailScenarioService.createScenario(request))
@@ -177,7 +172,6 @@ class MailScenarioServiceTest {
                 .name("기존")
                 .category(MailScenarioCategory.GENERAL)
                 .type(MailScenarioType.ETC)
-                .scenarioCode("CODE")
                 .subjectTemplate("기존 제목")
                 .bodyTemplate("본문")
                 .build();
@@ -186,13 +180,11 @@ class MailScenarioServiceTest {
                 "수정",
                 MailScenarioCategory.GENERAL,
                 MailScenarioType.ETC,
-                "CODE",
                 "안녕", 
                 "본문",
                 true);
 
         given(mailScenarioRepository.findById(scenarioId)).willReturn(Optional.of(existing));
-        given(mailScenarioRepository.existsByScenarioCodeAndIdNot(anyString(), any())).willReturn(false);
 
         MailScenarioResponse response = mailScenarioService.updateScenario(scenarioId, request);
 
@@ -209,7 +201,6 @@ class MailScenarioServiceTest {
                 .name("기존")
                 .category(MailScenarioCategory.GENERAL)
                 .type(MailScenarioType.ETC)
-                .scenarioCode("CODE")
                 .subjectTemplate("기존 제목")
                 .bodyTemplate("기존 본문")
                 .build();
@@ -218,7 +209,6 @@ class MailScenarioServiceTest {
                 "수정",
                 MailScenarioCategory.GENERAL,
                 MailScenarioType.ETC,
-                "CODE",
                 "안녕 {OLD_VAR}",
                 "본문",
                 true);

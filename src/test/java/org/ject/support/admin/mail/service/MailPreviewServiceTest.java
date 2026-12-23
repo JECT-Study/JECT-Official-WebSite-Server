@@ -146,7 +146,6 @@ class MailPreviewServiceTest extends UnitTestSupport {
                                   boolean active) {
         return MailScenario.builder()
                 .name("미리보기 템플릿")
-                .scenarioCode("PREVIEW")
                 .subjectTemplate(subject)
                 .bodyTemplate(body)
                 .active(active)

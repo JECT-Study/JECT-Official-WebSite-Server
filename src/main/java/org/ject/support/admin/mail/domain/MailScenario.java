@@ -38,9 +38,6 @@ public class MailScenario extends BaseTimeEntity {
     @Column(nullable = false)
     private MailScenarioType type;
 
-    @Column(name = "scenario_code", nullable = false, unique = true)
-    private String scenarioCode;
-
     @Column(name = "subject_template", nullable = false, columnDefinition = "TEXT")
     private String subjectTemplate;
 
@@ -54,14 +51,12 @@ public class MailScenario extends BaseTimeEntity {
     public MailScenario(String name,
                         MailScenarioCategory category,
                         MailScenarioType type,
-                        String scenarioCode,
                         String subjectTemplate,
                         String bodyTemplate,
                         Boolean active) {
         this.name = name;
         this.category = category;
         this.type = type;
-        this.scenarioCode = scenarioCode;
         this.subjectTemplate = subjectTemplate;
         this.bodyTemplate = bodyTemplate;
         this.active = active != null ? active : true;
@@ -73,14 +68,12 @@ public class MailScenario extends BaseTimeEntity {
     public void update(String name,
                        MailScenarioCategory category,
                        MailScenarioType type,
-                       String scenarioCode,
                        String subjectTemplate,
                        String bodyTemplate,
                        Boolean active) {
         this.name = name;
         this.category = category;
         this.type = type;
-        this.scenarioCode = scenarioCode;
         this.subjectTemplate = subjectTemplate;
         this.bodyTemplate = bodyTemplate;
         this.active = active != null ? active : this.active;

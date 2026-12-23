@@ -57,14 +57,12 @@ public class MailScenarioService {
 
     @Transactional
     public MailScenarioResponse createScenario(MailScenarioRequest request) {
-        validateScenarioCodeUniquenessForCreate(request.scenarioCode());
         validateTemplates(request.subjectTemplate(), request.bodyTemplate());
 
         MailScenario scenario = MailScenario.builder()
                 .name(request.name())
                 .category(request.category())
                 .type(request.type())
-                .scenarioCode(request.scenarioCode())
                 .subjectTemplate(request.subjectTemplate())
                 .bodyTemplate(request.bodyTemplate())
                 .active(request.active())
@@ -77,14 +75,12 @@ public class MailScenarioService {
     public MailScenarioResponse updateScenario(Long scenarioId, MailScenarioRequest request) {
         MailScenario scenario = findScenarioById(scenarioId);
 
-        validateScenarioCodeUniquenessForUpdate(scenarioId, request.scenarioCode());
         validateTemplates(request.subjectTemplate(), request.bodyTemplate());
 
         scenario.update(
                 request.name(),
                 request.category(),
                 request.type(),
-                request.scenarioCode(),
                 request.subjectTemplate(),
                 request.bodyTemplate(),
                 request.active()
@@ -102,22 +98,6 @@ public class MailScenarioService {
     private MailScenario findScenarioById(Long scenarioId) {
         return mailScenarioRepository.findById(scenarioId)
                 .orElseThrow(() -> new MailException(MailErrorCode.SCENARIO_NOT_FOUND));
-    }
-
-    private void validateScenarioCodeUniquenessForCreate(String scenarioCode) {
-        // 1. 동일한 시나리오 코드가 이미 존재하는지 확인합니다.
-        if (mailScenarioRepository.existsByScenarioCode(scenarioCode)) {
-            // 2. 중복 코드면 생성을 중단하고 예외를 발생시킵니다.
-            throw new MailException(MailErrorCode.DUPLICATE_SCENARIO_CODE);
-        }
-    }
-
-    private void validateScenarioCodeUniquenessForUpdate(Long scenarioId, String scenarioCode) {
-        // 1. 자기 자신을 제외한 다른 시나리오와 코드 중복 여부를 확인합니다.
-        if (mailScenarioRepository.existsByScenarioCodeAndIdNot(scenarioCode, scenarioId)) {
-            // 2. 중복 코드면 수정을 중단하고 예외를 발생시킵니다.
-            throw new MailException(MailErrorCode.DUPLICATE_SCENARIO_CODE);
-        }
     }
 
     private void validateTemplates(String subjectTemplate, String bodyTemplate) {

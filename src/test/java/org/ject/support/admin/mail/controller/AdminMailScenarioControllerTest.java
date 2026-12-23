@@ -69,7 +69,7 @@ class AdminMailScenarioControllerTest extends UnitTestSupport {
         // given
         MailScenarioResponse scenarioResponse = new MailScenarioResponse(
                 1L, "테스트 시나리오", MailScenarioCategory.CLUB_MEMBER, MailScenarioType.ETC,
-                "TEST_SCENARIO", "[JECT] {name}", "{name}", true, LocalDateTime.now());
+                "[JECT] {name}", "{name}", true, LocalDateTime.now());
         given(mailScenarioService.searchScenarios(
                 any(SearchMailScenarioRequest.class)
         )).willReturn(CursorPageResponse.of(List.of(scenarioResponse), 30, false, null, 1));
@@ -102,7 +102,7 @@ class AdminMailScenarioControllerTest extends UnitTestSupport {
         // given
         MailScenarioResponse scenarioResponse = new MailScenarioResponse(
                 1L, "테스트 시나리오", MailScenarioCategory.CLUB_MEMBER, MailScenarioType.REJECT,
-                "TEST_SCENARIO", "제목", "본문", true, LocalDateTime.now());
+                "제목", "본문", true, LocalDateTime.now());
         given(mailScenarioService.searchScenarios(
                 any(SearchMailScenarioRequest.class)
         )).willReturn(CursorPageResponse.of(List.of(scenarioResponse), 10, true, 1L, 11));
@@ -158,11 +158,11 @@ class AdminMailScenarioControllerTest extends UnitTestSupport {
     void createScenario() throws Exception {
         // given
         MailScenarioRequest request = new MailScenarioRequest(
-                "새 시나리오", MailScenarioCategory.CLUB_MEMBER, MailScenarioType.ETC, "NEW_SCENARIO",
+                "새 시나리오", MailScenarioCategory.CLUB_MEMBER, MailScenarioType.ETC,
                 "[JECT] {name}", "{name}", true);
         MailScenarioResponse response = new MailScenarioResponse(
                 1L, "새 시나리오", MailScenarioCategory.CLUB_MEMBER, MailScenarioType.ETC,
-                "NEW_SCENARIO", "[JECT] {name}", "{name}", true, LocalDateTime.now());
+                "[JECT] {name}", "{name}", true, LocalDateTime.now());
         given(mailScenarioService.createScenario(any(MailScenarioRequest.class))).willReturn(response);
 
         // w            hen & then
@@ -171,6 +171,7 @@ class AdminMailScenarioControllerTest extends UnitTestSupport {
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.data.name").value("새 시나리오"))
+                .andExpect(jsonPath("$.data.scenarioCode").doesNotExist())
                 .andExpect(jsonPath("$.data.category").value(MailScenarioCategory.CLUB_MEMBER.name()))
                 .andExpect(jsonPath("$.data.type").value(MailScenarioType.ETC.name()));
     }
@@ -181,11 +182,11 @@ class AdminMailScenarioControllerTest extends UnitTestSupport {
         // given
         Long scenarioId = 1L;
         MailScenarioRequest request = new MailScenarioRequest(
-                "수정 시나리오", MailScenarioCategory.MAKERS, MailScenarioType.FINAL_PASS, "UPDATED_SCENARIO",
+                "수정 시나리오", MailScenarioCategory.MAKERS, MailScenarioType.FINAL_PASS,
                 "[JECT] {name}", "{name}", false);
         MailScenarioResponse response = new MailScenarioResponse(
                 scenarioId, "수정 시나리오", MailScenarioCategory.MAKERS, MailScenarioType.FINAL_PASS,
-                "UPDATED_SCENARIO", "[JECT] {name}", "{name}", false, LocalDateTime.now());
+                "[JECT] {name}", "{name}", false, LocalDateTime.now());
         given(mailScenarioService.updateScenario(eq(scenarioId), any(MailScenarioRequest.class))).willReturn(response);
 
         // when & then
@@ -194,6 +195,7 @@ class AdminMailScenarioControllerTest extends UnitTestSupport {
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.name").value("수정 시나리오"))
+                .andExpect(jsonPath("$.data.scenarioCode").doesNotExist())
                 .andExpect(jsonPath("$.data.category").value(MailScenarioCategory.MAKERS.name()))
                 .andExpect(jsonPath("$.data.type").value(MailScenarioType.FINAL_PASS.name()))
                 .andExpect(jsonPath("$.data.customVariables").doesNotExist());
@@ -254,26 +256,10 @@ class AdminMailScenarioControllerTest extends UnitTestSupport {
     }
 
     @Test
-    @DisplayName("중복 시나리오 코드 생성 시 409 Conflict를 반환한다")
-    void createScenario_duplicateCode() throws Exception {
-        MailScenarioRequest request = new MailScenarioRequest(
-                "새 시나리오", MailScenarioCategory.CLUB_MEMBER, MailScenarioType.ETC, "DUP_CODE",
-                "[JECT] {name}", "{name}", true);
-        given(mailScenarioService.createScenario(any(MailScenarioRequest.class)))
-                .willThrow(new MailException(MailErrorCode.DUPLICATE_SCENARIO_CODE)); // MAIL-5, CONFLICT
-
-        mockMvc.perform(post("/admin/mails/scenarios")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.status").value("MAIL-5"));
-    }
-
-    @Test
     @DisplayName("허용되지 않은 템플릿 변수 사용 시 400 Bad Request를 반환한다")
     void createScenario_unsupportedTemplateVariable() throws Exception {
         MailScenarioRequest request = new MailScenarioRequest(
-                "새 시나리오", MailScenarioCategory.CLUB_MEMBER, MailScenarioType.ETC, "NEW_SCENARIO",
+                "새 시나리오", MailScenarioCategory.CLUB_MEMBER, MailScenarioType.ETC,
                 "[JECT] {UNKNOWN}", "{name}", true);
         given(mailScenarioService.createScenario(any(MailScenarioRequest.class)))
                 .willThrow(new MailException(MailErrorCode.UNSUPPORTED_TEMPLATE_VARIABLE)); // MAIL-3, BAD_REQUEST
@@ -289,7 +275,7 @@ class AdminMailScenarioControllerTest extends UnitTestSupport {
     @DisplayName("잘못된 템플릿 문법 사용 시 400 Bad Request를 반환한다")
     void createScenario_invalidTemplateSyntax() throws Exception {
         MailScenarioRequest request = new MailScenarioRequest(
-                "새 시나리오", MailScenarioCategory.CLUB_MEMBER, MailScenarioType.ETC, "NEW_SCENARIO",
+                "새 시나리오", MailScenarioCategory.CLUB_MEMBER, MailScenarioType.ETC,
                 "[JECT] {UNCLOSED", "{name}", true);
         given(mailScenarioService.createScenario(any(MailScenarioRequest.class)))
                 .willThrow(new MailException(MailErrorCode.INVALID_TEMPLATE_SYNTAX)); // MAIL-2, BAD_REQUEST
