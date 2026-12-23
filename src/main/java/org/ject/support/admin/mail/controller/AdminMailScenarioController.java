@@ -2,6 +2,7 @@ package org.ject.support.admin.mail.controller;
 
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.ject.support.admin.mail.dto.DeleteMailScenariosRequest;
 import org.ject.support.admin.mail.dto.MailScenarioRequest;
 import org.ject.support.admin.mail.dto.MailScenarioResponse;
 import org.ject.support.admin.mail.dto.MailScenarioVariableResponse;
@@ -57,6 +58,13 @@ public class AdminMailScenarioController implements AdminMailScenarioApiSpec {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteScenario(@PathVariable Long scenarioId) {
         mailScenarioService.deleteScenario(scenarioId);
+    }
+
+    // 선택한 메일 템플릿 일괄 삭제
+    @Override
+    @DeleteMapping
+    public int deleteScenarios(@RequestBody @Valid DeleteMailScenariosRequest request) {
+        return mailScenarioService.deleteScenarios(request);
     }
 
     @Override

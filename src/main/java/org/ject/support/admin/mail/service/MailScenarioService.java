@@ -6,6 +6,7 @@ import lombok.RequiredArgsConstructor;
 import org.ject.support.admin.mail.domain.MailScenario;
 import org.ject.support.admin.mail.domain.MailScenarioRepository;
 import org.ject.support.admin.mail.domain.ReservedMailVariable;
+import org.ject.support.admin.mail.dto.DeleteMailScenariosRequest;
 import org.ject.support.admin.mail.dto.MailScenarioRequest;
 import org.ject.support.admin.mail.dto.MailScenarioResponse;
 import org.ject.support.admin.mail.dto.MailScenarioVariableResponse;
@@ -93,6 +94,18 @@ public class MailScenarioService {
     public void deleteScenario(Long scenarioId) {
         MailScenario scenario = findScenarioById(scenarioId);
         mailScenarioRepository.delete(scenario);
+    }
+
+    // 존재하는 메일 템플릿 일괄 삭제 및 삭제 개수 반환
+    @Transactional
+    public int deleteScenarios(DeleteMailScenariosRequest request) {
+        List<Long> scenarioIds = request.scenarioIds();
+        if (scenarioIds.stream().distinct().count() != scenarioIds.size()) {
+            throw new MailException(MailErrorCode.DUPLICATE_SCENARIO_ID);
+        }
+        List<MailScenario> scenarios = mailScenarioRepository.findAllById(scenarioIds);
+        mailScenarioRepository.deleteAll(scenarios);
+        return scenarios.size();
     }
 
     private MailScenario findScenarioById(Long scenarioId) {

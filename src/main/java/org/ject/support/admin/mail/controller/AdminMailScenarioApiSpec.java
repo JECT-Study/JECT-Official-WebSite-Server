@@ -3,6 +3,7 @@ package org.ject.support.admin.mail.controller;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import org.ject.support.admin.mail.dto.DeleteMailScenariosRequest;
 import org.ject.support.admin.mail.dto.MailScenarioRequest;
 import org.ject.support.admin.mail.dto.MailScenarioResponse;
 import org.ject.support.admin.mail.dto.MailScenarioVariableResponse;
@@ -31,6 +32,9 @@ public interface AdminMailScenarioApiSpec {
 
     @Operation(summary = "시나리오 삭제", description = "메일 발송 시나리오를 삭제합니다.")
     void deleteScenario(@PathVariable Long scenarioId);
+
+    @Operation(summary = "메일 템플릿 다건 삭제")
+    int deleteScenarios(@RequestBody @Valid DeleteMailScenariosRequest request);
 
     @Operation(summary = "시나리오 변수 목록 조회", description = "시나리오에서 사용할 시스템 변수 목록을 조회합니다.")
     MailScenarioVariableResponse getVariablesByScenario(@PathVariable Long scenarioId);
