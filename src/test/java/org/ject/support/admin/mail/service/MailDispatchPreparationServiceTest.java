@@ -157,18 +157,16 @@ class MailDispatchPreparationServiceTest extends UnitTestSupport {
     }
 
     @Test
-    @DisplayName("제목이 공백을 제외하고 2자 미만이면 발송 계획을 생성하지 않는다")
-    void 제목이_공백을_제외하고_2자_미만이면_발송_계획을_생성하지_않는다() {
+    @DisplayName("치환 전 제목이 공백을 포함해 2자 미만이면 발송 계획을 생성하지 않는다")
+    void 치환_전_제목이_공백을_포함해_2자_미만이면_발송_계획을_생성하지_않는다() {
         // given
         given(mailScenarioRepository.findById(1L)).willReturn(Optional.of(scenario("제목", "본문")));
         given(recruitRepository.existsById(2L)).willReturn(true);
-        given(applyRepository.findAllByIdAndStatusWithApplicantRecruitAndForm(
-                List.of(20L), ApplyStatus.SUBMITTED)).willReturn(List.of(apply(20L, 2L,
-                "applicant@ject.kr", "홍길동")));
+
 
         // when & then
         assertThatThrownBy(() -> mailDispatchPreparationService.prepare(
-                new SendMailDispatchRequest(2L, 1L, List.of(20L), "  ?  "),
+                new SendMailDispatchRequest(2L, 1L, List.of(20L), "?"),
                 3L,
                 "dispatch-key"))
                 .isInstanceOf(MailException.class)
@@ -177,14 +175,12 @@ class MailDispatchPreparationServiceTest extends UnitTestSupport {
     }
 
     @Test
-    @DisplayName("제목이 공백을 제외하고 40자를 초과하면 발송 계획을 생성하지 않는다")
-    void 제목이_공백을_제외하고_40자를_초과하면_발송_계획을_생성하지_않는다() {
+    @DisplayName("치환 전 제목이 공백을 포함해 40자를 초과하면 발송 계획을 생성하지 않는다")
+    void 치환_전_제목이_공백을_포함해_40자를_초과하면_발송_계획을_생성하지_않는다() {
         // given
         given(mailScenarioRepository.findById(1L)).willReturn(Optional.of(scenario("제목", "본문")));
         given(recruitRepository.existsById(2L)).willReturn(true);
-        given(applyRepository.findAllByIdAndStatusWithApplicantRecruitAndForm(
-                List.of(20L), ApplyStatus.SUBMITTED)).willReturn(List.of(apply(20L, 2L,
-                "applicant@ject.kr", "홍길동")));
+
 
         // when & then
         assertThatThrownBy(() -> mailDispatchPreparationService.prepare(
@@ -197,8 +193,8 @@ class MailDispatchPreparationServiceTest extends UnitTestSupport {
     }
 
     @Test
-    @DisplayName("제목에 공백이 포함되어도 공백을 제외한 길이로 검증한다")
-    void 제목에_공백이_포함되어도_공백을_제외한_길이로_검증한다() {
+    @DisplayName("제목은 공백을 포함해 40자까지 허용한다")
+    void 제목은_공백을_포함해_40자까지_허용한다() {
         // given
         given(mailScenarioRepository.findById(1L)).willReturn(Optional.of(scenario("제목", "본문")));
         given(recruitRepository.existsById(2L)).willReturn(true);
@@ -208,14 +204,14 @@ class MailDispatchPreparationServiceTest extends UnitTestSupport {
 
         // when
         MailDispatchPlan plan = mailDispatchPreparationService.prepare(
-                new SendMailDispatchRequest(2L, 1L, List.of(20L), "가 ".repeat(40)),
+                new SendMailDispatchRequest(2L, 1L, List.of(20L), "가 ".repeat(20)),
                 3L,
                 "dispatch-key");
 
         // then
         assertThat(plan.targets()).singleElement()
                 .extracting(MailDispatchPlan.Target::subject)
-                .isEqualTo("가 ".repeat(40).trim());
+                .isEqualTo("가 ".repeat(20).trim());
     }
 
     @Test

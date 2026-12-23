@@ -20,6 +20,9 @@ public class MailTemplateRenderService {
     public void validate(String subjectTemplate, String bodyTemplate) {
         mailTemplateValidator.validateSyntax(subjectTemplate);
         mailTemplateValidator.validateSyntax(bodyTemplate);
+        if (subjectTemplate.isBlank() || subjectTemplate.length() < 2 || subjectTemplate.length() > 40) {
+            throw new MailException(MailErrorCode.INVALID_SUBJECT);
+        }
         mailTemplateValidator.validateAllowedPlaceholders(subjectTemplate);
         mailTemplateValidator.validateAllowedPlaceholders(bodyTemplate);
     }
@@ -28,20 +31,9 @@ public class MailTemplateRenderService {
                                String subjectTemplate,
                                String bodyTemplate) {
         Map<String, Object> variables = buildVariables(apply);
-        String subject = normalizeSubject(render(subjectTemplate, variables, apply.getId()));
+        String subject = render(subjectTemplate, variables, apply.getId()).trim();
         String body = render(bodyTemplate, variables, apply.getId());
         return new RenderedMail(subject, body);
-    }
-
-    private String normalizeSubject(String subject) {
-        String normalizedSubject = subject.trim();
-        long lengthWithoutWhitespace = normalizedSubject.codePoints()
-                .filter(character -> !Character.isWhitespace(character))
-                .count();
-        if (lengthWithoutWhitespace < 2 || lengthWithoutWhitespace > 40) {
-            throw new MailException(MailErrorCode.INVALID_SUBJECT);
-        }
-        return normalizedSubject;
     }
 
     // 지원자 이름과 지원한 공고 제목을 시스템 변수로 매핑
