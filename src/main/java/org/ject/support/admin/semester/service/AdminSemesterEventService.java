@@ -8,6 +8,7 @@ import static org.ject.support.domain.recruit.exception.SemesterErrorCode.NOT_FO
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
+import java.util.stream.Stream;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.ject.support.admin.semester.dto.CreateSemesterEventRequest;
@@ -41,20 +42,25 @@ public class AdminSemesterEventService {
         return SemesterEventsResponse.from(type, events);
     }
 
-    // 기수별 행사 추가와 수정
+    // 기수별 행사 추가, 수정과 삭제를 한 트랜잭션으로 처리
     @Transactional
     public void editEvents(Long semesterId, EditSemesterEventsRequest request) {
         List<CreateSemesterEventRequest> created = request.createdOrEmpty();
         List<UpdateSemesterEventRequest> updated = request.updatedOrEmpty();
+        List<Long> deleted = request.deletedOrEmpty();
 
-        // 기수 및 타입별 생성 가능 개수 검증
+        // 기수 및 수정과 삭제 대상의 중복과 범위 검증
         validateSemester(semesterId);
-        validateEventLimit(semesterId, request.type(), created.size());
+        List<Long> eventIds = Stream.concat(updated.stream().map(UpdateSemesterEventRequest::id), deleted.stream())
+                .toList();
+        if (eventIds.stream().distinct().count() != eventIds.size()) {
+            throw new SemesterException(DUPLICATED_SEMESTER_EVENT_ID);
+        }
+        Map<Long, SemesterEvent> eventsById = getEventsForEdit(semesterId, request.type(), eventIds);
+        validateEventLimit(semesterId, request.type(), created.size(), deleted.size());
 
-        // 수정 요청의 중복과 대상 범위 검증
-        validateDuplicatedIds(updated);
-        Map<Long, SemesterEvent> eventsById =
-                findUpdateEvents(semesterId, request.type(), updated);
+        // 기존 행사 소프트 삭제
+        semesterEventRepository.deleteAll(deleted.stream().map(eventsById::get).toList());
 
         // 신규 행사 생성 및 저장
         List<SemesterEvent> createdEvents = created
@@ -89,27 +95,12 @@ public class AdminSemesterEventService {
         }
     }
 
-    // 동일 행사에 대한 중복 수정 방지
-    private void validateDuplicatedIds(List<UpdateSemesterEventRequest> updated) {
-        long distinctIdCount = updated.stream()
-                .map(UpdateSemesterEventRequest::id)
-                .distinct()
-                .count();
-
-        if (distinctIdCount != updated.size()) {
-            throw new SemesterException(DUPLICATED_SEMESTER_EVENT_ID);
-        }
-    }
-
-    // 요청한 기수에 속한 수정 대상 행사 일괄 조회
-    private Map<Long, SemesterEvent> findUpdateEvents(Long semesterId, SemesterEventType type, List<UpdateSemesterEventRequest> updated) {
-        if (updated.isEmpty()) {
+    // 요청한 기수와 유형에 속한 수정 및 삭제 대상 일괄 조회
+    private Map<Long, SemesterEvent> getEventsForEdit(Long semesterId, SemesterEventType type, List<Long> eventIds) {
+        if (eventIds.isEmpty()) {
             return Map.of();
         }
 
-        List<Long> eventIds = updated.stream()
-                .map(UpdateSemesterEventRequest::id)
-                .toList();
         List<SemesterEvent> events = semesterEventRepository
                 .findAllByIdInAndSemesterIdAndType(eventIds, semesterId, type);
 
@@ -122,14 +113,14 @@ public class AdminSemesterEventService {
     }
 
     // 기수와 행사 타입별 최대 등록 개수 검증
-    private void validateEventLimit(Long semesterId, SemesterEventType type, int createdCount) {
+    private void validateEventLimit(Long semesterId, SemesterEventType type, int createdCount, int deletedCount) {
         if (createdCount == 0) {
             return;
         }
 
         long currentCount = semesterEventRepository.countBySemesterIdAndType(semesterId, type);
 
-        if (currentCount + createdCount > MAX_EVENT_COUNT_PER_TYPE) {
+        if (currentCount - deletedCount + createdCount > MAX_EVENT_COUNT_PER_TYPE) {
             throw new SemesterException(EXCEEDED_SEMESTER_EVENT_LIMIT);
         }
     }

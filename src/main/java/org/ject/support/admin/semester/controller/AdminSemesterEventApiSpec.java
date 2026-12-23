@@ -23,7 +23,7 @@ public interface AdminSemesterEventApiSpec {
 
     @Operation(
             summary = "기수별 행사 일괄 편집",
-            description = "선택한 기수의 행사 추가와 이름 수정을 원자적으로 처리합니다.")
+            description = "선택한 기수의 행사 추가·수정·삭제를 한 트랜잭션으로 처리합니다.")
     void editEvents(
             @PathVariable Long semesterId,
             @RequestBody @Valid EditSemesterEventsRequest request

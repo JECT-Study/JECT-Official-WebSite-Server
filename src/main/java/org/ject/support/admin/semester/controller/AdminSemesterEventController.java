@@ -32,7 +32,7 @@ public class AdminSemesterEventController implements AdminSemesterEventApiSpec {
         return adminSemesterEventService.getEvents(semesterId, type);
     }
 
-    // 선택한 기수의 행사 추가 및 이름 수정
+    // 선택한 기수의 행사 추가, 이름 수정 및 삭제
     @Override
     @PostMapping
     public void editEvents(

@@ -27,6 +27,8 @@ import org.ject.support.common.response.ResponseWrapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
@@ -87,7 +89,7 @@ class AdminSemesterEventControllerTest extends UnitTestSupport {
         EditSemesterEventsRequest request = new EditSemesterEventsRequest(
                 EVENT,
                 List.of(new CreateSemesterEventRequest("최종 발표")),
-                List.of(new UpdateSemesterEventRequest(1L, "사전 오리엔테이션"))
+                List.of(new UpdateSemesterEventRequest(1L, "사전 오리엔테이션")), null
         );
 
         // when, then
@@ -105,10 +107,10 @@ class AdminSemesterEventControllerTest extends UnitTestSupport {
     }
 
     @Test
-    @DisplayName("추가와 수정 목록이 모두 없으면 기수 행사를 변경하지 않는다")
-    void 추가와_수정_목록이_모두_없으면_기수_행사를_변경하지_않는다() throws Exception {
+    @DisplayName("추가와 수정과 삭제 목록이 모두 없으면 기수 행사를 변경하지 않는다")
+    void 추가와_수정과_삭제_목록이_모두_없으면_기수_행사를_변경하지_않는다() throws Exception {
         // given
-        EditSemesterEventsRequest request = new EditSemesterEventsRequest(EVENT, null, null);
+        EditSemesterEventsRequest request = new EditSemesterEventsRequest(EVENT, null, null, null);
 
         // when, then
         mockMvc.perform(post("/admin/semesters/{semesterId}/events", 4L)
@@ -123,7 +125,7 @@ class AdminSemesterEventControllerTest extends UnitTestSupport {
     @DisplayName("변경 목록이 비어 있으면 기수 행사를 변경하지 않는다")
     void 변경_목록이_비어_있으면_기수_행사를_변경하지_않는다() throws Exception {
         // given
-        EditSemesterEventsRequest request = new EditSemesterEventsRequest(EVENT, List.of(), null);
+        EditSemesterEventsRequest request = new EditSemesterEventsRequest(EVENT, List.of(), null, null);
 
         // when, then
         mockMvc.perform(post("/admin/semesters/{semesterId}/events", 4L)
@@ -138,7 +140,7 @@ class AdminSemesterEventControllerTest extends UnitTestSupport {
     @DisplayName("필수값이 없으면 기수 행사를 변경하지 않는다")
     void 필수값이_없으면_기수_행사를_변경하지_않는다() throws Exception {
         // given
-        EditSemesterEventsRequest request = new EditSemesterEventsRequest(EVENT, List.of(new CreateSemesterEventRequest(" ")), null);
+        EditSemesterEventsRequest request = new EditSemesterEventsRequest(EVENT, List.of(new CreateSemesterEventRequest(" ")), null, null);
 
         // when, then
         mockMvc.perform(post("/admin/semesters/{semesterId}/events", 4L)
@@ -159,4 +161,32 @@ class AdminSemesterEventControllerTest extends UnitTestSupport {
 
         verify(adminSemesterEventService).deleteEvent(4L, 1L);
     }
+
+    @Test
+    @DisplayName("삭제 목록만 전달해도 행사 편집을 요청할 수 있다")
+    void 삭제_목록만_전달해도_행사_편집을_요청할_수_있다() throws Exception {
+        // given
+        var request = new EditSemesterEventsRequest(EVENT, null, null, List.of(1L, 2L));
+
+        // when & then
+        mockMvc.perform(post("/admin/semesters/{semesterId}/events", 4L)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("SUCCESS"));
+        verify(adminSemesterEventService).editEvents(4L, request);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"[]", "[null]"})
+    @DisplayName("삭제 목록이 비어 있거나 ID가 null이면 행사 편집을 거부한다")
+    void 삭제_목록이_비어_있거나_ID가_null이면_행사_편집을_거부한다(String deleted) throws Exception {
+        // when & then
+        mockMvc.perform(post("/admin/semesters/{semesterId}/events", 4L)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"type\":\"EVENT\",\"deleted\":" + deleted + "}"))
+                .andExpect(status().isBadRequest());
+        verify(adminSemesterEventService, never()).editEvents(any(), any());
+    }
+
 }
