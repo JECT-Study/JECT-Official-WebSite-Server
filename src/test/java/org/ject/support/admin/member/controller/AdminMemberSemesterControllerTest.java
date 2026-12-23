@@ -8,11 +8,13 @@ import static org.ject.support.domain.member.fixture.SemesterActivityFixture.sem
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import jakarta.persistence.EntityManager;
 import java.util.Comparator;
 import java.util.List;
@@ -46,6 +48,7 @@ import org.ject.support.testconfig.AuthenticatedUser;
 import org.ject.support.testconfig.IntegrationTest;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -455,10 +458,10 @@ class AdminMemberSemesterControllerTest {
 		MemberActivity memberActivity = saveMemberSemesterActivity(
 			uniqueEmail("edit"), semester.getId(), currentTeam.getId(), JobFamily.BE,
 			RecruitTypeDetail.REGULAR, CareerDetails.EMPLOYEE, ExperiencePeriod.ONE_TO_TWO);
-		EditMemberSemesterRequest request = editMemberSemesterRequest(changedTeam.getId());
+		EditMemberSemesterRequest request = editMemberSemesterRequest(semester.getId(), changedTeam.getId());
 
 		// when
-		mockMvc.perform(patch("/admin/members/semester/{memberActivityId}", memberActivity.getId())
+		mockMvc.perform(put("/admin/members/semester/{memberActivityId}", memberActivity.getId())
 				.contentType(MediaType.APPLICATION_JSON)
 				.content(objectMapper.writeValueAsString(request)))
 			.andExpect(status().isOk())
@@ -484,9 +487,9 @@ class AdminMemberSemesterControllerTest {
 	@Test
 	@DisplayName("존재하지 않는 일반 구성원의 활동정보는 수정할 수 없다")
 	void 존재하지_않는_일반_구성원의_활동정보는_수정할_수_없다() throws Exception {
-		EditMemberSemesterRequest request = editMemberSemesterRequest(null);
+		EditMemberSemesterRequest request = editMemberSemesterRequest(1L, null);
 
-		mockMvc.perform(patch("/admin/members/semester/{memberActivityId}", Long.MAX_VALUE)
+		mockMvc.perform(put("/admin/members/semester/{memberActivityId}", Long.MAX_VALUE)
 				.contentType(MediaType.APPLICATION_JSON)
 				.content(objectMapper.writeValueAsString(request)))
 			.andExpect(status().isNotFound())
@@ -662,10 +665,62 @@ class AdminMemberSemesterControllerTest {
 		);
 	}
 
-	private EditMemberSemesterRequest editMemberSemesterRequest(Long teamId) {
+
+	@ParameterizedTest
+	@ValueSource(strings = {"name", "email", "phoneNumber"})
+	@DisplayName("필수 개인정보가 null이면 구성원 수정을 거부한다")
+	void 필수_개인정보가_null이면_구성원_수정을_거부한다(String field) throws Exception {
+		// given
+		ObjectNode request = objectMapper.valueToTree(editMemberSemesterRequest(1L, null));
+		request.putNull(field);
+
+		// when & then
+		mockMvc.perform(put("/admin/members/semester/{memberActivityId}", 1L)
+				.contentType(MediaType.APPLICATION_JSON)
+				.content(objectMapper.writeValueAsString(request)))
+			.andExpect(status().isBadRequest())
+			.andExpect(jsonPath("$.status").value("GLOBAL-15"));
+	}
+
+	@Test
+	@DisplayName("일반 구성원 선택값이 null이면 팀 소속과 기존 정보를 초기화한다")
+	void 일반_구성원_선택값이_null이면_팀_소속과_기존_정보를_초기화한다() throws Exception {
+		// given
+		Semester semester = saveSemester();
+		Team team = saveTeam(semester.getId(), "기존팀");
+		MemberActivity activity = saveMemberSemesterActivity(uniqueEmail("clear"), semester.getId(), team.getId(),
+			JobFamily.BE, RecruitTypeDetail.REGULAR, CareerDetails.EMPLOYEE, ExperiencePeriod.ONE_TO_TWO);
+		ObjectNode request = objectMapper.valueToTree(editMemberSemesterRequest(semester.getId(), null));
+		for (String field : List.of("teamId", "experiencePeriod", "memo", "interestedDomains", "region",
+			"activityCertNumber", "firstReview", "secondReview")) {
+			request.putNull(field);
+		}
+
+		// when
+		mockMvc.perform(put("/admin/members/semester/{memberActivityId}", activity.getId())
+				.contentType(MediaType.APPLICATION_JSON)
+				.content(objectMapper.writeValueAsString(request)))
+			.andExpect(status().isOk());
+		entityManager.flush();
+		entityManager.clear();
+
+		// then
+		mockMvc.perform(get("/admin/members/semester/{memberActivityId}", activity.getId()))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.data.region").value(nullValue()))
+			.andExpect(jsonPath("$.data.interestedDomains").isEmpty())
+			.andExpect(jsonPath("$.data.team").value(nullValue()))
+			.andExpect(jsonPath("$.data.experiencePeriod").value(nullValue()))
+			.andExpect(jsonPath("$.data.memo").value(nullValue()))
+			.andExpect(jsonPath("$.data.activityCertNumber").value(nullValue()))
+			.andExpect(jsonPath("$.data.firstReview").value(nullValue()))
+			.andExpect(jsonPath("$.data.secondReview").value(nullValue()));
+	}
+
+	private EditMemberSemesterRequest editMemberSemesterRequest(Long semesterId, Long teamId) {
 		return new EditMemberSemesterRequest(
-			"수정구성원", null, null, JobFamily.FE, RecruitTypeDetail.REFILL, ActivityStatus.COMPLETED,
-			CareerDetails.JOB_SEEKER, null, teamId, ExperiencePeriod.THREE_TO_FOUR, "수정된 활동정보",
+			"수정구성원", uniqueEmail("edited"), "01012345678", JobFamily.FE, RecruitTypeDetail.REFILL, ActivityStatus.COMPLETED,
+			CareerDetails.JOB_SEEKER, semesterId, teamId, ExperiencePeriod.THREE_TO_FOUR, "수정된 활동정보",
 			List.of("커머스", "핀테크"), Region.BUSAN, "SEMESTER-EDIT", "https://review/1", null
 		);
 	}

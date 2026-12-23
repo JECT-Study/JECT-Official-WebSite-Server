@@ -33,19 +33,19 @@ class MemberTest {
 	}
 
 	@Test
-	@DisplayName("입력한 기본정보만 변경되고 입력하지 않은 기본정보는 유지된다")
-	void 입력한_기본정보만_변경되고_입력하지_않은_기본정보는_유지된다() {
+	@DisplayName("입력한 기본정보로 변경하고 null인 선택값은 초기화한다")
+	void 입력한_기본정보로_변경하고_null인_선택값은_초기화한다() {
 		// given
 		Member member = member().build();
 		// when
-		member.update("수정된이름", null, null, Region.BUSAN, null);
+		member.update("수정된이름", "member@test.com", "01012345678", null, null);
 
 		// then
 		assertThat(member.getName()).isEqualTo("수정된이름");
-		assertThat(member.getRegion()).isEqualTo(Region.BUSAN);
+		assertThat(member.getRegion()).isNull();
 		assertThat(member.getEmail()).isEqualTo("member@test.com");
 		assertThat(member.getPhoneNumber()).isEqualTo("01012345678");
-		assertThat(member.getInterestedDomains()).containsExactly("커머스");
+		assertThat(member.getInterestedDomains()).isNull();
 	}
 
 	@Test
@@ -54,7 +54,7 @@ class MemberTest {
 		// given
 		Member member = member().interestedDomains(List.of("커머스")).build();
 		// when
-		member.update(null, null, null, null, List.of("핀테크", "헬스케어"));
+		member.update("김젝트", "member@test.com", "01012345678", null, List.of("핀테크", "헬스케어"));
 
 		// then
 		assertThat(member.getInterestedDomains()).containsExactly("핀테크", "헬스케어");

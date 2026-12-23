@@ -3,6 +3,7 @@ package org.ject.support.admin.member.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.never;
 import static org.mockito.BDDMockito.verify;
 
@@ -71,7 +72,7 @@ class AdminMemberSupportersUseCaseTest {
 			org.mockito.ArgumentMatchers.eq(memberActivityId), activityCaptor.capture(),
 			org.mockito.ArgumentMatchers.eq(request.activityCertNumber()),
 			org.mockito.ArgumentMatchers.eq(request.activityStatus()));
-		verify(adminMemberService).editMember(org.mockito.ArgumentMatchers.eq(memberId), memberCaptor.capture());
+		verify(adminMemberService).editMemberSupporters(eq(memberId), memberCaptor.capture());
 		assertThat(memberCaptor.getValue().name()).isEqualTo(request.name());
 		assertThat(memberCaptor.getValue().phoneNumber()).isEqualTo(request.phoneNumber());
 		assertThat(memberCaptor.getValue().email()).isEqualTo(request.email());
@@ -97,7 +98,7 @@ class AdminMemberSupportersUseCaseTest {
 		assertThatThrownBy(() -> adminMemberSupportersUseCase.editMemberSupporters(memberActivityId, request))
 			.isInstanceOf(IllegalStateException.class)
 			.hasMessage("활동정보 수정 실패");
-		verify(adminMemberService, never()).editMember(
+		verify(adminMemberService, never()).editMemberSupporters(
 			org.mockito.ArgumentMatchers.anyLong(), org.mockito.ArgumentMatchers.any(EditMemberCommand.class));
 	}
 

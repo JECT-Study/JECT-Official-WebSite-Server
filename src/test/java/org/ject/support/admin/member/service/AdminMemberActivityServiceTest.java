@@ -276,7 +276,7 @@ class AdminMemberActivityServiceTest {
 	}
 
 	private EditMemberSupportersActivityCommand emptySupportersActivityCommand() {
-		return new EditMemberSupportersActivityCommand(null, null, null, null, null);
+		return new EditMemberSupportersActivityCommand(JobFamily.OPS, RecruitTypeDetail.REGULAR, null, null, null);
 	}
 
 	private MemberActivity supportersActivity(ActivityStatus activityStatus) {
@@ -344,15 +344,15 @@ class AdminMemberActivityServiceTest {
 	}
 
 	private EditMemberActivityCommand emptyActivityCommand() {
-		return new EditMemberActivityCommand(null, null, null, null, null);
+		return new EditMemberActivityCommand(JobFamily.FE, CareerDetails.EMPLOYEE, RecruitTypeDetail.REGULAR, null, null);
 	}
 
 	private EditMemberSemesterCommand emptySemesterCommand() {
-		return new EditMemberSemesterCommand(null, null, null, null, null);
+		return new EditMemberSemesterCommand(1L, null, null, null, null);
 	}
 
 	private EditMemberMakersCommand emptyMakersCommand() {
-		return new EditMemberMakersCommand(null, null, null, null, null, null, null, null, null);
+		return new EditMemberMakersCommand(MakersTeam.TEAM_1, null, null, null, CareerLevel.JUNIOR, null, null, null, null);
 	}
 
     @Test

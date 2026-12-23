@@ -6,12 +6,13 @@ import static org.ject.support.domain.member.fixture.SemesterActivityFixture.sem
 import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import jakarta.persistence.EntityManager;
 import java.util.List;
 import java.util.Set;
@@ -32,6 +33,8 @@ import org.ject.support.testconfig.AuthenticatedUser;
 import org.ject.support.testconfig.IntegrationTest;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.junit.jupiter.params.ParameterizedTest;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
@@ -242,7 +245,7 @@ class AdminMemberSupportersControllerTest {
 		UpdateMemberSupportersRequest request = updateMemberSupportersRequest("수정된이름", uniqueEmail("edited"));
 
 		// when
-		mockMvc.perform(patch("/admin/members/supporters/{memberActivityId}", memberActivity.getId())
+		mockMvc.perform(put("/admin/members/supporters/{memberActivityId}", memberActivity.getId())
 				.contentType(MediaType.APPLICATION_JSON)
 				.content(objectMapper.writeValueAsString(request)))
 			.andExpect(status().isOk())
@@ -270,7 +273,7 @@ class AdminMemberSupportersControllerTest {
 		UpdateMemberSupportersRequest request = updateMemberSupportersRequest("수정된이름", uniqueEmail("not-found"));
 
 		// when & then
-		mockMvc.perform(patch("/admin/members/supporters/{memberActivityId}", 999999999L)
+		mockMvc.perform(put("/admin/members/supporters/{memberActivityId}", 999999999L)
 				.contentType(MediaType.APPLICATION_JSON)
 				.content(objectMapper.writeValueAsString(request)))
 			.andExpect(status().isNotFound())
@@ -473,6 +476,56 @@ class AdminMemberSupportersControllerTest {
 
 		assertThat(activities).hasSize(1);
 		return activities.get(0);
+	}
+
+
+	@ParameterizedTest
+	@ValueSource(strings = {"name", "email", "phoneNumber"})
+	@DisplayName("필수 개인정보가 null이면 구성원 수정을 거부한다")
+	void 필수_개인정보가_null이면_구성원_수정을_거부한다(String field) throws Exception {
+		// given
+		ObjectNode request = objectMapper.valueToTree(updateMemberSupportersRequest("수정된이름", uniqueEmail("required")));
+		request.putNull(field);
+
+		// when & then
+		mockMvc.perform(put("/admin/members/supporters/{memberActivityId}", 1L)
+				.contentType(MediaType.APPLICATION_JSON)
+				.content(objectMapper.writeValueAsString(request)))
+			.andExpect(status().isBadRequest())
+			.andExpect(jsonPath("$.status").value("GLOBAL-15"));
+	}
+
+	@Test
+	@DisplayName("서포터즈 선택값을 초기화해도 요청에 없는 개인정보는 유지한다")
+	void 서포터즈_선택값을_초기화해도_요청에_없는_개인정보는_유지한다() throws Exception {
+		// given
+		MemberActivity activity = saveSupportersActivity(uniqueEmail("clear"), ActivityStatus.ACTIVE);
+		activity.updateSupportersActivity(JobFamily.OPS, RecruitTypeDetail.REGULAR, LocalDate.of(2026, 1, 1),
+			LocalDate.of(2026, 12, 31), "기존 비고", "SP-001");
+		Member member = memberRepository.findById(activity.getMemberId()).orElseThrow();
+		var region = member.getRegion();
+		List<String> domains = List.copyOf(member.getInterestedDomains());
+		ObjectNode request = objectMapper.valueToTree(updateMemberSupportersRequest("수정된이름", uniqueEmail("cleared")));
+		for (String field : List.of("startDate", "endDate", "activityCertNumber", "memo")) request.putNull(field);
+
+		// when
+		mockMvc.perform(put("/admin/members/supporters/{memberActivityId}", activity.getId())
+				.contentType(MediaType.APPLICATION_JSON)
+				.content(objectMapper.writeValueAsString(request)))
+			.andExpect(status().isOk());
+		entityManager.flush();
+		entityManager.clear();
+
+		// then
+		Member unchanged = memberRepository.findById(activity.getMemberId()).orElseThrow();
+		assertThat(unchanged.getRegion()).isEqualTo(region);
+		assertThat(unchanged.getInterestedDomains()).containsExactlyElementsOf(domains);
+		mockMvc.perform(get("/admin/members/supporters/{memberActivityId}", activity.getId()))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.data.startDate").value(nullValue()))
+			.andExpect(jsonPath("$.data.endDate").value(nullValue()))
+			.andExpect(jsonPath("$.data.activityCertNumber").value(nullValue()))
+			.andExpect(jsonPath("$.data.memo").value(nullValue()));
 	}
 
 	private MemberActivity saveSupportersActivity(String email, ActivityStatus activityStatus) {
