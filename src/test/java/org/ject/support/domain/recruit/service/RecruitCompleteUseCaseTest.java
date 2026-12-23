@@ -37,6 +37,7 @@ import org.ject.support.testconfig.QueryDslTestConfig;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.validation.ValidationAutoConfiguration;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
@@ -132,6 +133,34 @@ class RecruitCompleteUseCaseTest extends TestSupport {
         });
         assertThatThrownBy(() -> useCase.completeRecruit(recruitId))
                 .hasFieldOrPropertyWithValue("errorCode", RecruitErrorCode.ALREADY_CLOSED);
+    }
+
+    @ParameterizedTest
+    @NullAndEmptySource
+    void 모집확정_시_비어_있는_선택값은_기존_구성원_정보를_유지한다(List<String> interestedDomains) {
+        // given
+        String email = email();
+        Long recruitId = transactions().execute(status -> {
+            memberRepository.save(Member.create("기존이름", email, "01099998888", List.of("COMMERCE"), Region.BUSAN));
+            Recruit recruit = recruit(RecruitType.SEMESTER);
+            Apply apply = apply(recruit, email, "새이름", ApplyStatus.SUBMITTED, SelectionResult.PASSED);
+            Applicant applicant = apply.getApplicant();
+            applicant.edit(applicant.toEditor().region(null).interestedDomains(interestedDomains).build());
+            return recruit.getId();
+        });
+
+        // when
+        useCase.completeRecruit(recruitId);
+
+        // then
+        transactions().executeWithoutResult(status -> {
+            Member member = memberRepository.findByEmail(email).orElseThrow();
+            assertThat(member.getName()).isEqualTo("새이름");
+            assertThat(member.getPhoneNumber()).isEqualTo("01012345678");
+            assertThat(member.getRegion()).isEqualTo(Region.BUSAN);
+            assertThat(member.getInterestedDomains()).containsExactly("COMMERCE");
+            assertThat(entityManager.find(Recruit.class, recruitId).getStatus()).isEqualTo(RecruitStatus.CLOSED);
+        });
     }
 
     @Test
