@@ -9,7 +9,6 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
-import jakarta.persistence.Lob;
 import jakarta.persistence.ManyToOne;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
@@ -42,10 +41,10 @@ public class ChangeDetail {
     @Column(name = "action_type", length = 20, nullable = false)
     private ChangeActionType actionType;
 
-    @Column(name = "before_data", columnDefinition = "TEXT")
+    @Column(name = "before_data", columnDefinition = "MEDIUMTEXT")
     private String beforeData;
 
-    @Column(name = "after_data", columnDefinition = "TEXT")
+    @Column(name = "after_data", columnDefinition = "MEDIUMTEXT")
     private String afterData;
 
     public static ChangeDetail create(
