@@ -14,6 +14,7 @@ import org.ject.support.admin.mail.domain.MailScenario;
 import org.ject.support.admin.mail.domain.MailScenarioCategory;
 import org.ject.support.admin.mail.domain.MailScenarioRepository;
 import org.ject.support.admin.mail.domain.MailScenarioType;
+import org.ject.support.admin.mail.dto.DeleteMailScenariosRequest;
 import org.ject.support.admin.mail.dto.MailScenarioRequest;
 import org.ject.support.admin.mail.dto.SearchMailScenarioRequest;
 import org.ject.support.admin.mail.dto.MailScenarioResponse;
@@ -234,6 +235,63 @@ class MailScenarioServiceTest {
         mailScenarioService.deleteScenario(scenarioId);
 
         then(mailScenarioRepository).should().delete(existing);
+    }
+
+    @Test
+    @DisplayName("선택한 메일 템플릿을 삭제하고 삭제 개수를 반환한다")
+    void 선택한_메일_템플릿을_삭제하고_삭제_개수를_반환한다() {
+        // given
+        var request = new DeleteMailScenariosRequest(List.of(1L, 2L));
+        List<MailScenario> scenarios = List.of(MailScenario.builder().name("첫 번째").build(),
+                MailScenario.builder().name("두 번째").build());
+        given(mailScenarioRepository.findAllById(request.scenarioIds())).willReturn(scenarios);
+
+        // when
+        int deletedCount = mailScenarioService.deleteScenarios(request);
+
+        // then
+        assertThat(deletedCount).isEqualTo(2);
+        then(mailScenarioRepository).should().deleteAll(scenarios);
+    }
+
+    @Test
+    @DisplayName("없는 템플릿은 건너뛰고 실제 삭제 개수를 반환한다")
+    void 없는_템플릿은_건너뛰고_실제_삭제_개수를_반환한다() {
+        // given
+        var request = new DeleteMailScenariosRequest(List.of(1L, 2L));
+        List<MailScenario> scenarios = List.of(MailScenario.builder().name("안내").build());
+        given(mailScenarioRepository.findAllById(request.scenarioIds())).willReturn(scenarios);
+
+        // when
+        int deletedCount = mailScenarioService.deleteScenarios(request);
+
+        // then
+        assertThat(deletedCount).isEqualTo(1);
+        then(mailScenarioRepository).should().deleteAll(scenarios);
+    }
+
+    @Test
+    @DisplayName("삭제할 템플릿이 없으면 삭제 개수 0을 반환한다")
+    void 삭제할_템플릿이_없으면_삭제_개수_0을_반환한다() {
+        // given
+        var request = new DeleteMailScenariosRequest(List.of(1L));
+        given(mailScenarioRepository.findAllById(request.scenarioIds())).willReturn(List.of());
+
+        // when & then
+        assertThat(mailScenarioService.deleteScenarios(request)).isZero();
+    }
+
+    @Test
+    @DisplayName("중복된 템플릿 ID가 포함되면 삭제하지 않는다")
+    void 중복된_템플릿_ID가_포함되면_삭제하지_않는다() {
+        // given
+        var request = new DeleteMailScenariosRequest(List.of(1L, 1L));
+
+        // when & then
+        assertThatThrownBy(() -> mailScenarioService.deleteScenarios(request))
+                .isInstanceOf(MailException.class)
+                .extracting("errorCode").isEqualTo(MailErrorCode.DUPLICATE_SCENARIO_ID);
+        then(mailScenarioRepository).shouldHaveNoInteractions();
     }
 
 }
