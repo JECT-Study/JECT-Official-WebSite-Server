@@ -20,6 +20,7 @@ import org.ject.support.admin.mail.domain.MailScenarioType;
 import org.ject.support.admin.mail.dto.MailPreviewResponse;
 import org.ject.support.admin.mail.dto.PreviewMailRequest;
 import org.ject.support.admin.mail.dto.SearchMailScenarioRequest;
+import org.ject.support.admin.mail.dto.DeleteMailScenariosRequest;
 import org.ject.support.admin.mail.dto.MailScenarioRequest;
 import org.ject.support.admin.mail.dto.MailScenarioResponse;
 import org.ject.support.admin.mail.dto.MailScenarioVariableResponse;
@@ -34,6 +35,8 @@ import org.ject.support.common.response.CursorPageResponse;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
@@ -286,4 +289,48 @@ class AdminMailScenarioControllerTest extends UnitTestSupport {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.status").value("MAIL-2"));
     }
+    @Test
+    @DisplayName("메일 템플릿 다건 삭제 후 삭제 개수를 반환한다")
+    void 메일_템플릿_다건_삭제_후_삭제_개수를_반환한다() throws Exception {
+        // given
+        var request = new DeleteMailScenariosRequest(List.of(1L, 2L));
+        given(mailScenarioService.deleteScenarios(request)).willReturn(2);
+
+        // when & then
+        mockMvc.perform(delete("/admin/mails/scenarios")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data").value(2));
+        verify(mailScenarioService).deleteScenarios(request);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"{}", "{\"scenarioIds\":null}", "{\"scenarioIds\":[]}", "{\"scenarioIds\":[null]}"})
+    @DisplayName("삭제 대상 목록이나 ID가 비어 있으면 요청을 거부한다")
+    void 삭제_대상_목록이나_ID가_비어_있으면_요청을_거부한다(String request) throws Exception {
+        // when & then
+        mockMvc.perform(delete("/admin/mails/scenarios")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(request))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value("GLOBAL-15"));
+    }
+
+    @Test
+    @DisplayName("중복된 메일 템플릿 ID는 요청을 거부한다")
+    void 중복된_메일_템플릿_ID는_요청을_거부한다() throws Exception {
+        // given
+        var request = new DeleteMailScenariosRequest(List.of(1L, 1L));
+        given(mailScenarioService.deleteScenarios(request))
+                .willThrow(new MailException(MailErrorCode.DUPLICATE_SCENARIO_ID));
+
+        // when & then
+        mockMvc.perform(delete("/admin/mails/scenarios")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value("MAIL-24"));
+    }
+
 }
