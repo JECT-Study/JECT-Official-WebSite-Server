@@ -42,6 +42,13 @@ public class AdminAccountController implements AdminAccountApiSpec {
     }
 
     @Override
+    @GetMapping("/{memberId}")
+    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ROLE_OPERATIONS', 'ROLE_SUPPORTER')")
+    public AdminAccountResponse findAccount(@PathVariable final Long memberId) {
+        return adminAccountService.findAccount(memberId);
+    }
+
+    @Override
     @PostMapping
     @PreAuthorize("hasAuthority('ROLE_ADMIN')")
     public void createAccount(@RequestBody @Valid final AdminAccountCreateRequest request) {

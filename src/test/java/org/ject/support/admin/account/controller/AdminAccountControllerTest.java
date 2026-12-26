@@ -149,6 +149,36 @@ class AdminAccountControllerTest extends UnitTestSupport {
     }
 
     @Test
+    void 관리자_상세_조회_성공() throws Exception {
+        // given
+        var response = new AdminAccountResponse(1L, "admin@ject.kr", "김젝트", Role.ADMIN, MemberStatus.ACTIVE);
+
+        given(adminAccountService.findAccount(1L)).willReturn(response);
+
+        // when, then
+        mockMvc.perform(get("/admin/accounts/{memberId}", 1L))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(1))
+                .andExpect(jsonPath("$.email").value("admin@ject.kr"))
+                .andExpect(jsonPath("$.name").value("김젝트"))
+                .andExpect(jsonPath("$.role").value("ADMIN"))
+                .andExpect(jsonPath("$.status").value("ACTIVE"))
+                .andDo(print());
+    }
+
+    @Test
+    void 관리자_상세_조회는_운영팀과_서포터즈도_허용한다() throws Exception {
+        // when
+        PreAuthorize preAuthorize = AdminAccountController.class
+                .getMethod("findAccount", Long.class)
+                .getAnnotation(PreAuthorize.class);
+
+        // then
+        assertThat(preAuthorize).isNotNull();
+        assertThat(preAuthorize.value()).isEqualTo("hasAnyAuthority('ROLE_ADMIN', 'ROLE_OPERATIONS', 'ROLE_SUPPORTER')");
+    }
+
+    @Test
     void 관리자_계정_생성_성공() throws Exception {
         // given
         var request = new AdminAccountCreateRequest("admin@ject.kr", "password123", "김젝트", Role.OPERATIONS, true);
