@@ -147,6 +147,43 @@ class AdminAccountServiceTest extends UnitTestSupport {
     }
 
     @Test
+    void 관리자_상세_조회_성공() {
+        // given
+        var memberId = 1L;
+        var applicant = Applicant.builder()
+                .id(memberId)
+                .email(TEST_EMAIL)
+                .name("김젝트")
+                .role(Role.OPERATIONS)
+                .status(MemberStatus.LOCKED)
+                .build();
+
+        given(adminMemberComponent.getRequiredBackofficeMemberById(memberId)).willReturn(applicant);
+
+        // when
+        var result = adminAccountService.findAccount(memberId);
+
+        // then
+        assertThat(result)
+                .isEqualTo(new AdminAccountResponse(memberId, TEST_EMAIL, "김젝트", Role.OPERATIONS, MemberStatus.LOCKED));
+    }
+
+    @Test
+    void 관리자_상세_조회_실패_존재하지_않는_관리자() {
+        // given
+        var memberId = 999L;
+
+        given(adminMemberComponent.getRequiredBackofficeMemberById(memberId))
+                .willThrow(new AdminException(AdminErrorCode.NOT_FOUND_ADMIN));
+
+        // when, then
+        assertThatThrownBy(() -> adminAccountService.findAccount(memberId))
+                .isInstanceOf(AdminException.class)
+                .extracting(e -> ((AdminException) e).getErrorCode())
+                .isEqualTo(AdminErrorCode.NOT_FOUND_ADMIN);
+    }
+
+    @Test
     void 관리자_계정_생성_성공() {
         // given
         var request = new AdminAccountCreateRequest(TEST_EMAIL, TEST_PASSWORD, "김젝트", Role.OPERATIONS, true);
