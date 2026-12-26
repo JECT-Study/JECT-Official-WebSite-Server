@@ -2,6 +2,7 @@ package org.ject.support.admin.account.dto;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import org.ject.support.domain.applicant.dto.ApplicantAccountProjection;
+import org.ject.support.domain.applicant.entity.Applicant;
 import org.ject.support.domain.member.MemberStatus;
 import org.ject.support.domain.member.Role;
 
@@ -25,5 +26,14 @@ public record AdminAccountResponse(
                 projection.name(),
                 projection.role(),
                 projection.status());
+    }
+
+    public static AdminAccountResponse from(final Applicant applicant) {
+        return new AdminAccountResponse(
+                applicant.getId(),
+                applicant.getEmail(),
+                applicant.getName(),
+                applicant.getRole(),
+                applicant.getStatus());
     }
 }

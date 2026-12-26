@@ -50,6 +50,11 @@ public class AdminAccountService {
         return CursorPageResponse.of(content, size, hasNext, nextCursor, totalCount);
     }
 
+    public AdminAccountResponse findAccount(final Long memberId) {
+        final Applicant applicant = adminMemberComponent.getRequiredBackofficeMemberById(memberId);
+        return AdminAccountResponse.from(applicant);
+    }
+
     @Transactional
     @Audit(domain = ChangeHistoryDomain.ADMIN_ACCOUNT, action = ChangeActionType.CREATE)
     public void createAccount(final AdminAccountCreateRequest request) {
