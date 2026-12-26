@@ -73,9 +73,9 @@ class MailPreviewServiceTest extends UnitTestSupport {
     }
 
     @Test
-    @DisplayName("치환 전 제목이 공백을 포함해 40자를 초과하면 미리보기를 생성하지 않는다")
-    void 치환_전_제목이_공백을_포함해_40자를_초과하면_미리보기를_생성하지_않는다() {
-        MailScenario scenario = scenario("가".repeat(41), "본문", true);
+    @DisplayName("치환 전 제목이 공백을 포함해 50자를 초과하면 미리보기를 생성하지 않는다")
+    void 치환_전_제목이_공백을_포함해_50자를_초과하면_미리보기를_생성하지_않는다() {
+        MailScenario scenario = scenario("가".repeat(51), "본문", true);
         given(mailScenarioRepository.findById(1L)).willReturn(Optional.of(scenario));
         given(applyRepository.findByIdAndStatusWithApplicant(20L, ApplyStatus.SUBMITTED))
                 .willReturn(Optional.of(submittedApply(SelectionResult.PASSED, null)));

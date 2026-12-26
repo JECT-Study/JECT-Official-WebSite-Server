@@ -22,7 +22,7 @@ public record MailScenarioRequest(
         @NotNull(message = "시나리오 타입은 필수입니다.")
         MailScenarioType type,
         @NotBlank(message = "메일 제목 템플릿은 필수입니다.")
-        @Size(min = 2, max = 40, message = "메일 제목은 변수 치환 전 공백을 포함해 2~40자여야 합니다.")
+        @Size(min = 2, max = 50, message = "메일 제목은 변수 치환 전 공백을 포함해 2~50자여야 합니다.")
         String subjectTemplate,
         @Schema(description = "변수 치환 전 HTML 서식을 제외하고 공백 포함 500자 이하")
         @NotBlank(message = "메일 본문 템플릿은 필수입니다.")
