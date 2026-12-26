@@ -31,7 +31,7 @@ public interface AdminAccountApiSpec {
 
     @Operation(
             summary = "관리자 계정 상세 조회",
-            description = "관리자 계정 한 건의 정보를 조회합니다. 비활성화된 계정도 조회할 수 있습니다.")
+            description = "관리자 계정 정보를 조회합니다. 비활성화된 계정도 조회할 수 있습니다.")
     AdminAccountResponse findAccount(@PathVariable Long memberId);
 
     @Operation(
