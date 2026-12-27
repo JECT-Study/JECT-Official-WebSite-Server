@@ -293,9 +293,9 @@ class MailDispatchUseCaseMysqlIntegrationTest extends TestSupport {
         assertThat(result.failedCount()).isZero();
         assertThat(result.processingCount()).isZero();
         assertThat(repeated).isEqualTo(result);
-        var detail = queryService.getJob(3L, result.dispatchJobId());
+        var detail = queryService.getJob(result.dispatchJobId());
         assertThat(detail.unknownCount()).isEqualTo(1);
-        assertThat(queryService.searchTargets(3L, result.dispatchJobId(), MailDispatchTargetStatus.UNKNOWN,
+        assertThat(queryService.searchTargets(result.dispatchJobId(), MailDispatchTargetStatus.UNKNOWN,
                 PageRequest.of(0, 10)).getContent()).singleElement().satisfies(target -> {
                     assertThat(target.applyId()).isEqualTo(31L);
                     assertThat(target.failureReason()).isEqualTo("MAIL-21");
@@ -364,7 +364,7 @@ class MailDispatchUseCaseMysqlIntegrationTest extends TestSupport {
         assertThat(result.successCount()).isEqualTo(1);
         assertThat(result.unknownCount()).isZero();
         assertThat(result.processingCount()).isZero();
-        assertThat(queryService.searchTargets(3L, result.dispatchJobId(), MailDispatchTargetStatus.FAILED,
+        assertThat(queryService.searchTargets(result.dispatchJobId(), MailDispatchTargetStatus.FAILED,
                 PageRequest.of(0, 10)).getContent()).singleElement()
                 .satisfies(target -> assertThat(target.failureReason()).isEqualTo(errorCode.getCode()));
         verify(emailSendService).sendEmail("remaining@ject.kr", "제목", "본문");
@@ -390,7 +390,7 @@ class MailDispatchUseCaseMysqlIntegrationTest extends TestSupport {
             var outbox = outboxRepository.findByDispatchJobIdAndApplyId(job.getId(), 51L).orElseThrow();
 
             // then
-            var pendingResult = queryService.getJob(3L, job.getId());
+            var pendingResult = queryService.getJob(job.getId());
             assertThat(pendingResult.processingCount()).isEqualTo(1);
             assertThat(pendingResult.successCount()).isZero();
             assertThat(outbox.getStatus()).isEqualTo(MailDispatchOutboxStatus.PROCESSING);
@@ -436,7 +436,7 @@ class MailDispatchUseCaseMysqlIntegrationTest extends TestSupport {
             executionService.execute(outbox.getId());
 
             // then
-            var result = queryService.getJob(3L, job.getId());
+            var result = queryService.getJob(job.getId());
             assertThat(result.status()).isEqualTo(MailDispatchJobStatus.COMPLETED);
             assertThat(result.successCount()).isEqualTo(1);
             assertThat(result.processingCount()).isZero();
@@ -473,7 +473,7 @@ class MailDispatchUseCaseMysqlIntegrationTest extends TestSupport {
                     assertThat(result.successCount()).isZero();
                     verifyNoInteractions(emailSendService);
                     executionService.executePendingBatch(1);
-                    assertThat(queryService.getJob(3L, result.dispatchJobId()).status())
+                    assertThat(queryService.getJob(result.dispatchJobId()).status())
                             .isEqualTo(MailDispatchJobStatus.COMPLETED);
                     verify(emailSendService).sendEmail("queued@ject.kr", "저장된 제목", "저장된 본문");
                 });
@@ -495,14 +495,14 @@ class MailDispatchUseCaseMysqlIntegrationTest extends TestSupport {
         worker.poll();
 
         // then
-        assertThat(queryService.getJob(3L, job.getId()).status()).isEqualTo(MailDispatchJobStatus.SCHEDULED);
+        assertThat(queryService.getJob(job.getId()).status()).isEqualTo(MailDispatchJobStatus.SCHEDULED);
         verifyNoInteractions(emailSendService);
 
         // 예약 상태는 실제 API로 만들고, 시각만 지나게 해 복구 후 지연 실행을 검증한다.
         makeDue(job);
         worker.poll();
 
-        assertThat(queryService.getJob(3L, job.getId())).satisfies(result -> {
+        assertThat(queryService.getJob(job.getId())).satisfies(result -> {
             assertThat(result.status()).isEqualTo(MailDispatchJobStatus.COMPLETED);
             assertThat(result.targetCount()).isEqualTo(1);
             assertThat(result.successCount()).isEqualTo(1);
@@ -534,9 +534,9 @@ class MailDispatchUseCaseMysqlIntegrationTest extends TestSupport {
         worker.poll();
 
         // then
-        assertThat(queryService.getJob(3L, etcJob.getId()).successCount()).isEqualTo(1);
-        assertThat(queryService.getJob(3L, etcJob.getId()).excludedCount()).isZero();
-        assertThat(queryService.getJob(3L, resultJob.getId())).satisfies(result -> {
+        assertThat(queryService.getJob(etcJob.getId()).successCount()).isEqualTo(1);
+        assertThat(queryService.getJob(etcJob.getId()).excludedCount()).isZero();
+        assertThat(queryService.getJob(resultJob.getId())).satisfies(result -> {
             assertThat(result.status()).isEqualTo(MailDispatchJobStatus.COMPLETED);
             assertThat(result.targetCount()).isEqualTo(1);
             assertThat(result.successCount()).isZero();
@@ -544,7 +544,7 @@ class MailDispatchUseCaseMysqlIntegrationTest extends TestSupport {
             assertThat(result.failedCount()).isZero();
             assertThat(result.processingCount()).isZero();
         });
-        assertThat(queryService.searchTargets(3L, resultJob.getId(), MailDispatchTargetStatus.EXCLUDED,
+        assertThat(queryService.searchTargets(resultJob.getId(), MailDispatchTargetStatus.EXCLUDED,
                 PageRequest.of(0, 10)).getContent()).singleElement().satisfies(target -> {
                     assertThat(target.applyId()).isEqualTo(resultApplyId);
                     assertThat(target.exclusionReason())
@@ -575,7 +575,7 @@ class MailDispatchUseCaseMysqlIntegrationTest extends TestSupport {
         new MailDispatchWorkerService(executionService, scheduledActivationService, 10).poll();
 
         // then
-        assertThat(queryService.getJob(3L, job.getId())).satisfies(result -> {
+        assertThat(queryService.getJob(job.getId())).satisfies(result -> {
             assertThat(result.status()).isEqualTo(MailDispatchJobStatus.COMPLETED);
             assertThat(result.targetCount()).isEqualTo(3);
             assertThat(result.processingCount()).isZero();
@@ -584,7 +584,7 @@ class MailDispatchUseCaseMysqlIntegrationTest extends TestSupport {
             assertThat(result.successCount()).isZero();
             assertThat(result.finishedAt()).isNotNull();
         });
-        var excludedTargets = queryService.searchTargets(3L, job.getId(), MailDispatchTargetStatus.EXCLUDED,
+        var excludedTargets = queryService.searchTargets(job.getId(), MailDispatchTargetStatus.EXCLUDED,
                 PageRequest.of(0, 10)).getContent();
         assertThat(excludedTargets).hasSize(3);
         assertThat(excludedTargets).extracting(target -> target.exclusionReason())
@@ -642,7 +642,7 @@ class MailDispatchUseCaseMysqlIntegrationTest extends TestSupport {
             assertThat(second.get(10, TimeUnit.SECONDS)).isFalse();
         }
         verify(applyQueryService, times(2)).findCurrentEligibilityFactsByApplyIds(anyList());
-        assertThat(queryService.getJob(3L, job.getId())).satisfies(result -> {
+        assertThat(queryService.getJob(job.getId())).satisfies(result -> {
             assertThat(result.status()).isEqualTo(MailDispatchJobStatus.COMPLETED);
             assertThat(result.targetCount()).isEqualTo(1);
             assertThat(result.processingCount()).isZero();
@@ -676,13 +676,13 @@ class MailDispatchUseCaseMysqlIntegrationTest extends TestSupport {
         new MailDispatchWorkerService(executionService, scheduledActivationService, 10).poll();
 
         // then
-        assertThat(queryService.getJob(3L, job.getId())).satisfies(result -> {
+        assertThat(queryService.getJob(job.getId())).satisfies(result -> {
             assertThat(result.status()).isEqualTo(MailDispatchJobStatus.COMPLETED);
             assertThat(result.excludedCount()).isEqualTo(1);
             assertThat(result.successCount()).isZero();
             assertThat(result.failedCount()).isZero();
         });
-        assertThat(queryService.searchTargets(3L, job.getId(), MailDispatchTargetStatus.EXCLUDED,
+        assertThat(queryService.searchTargets(job.getId(), MailDispatchTargetStatus.EXCLUDED,
                 PageRequest.of(0, 10)).getContent()).singleElement().satisfies(target ->
                 assertThat(target.exclusionReason()).isEqualTo((missingType
                         ? MailDispatchExclusionReason.SCENARIO_TYPE_SNAPSHOT_MISSING
@@ -750,7 +750,7 @@ class MailDispatchUseCaseMysqlIntegrationTest extends TestSupport {
                 releaseFirst.countDown();
             }
         }
-        assertThat(queryService.getJob(3L, job.getId())).satisfies(result -> {
+        assertThat(queryService.getJob(job.getId())).satisfies(result -> {
             assertThat(result.status()).isEqualTo(cancelFirst
                     ? MailDispatchJobStatus.CANCELLED : MailDispatchJobStatus.PROCESSING);
             assertThat(result.excludedCount()).isZero();

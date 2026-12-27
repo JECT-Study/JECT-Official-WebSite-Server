@@ -2,9 +2,20 @@ package org.ject.support.admin.mail.repository;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import jakarta.persistence.EntityManager;
 import java.time.LocalDateTime;
 import java.util.List;
 import org.ject.support.admin.mail.domain.MailDispatchJob;
+import org.ject.support.admin.mail.domain.MailDispatchOutbox;
+import org.ject.support.domain.applicant.entity.Applicant;
+import org.ject.support.domain.apply.domain.Apply;
+import org.ject.support.domain.apply.domain.ApplicationForm;
+import org.ject.support.domain.apply.domain.SelectionResult;
+import org.ject.support.domain.member.JobFamily;
+import org.ject.support.domain.member.Role;
+import org.ject.support.domain.recruit.domain.Recruit;
+import org.ject.support.domain.recruit.domain.Semester;
+import org.ject.support.domain.recruit.domain.RecruitType;
 import org.ject.support.admin.mail.domain.MailDispatchJobStatus;
 import org.ject.support.admin.mail.domain.MailDispatchTarget;
 import org.ject.support.admin.mail.domain.MailDispatchTargetStatus;
@@ -14,6 +25,8 @@ import org.ject.support.base.TestSupport;
 import org.ject.support.testconfig.QueryDslTestConfig;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.context.annotation.Import;
@@ -30,6 +43,9 @@ class MailDispatchRepositoryTest extends TestSupport {
 
     @Autowired
     private MailDispatchTargetRepository mailDispatchTargetRepository;
+
+    @Autowired
+    private EntityManager entityManager;
 
     @Test
     @DisplayName("발송 작업과 대상 이력을 함께 저장하고 조회한다")
@@ -86,21 +102,18 @@ class MailDispatchRepositoryTest extends TestSupport {
         MailDispatchJob oldest = saveJob(3L, 2L, "dispatch-key-oldest", LocalDateTime.of(2026, 9, 20, 10, 0));
         MailDispatchJob firstTie = saveJob(3L, 2L, "dispatch-key-first-tie", LocalDateTime.of(2026, 9, 21, 10, 0));
         MailDispatchJob secondTie = saveJob(3L, 2L, "dispatch-key-second-tie", LocalDateTime.of(2026, 9, 21, 10, 0));
-        saveJob(2L, 2L, "dispatch-key-other-admin", LocalDateTime.of(2026, 9, 22, 10, 0));
+        MailDispatchJob otherAdmin = saveJob(2L, 2L, "dispatch-key-other-admin", LocalDateTime.of(2026, 9, 22, 10, 0));
         MailDispatchJob otherRecruit = saveJob(
                 3L, 1L, "dispatch-key-other-recruit", LocalDateTime.of(2026, 9, 19, 10, 0));
 
         // when
-        List<MailDispatchJob> result = mailDispatchJobRepository.findJobs(
-                3L, new MailDispatchJobSearchCondition(null, null, null, 2), 2);
-        List<MailDispatchJob> nextPage = mailDispatchJobRepository.findJobs(
-                3L, new MailDispatchJobSearchCondition(null, null, firstTie.getId(), 2), 2);
+        List<MailDispatchJob> result = mailDispatchJobRepository.findJobs(new MailDispatchJobSearchCondition(null, null, null, 2), 2);
+        List<MailDispatchJob> nextPage = mailDispatchJobRepository.findJobs(new MailDispatchJobSearchCondition(null, null, secondTie.getId(), 2), 2);
 
         // then
-        assertThat(result).containsExactly(secondTie, firstTie);
-        assertThat(nextPage).containsExactly(oldest, otherRecruit);
-        assertThat(mailDispatchJobRepository.countJobs(
-                3L, new MailDispatchJobSearchCondition(null, null, firstTie.getId(), 2))).isEqualTo(4);
+        assertThat(result).containsExactly(otherAdmin, secondTie);
+        assertThat(nextPage).containsExactly(firstTie, oldest);
+        assertThat(mailDispatchJobRepository.countJobs(new MailDispatchJobSearchCondition(null, null, firstTie.getId(), 2))).isEqualTo(5);
         assertThat(oldest.getRequestedAt()).isBefore(firstTie.getRequestedAt());
     }
 
@@ -112,12 +125,11 @@ class MailDispatchRepositoryTest extends TestSupport {
         saveJob(3L, 1L, "dispatch-key-recruit-other", LocalDateTime.of(2026, 9, 23, 10, 0));
 
         // when
-        List<MailDispatchJob> result = mailDispatchJobRepository.findJobs(
-                3L, new MailDispatchJobSearchCondition(2L, null, null, 10), 10);
+        List<MailDispatchJob> result = mailDispatchJobRepository.findJobs(new MailDispatchJobSearchCondition(2L, null, null, 10), 10);
 
         // then
         assertThat(result).containsExactly(matching);
-        assertThat(mailDispatchJobRepository.countJobs(3L,
+        assertThat(mailDispatchJobRepository.countJobs(
                 new MailDispatchJobSearchCondition(2L, null, null, 10))).isEqualTo(1);
     }
 
@@ -128,16 +140,15 @@ class MailDispatchRepositoryTest extends TestSupport {
         MailDispatchJob matching = saveCompletedJob(
                 3L, 2L, "dispatch-key-status-matching", LocalDateTime.of(2026, 9, 22, 10, 0));
         saveJob(3L, 2L, "dispatch-key-status-other", LocalDateTime.of(2026, 9, 23, 10, 0));
-        saveCompletedJob(2L, 2L, "dispatch-key-status-other-admin", LocalDateTime.of(2026, 9, 24, 10, 0));
+        MailDispatchJob otherAdmin = saveCompletedJob(2L, 2L, "dispatch-key-status-other-admin", LocalDateTime.of(2026, 9, 24, 10, 0));
 
         // when
-        List<MailDispatchJob> result = mailDispatchJobRepository.findJobs(
-                3L, new MailDispatchJobSearchCondition(null, MailDispatchJobStatus.COMPLETED, null, 10), 10);
+        List<MailDispatchJob> result = mailDispatchJobRepository.findJobs(new MailDispatchJobSearchCondition(null, MailDispatchJobStatus.COMPLETED, null, 10), 10);
 
         // then
-        assertThat(result).containsExactly(matching);
-        assertThat(mailDispatchJobRepository.countJobs(3L,
-                new MailDispatchJobSearchCondition(null, MailDispatchJobStatus.COMPLETED, null, 10))).isEqualTo(1);
+        assertThat(result).containsExactly(otherAdmin, matching);
+        assertThat(mailDispatchJobRepository.countJobs(
+                new MailDispatchJobSearchCondition(null, MailDispatchJobStatus.COMPLETED, null, 10))).isEqualTo(2);
     }
 
     @Test
@@ -150,12 +161,11 @@ class MailDispatchRepositoryTest extends TestSupport {
         saveCompletedJob(3L, 1L, "dispatch-key-both-recruit-other", LocalDateTime.of(2026, 9, 24, 10, 0));
 
         // when
-        List<MailDispatchJob> result = mailDispatchJobRepository.findJobs(
-                3L, new MailDispatchJobSearchCondition(2L, MailDispatchJobStatus.COMPLETED, null, 10), 10);
+        List<MailDispatchJob> result = mailDispatchJobRepository.findJobs(new MailDispatchJobSearchCondition(2L, MailDispatchJobStatus.COMPLETED, null, 10), 10);
 
         // then
         assertThat(result).containsExactly(matching);
-        assertThat(mailDispatchJobRepository.countJobs(3L,
+        assertThat(mailDispatchJobRepository.countJobs(
                 new MailDispatchJobSearchCondition(2L, MailDispatchJobStatus.COMPLETED, null, 10))).isEqualTo(1);
     }
 
@@ -234,6 +244,83 @@ class MailDispatchRepositoryTest extends TestSupport {
                 .containsExactly(sent.getId());
         assertThat(result.getTotalElements()).isEqualTo(1);
         assertThat(result.hasNext()).isFalse();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"PASSED", "FAILED"})
+    @DisplayName("예약 발송 표시 정보를 조회하고 혼합된 선정 결과는 비운다")
+    void 예약_발송_표시_정보를_조회하고_혼합된_선정_결과는_비운다(String secondResult) {
+        // given
+        Applicant admin = Applicant.builder().name("등록관리자").email("admin@test.kr").role(Role.ADMIN).build();
+        entityManager.persist(admin);
+        Semester semester = Semester.builder().name("조회 테스트").build();
+        entityManager.persist(semester);
+        Recruit recruit = Recruit.builder().title("모집 공고").semester(semester).jobFamily(JobFamily.BE)
+                .startDate(LocalDateTime.now().minusDays(1)).endDate(LocalDateTime.now().plusDays(1)).build();
+        entityManager.persist(recruit);
+        Applicant first = Applicant.builder().name("첫 수신자").email("first@test.kr").role(Role.APPLY)
+                .recruitId(recruit.getId()).build();
+        Applicant second = Applicant.builder().name("다른 수신자").email("second@test.kr").role(Role.APPLY)
+                .recruitId(recruit.getId()).build();
+        entityManager.persist(first);
+        entityManager.persist(second);
+        Apply firstApply = Apply.createApply(first, recruit);
+        firstApply.submit(ApplicationForm.builder().apply(firstApply).content("{}").build());
+        Apply secondApply = Apply.createApply(second, recruit);
+        secondApply.submit(ApplicationForm.builder().apply(secondApply).content("{}").build());
+        entityManager.persist(firstApply);
+        entityManager.persist(secondApply);
+        MailDispatchJob job = mailDispatchJobRepository.save(MailDispatchJob.create(
+                1L, recruit.getId(), admin.getId(), "summary-key", "{name}님 안내", "본문", 2));
+        entityManager.persist(MailDispatchTarget.pending(job, firstApply.getId(), first.getEmail(), "PASSED"));
+        entityManager.persist(MailDispatchTarget.pending(job, secondApply.getId(), second.getEmail(), secondResult));
+        // Outbox 저장 순서와 관계없이 첫 번째 수신자의 제목 선택
+        entityManager.persist(MailDispatchOutbox.createPending(job, secondApply.getId(), second.getEmail(), "다른 수신자님 안내", "본문"));
+        entityManager.persist(MailDispatchOutbox.createPending(job, firstApply.getId(), first.getEmail(), "첫 수신자님 안내", "본문"));
+        entityManager.flush();
+        entityManager.clear();
+
+        // when
+        var responses = mailDispatchJobRepository.getJobResponses(List.of(job.getId()));
+
+        // then
+        assertThat(responses).singleElement().satisfies(response -> {
+            assertThat(response.subject()).isEqualTo("첫 수신자님 안내");
+            assertThat(response.representativeRecipientName()).isEqualTo("첫 수신자");
+            assertThat(response.recruitType()).isEqualTo(RecruitType.SEMESTER);
+            assertThat(response.requestedByAdminName()).isEqualTo("등록관리자");
+            assertThat(response.selectionResult()).isEqualTo(secondResult.equals("PASSED") ? SelectionResult.PASSED : null);
+        });
+
+        // 이름을 조회할 수 없어도 발송 이력과 저장된 제목 유지
+        entityManager.remove(entityManager.find(Applicant.class, first.getId()));
+        entityManager.remove(entityManager.find(Applicant.class, admin.getId()));
+        entityManager.flush();
+        entityManager.clear();
+        assertThat(mailDispatchJobRepository.getJobResponses(List.of(job.getId())))
+                .singleElement().satisfies(response -> {
+                    assertThat(response.subject()).isEqualTo("첫 수신자님 안내");
+                    assertThat(response.representativeRecipientName()).isNull();
+                    assertThat(response.requestedByAdminName()).isNull();
+                });
+    }
+
+    @Test
+    @DisplayName("표시 정보가 없는 과거 발송 이력은 저장된 제목으로 조회한다")
+    void 표시_정보가_없는_과거_발송_이력은_저장된_제목으로_조회한다() {
+        // given
+        MailDispatchJob job = saveJob(3L, 2L, "legacy-summary", LocalDateTime.now());
+
+        // when & then
+        assertThat(mailDispatchJobRepository.getJobResponses(List.of(job.getId())))
+                .singleElement().satisfies(response -> {
+                    assertThat(response.dispatchJobId()).isEqualTo(job.getId());
+                    assertThat(response.subject()).isEqualTo("제목");
+                    assertThat(response.representativeRecipientName()).isNull();
+                    assertThat(response.requestedByAdminName()).isNull();
+                    assertThat(response.recruitType()).isNull();
+                    assertThat(response.selectionResult()).isNull();
+                });
     }
 
     private MailDispatchJob saveJob(Long adminId, Long recruitId, String idempotencyKey,

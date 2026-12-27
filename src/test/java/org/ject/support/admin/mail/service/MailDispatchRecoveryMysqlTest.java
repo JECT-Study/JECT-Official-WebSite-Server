@@ -125,12 +125,12 @@ class MailDispatchRecoveryMysqlTest extends TestSupport {
                 .run(context -> {
                     assertThat(context).hasNotFailed();
                     await().atMost(10, TimeUnit.SECONDS).untilAsserted(() ->
-                            assertThat(queryService.getJob(3L, job.getId()).status())
+                            assertThat(queryService.getJob(job.getId()).status())
                                     .isEqualTo(MailDispatchJobStatus.COMPLETED));
                 });
 
         // then
-        assertThat(queryService.getJob(3L, job.getId()).successCount()).isEqualTo(1);
+        assertThat(queryService.getJob(job.getId()).successCount()).isEqualTo(1);
         assertThat(outboxRepository.findById(outbox.getId())).get().satisfies(saved -> {
             assertThat(saved.getAttemptCount()).isEqualTo(2);
             assertThat(saved.getNextAttemptAt()).isNull();
@@ -155,11 +155,11 @@ class MailDispatchRecoveryMysqlTest extends TestSupport {
                 .run(context -> {
                     assertThat(context).hasNotFailed();
                     await().atMost(10, TimeUnit.SECONDS).untilAsserted(() ->
-                            assertThat(queryService.getJob(3L, job.getId()).successCount()).isEqualTo(1));
+                            assertThat(queryService.getJob(job.getId()).successCount()).isEqualTo(1));
                 });
 
         // then
-        var result = queryService.getJob(3L, job.getId());
+        var result = queryService.getJob(job.getId());
         assertThat(result.status()).isEqualTo(MailDispatchJobStatus.PROCESSING);
         assertThat(result.processingCount()).isEqualTo(1);
         assertThat(result.failedCount()).isZero();
@@ -187,7 +187,7 @@ class MailDispatchRecoveryMysqlTest extends TestSupport {
         executionService.executePendingBatch(1);
 
         // then
-        var result = queryService.getJob(3L, job.getId());
+        var result = queryService.getJob(job.getId());
         assertThat(result.status()).isEqualTo(MailDispatchJobStatus.PROCESSING);
         assertThat(result.successCount()).isEqualTo(1);
         assertThat(result.processingCount()).isEqualTo(1);
@@ -207,16 +207,16 @@ class MailDispatchRecoveryMysqlTest extends TestSupport {
         executionService.executePendingBatch(1);
 
         // then
-        var result = queryService.getJob(3L, job.getId());
+        var result = queryService.getJob(job.getId());
         assertThat(result.successCount()).isEqualTo(1);
         assertThat(result.processingCount()).isEqualTo(2);
-        assertThat(queryService.searchTargets(3L, job.getId(), MailDispatchTargetStatus.SENT,
+        assertThat(queryService.searchTargets(job.getId(), MailDispatchTargetStatus.SENT,
                 PageRequest.of(0, 10)).getContent()).singleElement()
                 .satisfies(target -> assertThat(target.applyId()).isEqualTo(20L));
         verify(emailSendService).sendEmail("20@ject.kr", "저장된 제목", "저장된 본문");
         executionService.executePendingBatch(1);
         executionService.executePendingBatch(1);
-        var nextResult = queryService.getJob(3L, job.getId());
+        var nextResult = queryService.getJob(job.getId());
         assertThat(nextResult.successCount()).isEqualTo(2);
         assertThat(nextResult.processingCount()).isEqualTo(1);
         verify(emailSendService).sendEmail("30@ject.kr", "저장된 제목", "저장된 본문");
@@ -239,13 +239,13 @@ class MailDispatchRecoveryMysqlTest extends TestSupport {
         executionService.executePendingBatch(10);
 
         // then
-        var result = queryService.getJob(3L, job.getId());
+        var result = queryService.getJob(job.getId());
         assertThat(result.unknownCount()).isEqualTo(1);
         assertThat(result.successCount()).isEqualTo(1);
         assertThat(result.processingCount()).isEqualTo(1);
         assertThat(claimService.recordSuccess(expired.getId(), expiredClaim.claimToken(), now)).isFalse();
         assertThat(executionService.quarantineInterruptedBatch(now, 1)).isZero();
-        assertThat(queryService.searchTargets(3L, job.getId(), MailDispatchTargetStatus.UNKNOWN,
+        assertThat(queryService.searchTargets(job.getId(), MailDispatchTargetStatus.UNKNOWN,
                 PageRequest.of(0, 10)).getContent()).singleElement().satisfies(target -> {
                     assertThat(target.applyId()).isEqualTo(20L);
                     assertThat(target.failureReason()).isEqualTo("MAIL-21");
@@ -267,18 +267,18 @@ class MailDispatchRecoveryMysqlTest extends TestSupport {
         assertThat(executionService.quarantineInterruptedBatch(now, 1)).isEqualTo(1);
 
         // then
-        var partial = queryService.getJob(3L, job.getId());
+        var partial = queryService.getJob(job.getId());
         assertThat(partial.status()).isEqualTo(MailDispatchJobStatus.PROCESSING);
         assertThat(partial.unknownCount()).isEqualTo(1);
         assertThat(partial.processingCount()).isEqualTo(1);
         assertThat(executionService.quarantineInterruptedBatch(now, 1)).isEqualTo(1);
         assertThat(executionService.quarantineInterruptedBatch(now, 1)).isZero();
         executionService.executePendingBatch(10);
-        var result = queryService.getJob(3L, job.getId());
+        var result = queryService.getJob(job.getId());
         assertThat(result.status()).isEqualTo(MailDispatchJobStatus.UNKNOWN);
         assertThat(result.unknownCount()).isEqualTo(2);
         assertThat(result.processingCount()).isZero();
-        assertThat(queryService.searchTargets(3L, job.getId(), MailDispatchTargetStatus.UNKNOWN,
+        assertThat(queryService.searchTargets(job.getId(), MailDispatchTargetStatus.UNKNOWN,
                 PageRequest.of(0, 10)).getContent()).hasSize(2).allSatisfy(target -> {
                     assertThat(target.failureReason()).isEqualTo("MAIL-21");
                     assertThat(target.sentAt()).isNull();
@@ -314,7 +314,7 @@ class MailDispatchRecoveryMysqlTest extends TestSupport {
 
             // then
             assertThat(quarantined).isEqualTo(1);
-            var result = queryService.getJob(3L, job.getId());
+            var result = queryService.getJob(job.getId());
             assertThat(result.status()).isEqualTo(MailDispatchJobStatus.UNKNOWN);
             assertThat(result.unknownCount()).isEqualTo(1);
             assertThat(result.processingCount()).isZero();
@@ -336,7 +336,7 @@ class MailDispatchRecoveryMysqlTest extends TestSupport {
                     // then
                     assertThat(context).hasNotFailed();
                     await().atMost(10, TimeUnit.SECONDS).untilAsserted(() -> {
-                        var result = queryService.getJob(3L, job.getId());
+                        var result = queryService.getJob(job.getId());
                         assertThat(result.status()).isEqualTo(MailDispatchJobStatus.COMPLETED);
                         assertThat(result.successCount()).isEqualTo(1);
                     });
@@ -360,7 +360,7 @@ class MailDispatchRecoveryMysqlTest extends TestSupport {
         }
 
         // then
-        var result = queryService.getJob(3L, job.getId());
+        var result = queryService.getJob(job.getId());
         assertThat(result.status()).isEqualTo(MailDispatchJobStatus.REQUESTED);
         assertThat(result.successCount()).isZero();
         verifyNoInteractions(emailSendService);
@@ -377,7 +377,7 @@ class MailDispatchRecoveryMysqlTest extends TestSupport {
             disabled.run(context -> {
                 assertThat(context).hasNotFailed().doesNotHaveBean(MailDispatchWorkerService.class);
                 assertThat(context).doesNotHaveBean("mailDispatchScheduler");
-                assertThat(queryService.getJob(3L, job.getId()).status())
+                assertThat(queryService.getJob(job.getId()).status())
                         .isEqualTo(MailDispatchJobStatus.REQUESTED);
                 verifyNoInteractions(emailSendService);
             });
@@ -398,20 +398,20 @@ class MailDispatchRecoveryMysqlTest extends TestSupport {
         // when
         runner.run(context -> await().atMost(10, TimeUnit.SECONDS).untilAsserted(() -> {
             assertThat(context).hasNotFailed();
-            assertThat(queryService.getJob(3L, firstJob.getId()).status())
+            assertThat(queryService.getJob(firstJob.getId()).status())
                     .isEqualTo(MailDispatchJobStatus.COMPLETED);
-            assertThat(queryService.getJob(3L, expiredJob.getId()).status())
+            assertThat(queryService.getJob(expiredJob.getId()).status())
                     .isEqualTo(MailDispatchJobStatus.UNKNOWN);
         }));
         var secondJob = persistenceService.createJob(plan(30L), "fixture");
         runner.run(context -> await().atMost(10, TimeUnit.SECONDS).untilAsserted(() -> {
             assertThat(context).hasNotFailed();
-            assertThat(queryService.getJob(3L, secondJob.getId()).status())
+            assertThat(queryService.getJob(secondJob.getId()).status())
                     .isEqualTo(MailDispatchJobStatus.COMPLETED);
         }));
 
         // then
-        assertThat(queryService.getJob(3L, expiredJob.getId()).unknownCount()).isEqualTo(1);
+        assertThat(queryService.getJob(expiredJob.getId()).unknownCount()).isEqualTo(1);
         verify(emailSendService).sendEmail("20@ject.kr", "저장된 제목", "저장된 본문");
         verify(emailSendService).sendEmail("30@ject.kr", "저장된 제목", "저장된 본문");
         verifyNoMoreInteractions(emailSendService);
@@ -450,7 +450,7 @@ class MailDispatchRecoveryMysqlTest extends TestSupport {
 
                     // then
                     await().atMost(10, TimeUnit.SECONDS).untilAsserted(() ->
-                            assertThat(queryService.getJob(3L, job.getId()).status())
+                            assertThat(queryService.getJob(job.getId()).status())
                                     .isEqualTo(MailDispatchJobStatus.COMPLETED));
                     verify(emailSendService).sendEmail("10@ject.kr", "저장된 제목", "저장된 본문");
                     verify(emailSendService).sendEmail("20@ject.kr", "저장된 제목", "저장된 본문");
@@ -488,12 +488,12 @@ class MailDispatchRecoveryMysqlTest extends TestSupport {
                     .run(context -> {
                         assertThat(context).hasNotFailed();
                         await().atMost(10, TimeUnit.SECONDS).untilAsserted(() ->
-                                assertThat(queryService.getJob(3L, remainingJob.getId()).status())
+                                assertThat(queryService.getJob(remainingJob.getId()).status())
                                         .isEqualTo(MailDispatchJobStatus.COMPLETED));
                     });
 
             // then
-            var failed = queryService.getJob(3L, failedJob.getId());
+            var failed = queryService.getJob(failedJob.getId());
             assertThat(failed.status()).isEqualTo(MailDispatchJobStatus.PROCESSING);
             assertThat(failed.successCount()).isZero();
             assertThat(failed.processingCount()).isEqualTo(1);
