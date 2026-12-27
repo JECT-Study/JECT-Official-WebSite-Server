@@ -27,10 +27,9 @@ public class MailDispatchCancellationService {
 
     @Transactional
     @Audit(domain = ChangeHistoryDomain.MAIL_DISPATCH, action = ChangeActionType.UPDATE)
-    public MailDispatchResponse cancelMail(Long requestedByAdminId, Long dispatchJobId) {
+    public MailDispatchResponse cancelMail(Long dispatchJobId) {
         // claim과 같은 작업 잠금을 먼저 획득해 취소와 발송 상태 변경을 직렬화 처리
         MailDispatchJob job = jobRepository.findByIdForUpdate(dispatchJobId)
-                .filter(found -> found.getRequestedByAdminId().equals(requestedByAdminId))
                 .orElseThrow(() -> new MailException(MailErrorCode.DISPATCH_JOB_NOT_FOUND));
         if (job.getStatus() != MailDispatchJobStatus.CANCELLED) {
             job.cancel();
