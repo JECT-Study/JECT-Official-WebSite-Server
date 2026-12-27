@@ -107,6 +107,22 @@ class PortfolioDeletionOutboxServiceTest extends UnitTestSupport {
         verify(repository).save(deleted);
     }
 
+    @Test
+    void 다른_지원서가_참조하는_파일은_삭제하지_않고_취소로_기록한다() {
+        // given
+        PortfolioDeletionOutbox outbox = PortfolioDeletionOutbox.create("shared.pdf");
+        given(repository.findAllByFileUrlInAndStatus(List.of("shared.pdf"), PortfolioDeletionOutboxStatus.PENDING))
+                .willReturn(List.of(outbox));
+        given(applicationFormRepository.existsByPortfoliosFileUrl("shared.pdf")).willReturn(true);
+
+        // when
+        service.deletePortfolioFiles(List.of("shared.pdf"));
+
+        // then
+        assertThat(outbox.getStatus()).isEqualTo(PortfolioDeletionOutboxStatus.CANCELLED);
+        verify(s3Service, never()).deletePortfolio("shared.pdf");
+        verify(repository).save(outbox);
+    }
 
     @Test
     void 재시도하면_대기하거나_실패한_파일을_다시_삭제한다() {

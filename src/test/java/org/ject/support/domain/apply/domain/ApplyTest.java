@@ -338,4 +338,28 @@ class ApplyTest extends TestSupport {
         assertThat(apply.getWaitlistNumber()).isEqualTo(keepWaitlisted ? 3 : null);
     }
 
+    @Test
+    void 지원서에_첨부된_모든_포트폴리오_URL을_조회한다() {
+        // given
+        ApplicationForm form = ApplicationForm.builder()
+                .portfolios(List.of(
+                        Portfolio.builder().fileUrl("first.pdf").build(),
+                        Portfolio.builder().fileUrl("second.pdf").build()))
+                .build();
+        Apply apply = Apply.builder().applicationForm(form).build();
+
+        // when, then
+        assertThat(apply.getPortfolioFileUrls()).containsExactly("first.pdf", "second.pdf");
+    }
+
+    @Test
+    void 지원서나_포트폴리오가_없으면_빈_URL_목록을_반환한다() {
+        // given
+        Apply withoutForm = Apply.builder().build();
+        Apply withoutPortfolio = Apply.builder().applicationForm(ApplicationForm.builder().build()).build();
+
+        // when, then
+        assertThat(withoutForm.getPortfolioFileUrls()).isEmpty();
+        assertThat(withoutPortfolio.getPortfolioFileUrls()).isEmpty();
+    }
 }

@@ -3,10 +3,12 @@ package org.ject.support.domain.apply.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.doAnswer;
 
 import jakarta.persistence.EntityManager;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.UUID;
 import org.ject.support.base.TestSupport;
 import org.ject.support.common.util.Map2JsonSerializer;
@@ -19,13 +21,17 @@ import org.ject.support.domain.applicant.service.ApplicantCommandService;
 import org.ject.support.domain.apply.domain.ApplicationForm;
 import org.ject.support.domain.apply.domain.Apply;
 import org.ject.support.domain.apply.domain.Portfolio;
+import org.ject.support.domain.apply.domain.PortfolioDeletionOutboxStatus;
+import org.ject.support.domain.apply.dto.PortfolioDeletedEvent;
 import org.ject.support.domain.apply.repository.ApplyRepository;
+import org.ject.support.domain.apply.repository.PortfolioDeletionOutboxRepository;
 import org.ject.support.domain.member.JobFamily;
 import org.ject.support.domain.member.Role;
 import org.ject.support.domain.recruit.domain.Recruit;
 import org.ject.support.domain.recruit.domain.RecruitType;
 import org.ject.support.domain.recruit.domain.RecruitTypeDetail;
 import org.ject.support.domain.recruit.domain.Semester;
+import org.ject.support.external.s3.S3Service;
 import org.ject.support.testconfig.QueryDslTestConfig;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -34,13 +40,16 @@ import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.context.event.ApplicationEvents;
+import org.springframework.test.context.event.RecordApplicationEvents;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
 @DataJpaTest
-@Import({QueryDslTestConfig.class, ApplyService.class})
+@Import({QueryDslTestConfig.class, ApplyService.class, PortfolioDeletionOutboxService.class})
+@RecordApplicationEvents
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
 class TempApplyDeleteIntegrationTest extends TestSupport {
@@ -52,9 +61,13 @@ class TempApplyDeleteIntegrationTest extends TestSupport {
     @Autowired
     private ApplicantRepository applicantRepository;
     @Autowired
+    private PortfolioDeletionOutboxRepository portfolioDeletionOutboxRepository;
+    @Autowired
     private EntityManager entityManager;
     @Autowired
     private PlatformTransactionManager transactionManager;
+    @Autowired
+    private ApplicationEvents applicationEvents;
     @MockitoBean
     private ApplyEligibilityService applyEligibilityService;
     @MockitoBean
@@ -63,6 +76,8 @@ class TempApplyDeleteIntegrationTest extends TestSupport {
     private Map2JsonSerializer map2JsonSerializer;
     @MockitoBean
     private String2MapSerializer string2MapSerializer;
+    @MockitoBean
+    private S3Service s3Service;
 
     private TransactionTemplate transactions;
     private Long applicantId;
@@ -70,6 +85,7 @@ class TempApplyDeleteIntegrationTest extends TestSupport {
     private Long recruitId;
     private Long formId;
     private Long portfolioId;
+    private String portfolioFileUrl;
 
     @BeforeEach
     void setUp() {
@@ -88,7 +104,7 @@ class TempApplyDeleteIntegrationTest extends TestSupport {
             Apply apply = Apply.createApply(applicant, recruit);
             ApplicationForm form = ApplicationForm.builder().apply(apply).content("{\"1\":\"기존 답변\"}").build();
             Portfolio portfolio = Portfolio.builder().applicationForm(form).fileName("test.pdf")
-                    .fileUrl("https://example.invalid/test.pdf").fileSize(100).sequence(1).build();
+                    .fileUrl("https://example.invalid/" + suffix + ".pdf").fileSize(100).sequence(1).build();
             form.getPortfolios().add(portfolio);
             apply.updateApplicationForm(form);
             apply.saveTemporarily();
@@ -99,7 +115,9 @@ class TempApplyDeleteIntegrationTest extends TestSupport {
             recruitId = recruit.getId();
             formId = form.getId();
             portfolioId = portfolio.getId();
+            portfolioFileUrl = portfolio.getFileUrl();
         });
+        given(s3Service.isUploadedBy(applicantId, portfolioFileUrl)).willReturn(true);
     }
 
     @Test
@@ -121,7 +139,11 @@ class TempApplyDeleteIntegrationTest extends TestSupport {
             assertThat(deletedFlag("applicant", applicantId)).isEqualTo(1);
             assertThat(entityManager.find(ApplicationForm.class, formId)).isNull();
             assertThat(entityManager.find(Portfolio.class, portfolioId)).isNull();
+            assertThat(portfolioDeletionOutboxRepository.findAllByFileUrlInAndStatus(
+                    List.of(portfolioFileUrl), PortfolioDeletionOutboxStatus.PENDING)).hasSize(1);
         });
+        assertThat(applicationEvents.stream(PortfolioDeletedEvent.class))
+                .containsExactly(new PortfolioDeletedEvent(List.of(portfolioFileUrl)));
     }
 
     @Test
@@ -144,6 +166,8 @@ class TempApplyDeleteIntegrationTest extends TestSupport {
             assertThat(deletedFlag("applicant", applicantId)).isZero();
             assertThat(entityManager.find(ApplicationForm.class, formId).getContent()).contains("기존 답변");
             assertThat(entityManager.find(Portfolio.class, portfolioId)).isNotNull();
+            assertThat(portfolioDeletionOutboxRepository.findAllByFileUrlInAndStatus(
+                    List.of(portfolioFileUrl), PortfolioDeletionOutboxStatus.PENDING)).isEmpty();
         });
     }
 

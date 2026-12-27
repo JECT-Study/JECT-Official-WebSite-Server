@@ -35,7 +35,7 @@ public class PortfolioDeletionOutboxService {
     // 삭제 대기 중인 포트폴리오 파일을 삭제하고 결과 기록
     public void deletePortfolioFiles(List<String> fileUrls) {
         portfolioDeletionOutboxRepository.findAllByFileUrlInAndStatus(fileUrls, PortfolioDeletionOutboxStatus.PENDING)
-                .forEach(this::deletePortfolioFile);
+                .forEach(this::deleteUnlessAttached);
     }
 
     // 이벤트 처리에 실패했거나 처리되지 않은 파일을 다시 삭제
@@ -57,7 +57,7 @@ public class PortfolioDeletionOutboxService {
 
     private void deleteUnlessAttached(PortfolioDeletionOutbox outbox) {
         try {
-            // 삭제 직전에 다시 첨부된 파일인지 확인
+            // 삭제 직전에 첨부 중인 파일인지 확인
             if (applicationFormRepository.existsByPortfoliosFileUrl(outbox.getFileUrl())) {
                 outbox.markCancelled();
                 portfolioDeletionOutboxRepository.save(outbox);
@@ -65,7 +65,7 @@ public class PortfolioDeletionOutboxService {
             }
             deletePortfolioFile(outbox);
         } catch (RuntimeException exception) {
-            log.error("포트폴리오 삭제 재시도 실패 outboxId={}, errorType={}",
+            log.error("포트폴리오 파일 삭제 처리 실패 outboxId={}, errorType={}",
                     outbox.getId(), exception.getClass().getSimpleName());
         }
     }

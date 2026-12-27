@@ -34,12 +34,14 @@ import org.ject.support.domain.apply.domain.Apply;
 import org.ject.support.domain.apply.domain.ApplyStatus;
 import org.ject.support.domain.apply.domain.Portfolio;
 import org.ject.support.domain.apply.domain.SelectionResult;
+import org.ject.support.domain.apply.dto.PortfolioDeletedEvent;
 import org.ject.support.admin.apply.dto.AdminApplyPortfolioResponse;
 import org.ject.support.admin.apply.dto.ApplyAnswerResponse;
 import org.ject.support.domain.member.Region;
 import org.ject.support.domain.member.ExperiencePeriod;
 import org.ject.support.domain.apply.exception.ApplyErrorCode;
 import org.ject.support.domain.apply.exception.ApplyException;
+import org.ject.support.domain.apply.service.PortfolioDeletionOutboxService;
 import org.ject.support.domain.member.CareerDetails;
 import org.ject.support.domain.member.JobFamily;
 import org.ject.support.domain.recruit.domain.Question;
@@ -53,6 +55,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.springframework.context.ApplicationEventPublisher;
 
 class AdminApplyServiceTest extends UnitTestSupport {
 
@@ -67,6 +70,12 @@ class AdminApplyServiceTest extends UnitTestSupport {
 
     @Mock
     private ApplicantCommandService applicantCommandService;
+
+    @Mock
+    private PortfolioDeletionOutboxService portfolioDeletionOutboxService;
+
+    @Mock
+    private ApplicationEventPublisher eventPublisher;
 
     @Mock
     private Map2JsonSerializer map2JsonSerializer;
@@ -125,6 +134,7 @@ class AdminApplyServiceTest extends UnitTestSupport {
     void 지원서를_삭제하면_연결된_지원자도_삭제한다() {
         // given
         var applyId = submittedApply.getId();
+        submittedApply.getApplicationForm().getPortfolios().add(Portfolio.builder().fileUrl("1.pdf").build());
         given(adminApplyRepository.findAppliesWithApplicant(List.of(applyId)))
                 .willReturn(List.of(submittedApply));
 
@@ -135,6 +145,8 @@ class AdminApplyServiceTest extends UnitTestSupport {
         verify(adminApplyRepository).findAppliesWithApplicant(List.of(applyId));
         verify(adminApplyRepository).delete(submittedApply);
         verify(applicantCommandService).deleteApplicant(submittedApply.getApplicant().getId());
+        verify(portfolioDeletionOutboxService).createOutboxes(submittedApply.getApplicant().getId(), List.of("1.pdf"));
+        verify(eventPublisher).publishEvent(new PortfolioDeletedEvent(List.of("1.pdf")));
     }
 
     @Test
@@ -162,6 +174,9 @@ class AdminApplyServiceTest extends UnitTestSupport {
                         .applicant(Applicant.builder().id(id).build())
                         .recruit(submittedApply.getRecruit())
                         .status(ApplyStatus.SUBMITTED)
+                        .applicationForm(ApplicationForm.builder()
+                                .portfolios(List.of(Portfolio.builder().fileUrl(id + ".pdf").build()))
+                                .build())
                         .build())
                 .toList();
         given(adminApplyRepository.findAppliesWithApplicant(applyIds)).willReturn(applies);
@@ -173,6 +188,11 @@ class AdminApplyServiceTest extends UnitTestSupport {
         assertThat(deletedCount).isEqualTo(applyIds.size());
         verify(adminApplyRepository).deleteAll(applies);
         verify(applicantCommandService).deleteApplicants(new DeleteApplicantsRequest(java.util.Set.copyOf(applyIds)));
+        applyIds.forEach(id -> {
+            List<String> fileUrls = List.of(id + ".pdf");
+            verify(portfolioDeletionOutboxService).createOutboxes(id, fileUrls);
+            verify(eventPublisher).publishEvent(new PortfolioDeletedEvent(fileUrls));
+        });
     }
 
     @Test
