@@ -69,6 +69,41 @@ class AdminMailScenarioControllerTest extends UnitTestSupport {
                 .build();
     }
 
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    @DisplayName("활성 여부와 관계없이 메일 템플릿 상세를 반환한다")
+    void 활성_여부와_관계없이_메일_템플릿_상세를_반환한다(boolean active) throws Exception {
+        // given
+        LocalDateTime createdAt = LocalDateTime.of(2026, 12, 27, 10, 0);
+        MailScenarioResponse response = new MailScenarioResponse(1L, "결과 안내", MailScenarioCategory.CLUB_MEMBER,
+                MailScenarioType.FINAL_PASS, "{name}님 안내", "<p>{recruitment_name} 안내</p>", active, createdAt);
+        given(mailScenarioService.getScenario(1L)).willReturn(response);
+
+        // when & then
+        mockMvc.perform(get("/admin/mails/scenarios/{scenarioId}", 1L))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.id").value(1))
+                .andExpect(jsonPath("$.data.name").value("결과 안내"))
+                .andExpect(jsonPath("$.data.category").value("CLUB_MEMBER"))
+                .andExpect(jsonPath("$.data.type").value("FINAL_PASS"))
+                .andExpect(jsonPath("$.data.subjectTemplate").value("{name}님 안내"))
+                .andExpect(jsonPath("$.data.bodyTemplate").value("<p>{recruitment_name} 안내</p>"))
+                .andExpect(jsonPath("$.data.active").value(active))
+                .andExpect(jsonPath("$.data.createdAt").exists());
+    }
+
+    @Test
+    @DisplayName("존재하지 않는 메일 템플릿 상세 조회는 not found로 응답한다")
+    void 존재하지_않는_메일_템플릿_상세_조회는_not_found로_응답한다() throws Exception {
+        // given
+        given(mailScenarioService.getScenario(999L)).willThrow(new MailException(MailErrorCode.SCENARIO_NOT_FOUND));
+
+        // when & then
+        mockMvc.perform(get("/admin/mails/scenarios/{scenarioId}", 999L))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.status").value("MAIL-1"));
+    }
+
     @Test
     @DisplayName("메일 템플릿 목록을 기본 커서 조건으로 조회한다")
     void 메일_템플릿_목록을_기본_커서_조건으로_조회한다() throws Exception {

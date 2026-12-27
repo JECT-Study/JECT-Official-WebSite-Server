@@ -7,6 +7,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -24,6 +25,8 @@ import org.ject.support.admin.mail.exception.MailException;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Spy;
@@ -40,6 +43,40 @@ class MailScenarioServiceTest {
 
     @Spy
     private MailTemplateValidator mailTemplateValidator = new MailTemplateValidator();
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    @DisplayName("활성 여부와 관계없이 메일 템플릿 상세를 조회한다")
+    void 활성_여부와_관계없이_메일_템플릿_상세를_조회한다(boolean active) {
+        // given
+        LocalDateTime createdAt = LocalDateTime.of(2026, 12, 27, 10, 0);
+        MailScenario scenario = MailScenario.builder().name("결과 안내")
+                .category(MailScenarioCategory.CLUB_MEMBER).type(MailScenarioType.FINAL_PASS)
+                .subjectTemplate("{name}님 안내").bodyTemplate("<p>{recruitment_name} 안내</p>")
+                .active(active).build();
+        setField(scenario, "id", 1L);
+        setField(scenario, "createdAt", createdAt);
+        given(mailScenarioRepository.findById(1L)).willReturn(Optional.of(scenario));
+
+        // when
+        MailScenarioResponse response = mailScenarioService.getScenario(1L);
+
+        // then
+        assertThat(response).isEqualTo(new MailScenarioResponse(1L, "결과 안내", MailScenarioCategory.CLUB_MEMBER,
+                MailScenarioType.FINAL_PASS, "{name}님 안내", "<p>{recruitment_name} 안내</p>", active, createdAt));
+    }
+
+    @Test
+    @DisplayName("존재하지 않는 메일 템플릿은 상세를 조회할 수 없다")
+    void 존재하지_않는_메일_템플릿은_상세를_조회할_수_없다() {
+        // given
+        given(mailScenarioRepository.findById(999L)).willReturn(Optional.empty());
+
+        // when & then
+        assertThatThrownBy(() -> mailScenarioService.getScenario(999L))
+                .isInstanceOf(MailException.class)
+                .extracting("errorCode").isEqualTo(MailErrorCode.SCENARIO_NOT_FOUND);
+    }
 
     @Test
     @DisplayName("요청 개수만큼 템플릿을 반환하고 다음 커서를 제공한다")
