@@ -19,6 +19,7 @@ import org.ject.support.domain.apply.dto.ApplyEligibilityFacts;
 import org.ject.support.domain.apply.dto.ApplyPortfolioDto;
 import org.ject.support.domain.apply.dto.ApplyProfileRequest;
 import org.ject.support.domain.apply.dto.ApplyStatusResponse;
+import org.ject.support.domain.apply.dto.PortfolioDeletedEvent;
 import org.ject.support.domain.apply.dto.TempApplicationFormResponse;
 import org.ject.support.domain.apply.exception.ApplyErrorCode;
 import org.ject.support.domain.apply.exception.ApplyException;
@@ -30,6 +31,7 @@ import org.ject.support.domain.recruit.exception.QuestionException;
 import org.ject.support.domain.recruit.exception.RecruitErrorCode;
 import org.ject.support.domain.recruit.exception.RecruitException;
 import org.ject.support.domain.recruit.repository.RecruitRepository;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.stereotype.Service;
@@ -57,6 +59,8 @@ public class ApplyService implements ApplyUsecase, ApplyQueryService {
     private final ApplicantRepository applicantRepository;
     private final ApplicantCommandService applicantCommandService;
     private final ApplyEligibilityService applyEligibilityService;
+    private final PortfolioDeletionOutboxService portfolioDeletionOutboxService;
+    private final ApplicationEventPublisher eventPublisher;
     private final Map2JsonSerializer map2JsonSerializer;
     private final String2MapSerializer string2MapSerializer;
 
@@ -170,7 +174,12 @@ public class ApplyService implements ApplyUsecase, ApplyQueryService {
         }
 
         // 본문과 포트폴리오는 물리 삭제하고 지원 이력은 소프트 삭제
+        List<String> portfolioFileUrls = apply.getPortfolioFileUrls();
         applyRepository.delete(apply);
+        if (!portfolioFileUrls.isEmpty()) {
+            portfolioDeletionOutboxService.createOutboxes(applicantId, portfolioFileUrls);
+            eventPublisher.publishEvent(new PortfolioDeletedEvent(portfolioFileUrls));
+        }
         applicantCommandService.deleteApplicant(applicantId);
     }
 

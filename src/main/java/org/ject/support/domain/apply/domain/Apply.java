@@ -30,6 +30,7 @@ import org.ject.support.domain.base.BaseTimeEntity;
 import org.ject.support.domain.recruit.domain.Recruit;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Entity
 @Getter
@@ -119,6 +120,16 @@ public class Apply extends BaseTimeEntity implements Auditable {
                 || status.equals(ApplyStatus.TEMP_SAVED)
                 || status.equals(ApplyStatus.REJECTED)
                 || (status.equals(ApplyStatus.SUBMITTED) && applicationForm == null);
+    }
+
+    public List<String> getPortfolioFileUrls() {
+        if (applicationForm == null || applicationForm.hasNoPortfolio()) {
+            return List.of();
+        }
+
+        return applicationForm.getPortfolios().stream()
+                .map(Portfolio::getFileUrl)
+                .toList();
     }
 
     public void deleteApplicationForm() {
