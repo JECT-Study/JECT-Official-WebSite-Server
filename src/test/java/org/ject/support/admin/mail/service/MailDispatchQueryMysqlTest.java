@@ -162,7 +162,7 @@ class MailDispatchQueryMysqlTest extends TestSupport {
         var job = createScheduledJob(3L);
 
         // when
-        var result = cancellationService.cancelMail(3L, job.getId());
+        var result = cancellationService.cancelMail(job.getId());
         var detail = queryService.getJob(job.getId());
         var targets = queryService.searchTargets(job.getId(), MailDispatchTargetStatus.CANCELLED, PageRequest.of(0, 10));
 
@@ -184,22 +184,16 @@ class MailDispatchQueryMysqlTest extends TestSupport {
         var afterScheduledAt = LocalDateTime.ofInstant(scheduledAt.plusSeconds(1), ZoneOffset.UTC);
         assertThat(outboxRepository.findPendingExecutionIds(afterScheduledAt, PageRequest.of(0, 10))).isEmpty();
         assertThat(claimService.claim(outbox.getId(), afterScheduledAt, Duration.ofMinutes(2))).isEmpty();
-        assertThat(cancellationService.cancelMail(3L, job.getId())).isEqualTo(result);
+        assertThat(cancellationService.cancelMail(job.getId())).isEqualTo(result);
         assertThat(queryService.getJob(job.getId()).finishedAt()).isEqualTo(detail.finishedAt());
     }
 
     @Test
-    void 타_관리자의_예약과_없는_작업은_같은_취소_오류로_거부한다() {
-        // given
-        var job = createScheduledJob(3L);
-
+    void 없는_작업은_취소할_수_없다() {
         // when & then
-        for (Long inaccessibleId : List.of(Long.MAX_VALUE)) {
-            assertThatThrownBy(() -> cancellationService.cancelMail(4L, inaccessibleId))
-                    .isInstanceOf(MailException.class)
-                    .extracting("errorCode").isEqualTo(MailErrorCode.DISPATCH_JOB_NOT_FOUND);
-        }
-        assertThat(queryService.getJob(job.getId()).status()).isEqualTo(MailDispatchJobStatus.SCHEDULED);
+        assertThatThrownBy(() -> cancellationService.cancelMail(Long.MAX_VALUE))
+                .isInstanceOf(MailException.class)
+                .extracting("errorCode").isEqualTo(MailErrorCode.DISPATCH_JOB_NOT_FOUND);
     }
 
     @ParameterizedTest
@@ -215,7 +209,7 @@ class MailDispatchQueryMysqlTest extends TestSupport {
         }
 
         // when & then
-        assertThatThrownBy(() -> cancellationService.cancelMail(3L, job.getId()))
+        assertThatThrownBy(() -> cancellationService.cancelMail(job.getId()))
                 .isInstanceOf(MailException.class)
                 .extracting("errorCode").isEqualTo(MailErrorCode.DISPATCH_CANCELLATION_NOT_ALLOWED);
         assertThat(queryService.getJob(job.getId()).status()).isEqualTo(status);
@@ -230,7 +224,7 @@ class MailDispatchQueryMysqlTest extends TestSupport {
         Callable<MailDispatchResponse> cancel = () -> {
             ready.countDown();
             assertThat(start.await(10, TimeUnit.SECONDS)).isTrue();
-            return cancellationService.cancelMail(3L, job.getId());
+            return cancellationService.cancelMail(job.getId());
         };
 
         try (var executor = Executors.newFixedThreadPool(2)) {
