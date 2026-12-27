@@ -36,7 +36,7 @@ class AdminApplySelectionServiceTest extends UnitTestSupport {
     private AdminApplyRepository repository;
 
     @ParameterizedTest
-    @EnumSource(value = SelectionResult.class, names = {"PASSED", "FAILED"})
+    @EnumSource(value = SelectionResult.class, names = {"FIRST_PASSED", "PASSED", "FAILED"})
     void 선택한_지원서에_동일한_선정결과를_지정한다(SelectionResult result) {
         // given
         Apply first = apply(1L);
@@ -93,7 +93,7 @@ class AdminApplySelectionServiceTest extends UnitTestSupport {
     }
 
     @ParameterizedTest
-    @EnumSource(value = SelectionResult.class, names = {"PASSED", "FAILED"})
+    @EnumSource(value = SelectionResult.class, names = {"FIRST_PASSED", "PASSED", "FAILED"})
     void 예비합격을_해제하면_번호를_비우고_남은_순번을_당긴다(SelectionResult result) {
         // given
         Apply first = apply(1L);

@@ -116,6 +116,26 @@ class AdminApplyEditServiceTest extends UnitTestSupport {
     }
 
     @Test
+    void 상세_수정으로_예비합격을_1차합격으로_변경하면_남은_순번을_당긴다() {
+        // given
+        apply.decideSelectionResult(SelectionResult.WAITLISTED, 1);
+        Apply remaining = Apply.builder().id(2L).recruit(apply.getRecruit()).status(ApplyStatus.SUBMITTED)
+                .applicationForm(ApplicationForm.builder().build()).build();
+        remaining.decideSelectionResult(SelectionResult.WAITLISTED, 2);
+        given(repository.findAppliesWithApplicant(List.of(1L))).willReturn(List.of(apply));
+        given(repository.findWaitlistedApplies(1L)).willReturn(List.of(apply, remaining));
+
+        // when
+        service.editApply(1L, request(Map.of("1", "답변"), SelectionResult.FIRST_PASSED, "", null));
+
+        // then
+        assertThat(apply.getSelectionResult()).isEqualTo(SelectionResult.FIRST_PASSED);
+        assertThat(apply.getWaitlistNumber()).isNull();
+        assertThat(remaining.getSelectionResult()).isEqualTo(SelectionResult.WAITLISTED);
+        assertThat(remaining.getWaitlistNumber()).isEqualTo(1);
+    }
+
+    @Test
     void 선택_정보를_비우면_기존_값을_제거한다() {
         // given
         EditApplyRequest request = new EditApplyRequest("이수정", "01098765432", "after@test.com",

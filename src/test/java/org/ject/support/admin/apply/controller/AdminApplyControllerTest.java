@@ -41,6 +41,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InjectMocks;
@@ -178,8 +179,9 @@ class AdminApplyControllerTest extends UnitTestSupport {
         verify(adminApplyService).findApply(1L, ApplyStatus.SUBMITTED);
     }
 
-    @Test
-    void 선정_결과_일괄_변경_요청을_처리한다() throws Exception {
+    @ParameterizedTest
+    @EnumSource(value = SelectionResult.class, names = {"PASSED", "FIRST_PASSED"})
+    void 선정_결과_일괄_변경_요청을_처리한다(SelectionResult result) throws Exception {
         // given
 
         // when, then
@@ -189,18 +191,20 @@ class AdminApplyControllerTest extends UnitTestSupport {
                                 {
                                   "recruitId": 1,
                                   "applyIds": [1],
-                                  "selectionResult": "PASSED"
+                                  "selectionResult": "%s"
                                 }
-                                """))
+                                """.formatted(result.name())))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data").doesNotExist());
 
         verify(adminApplyService).updateSelectionResults(any());
     }
-    @Test
-    void 지원서_수정_요청을_처리한다() throws Exception {
+    @ParameterizedTest
+    @EnumSource(value = SelectionResult.class, names = {"PASSED", "FIRST_PASSED"})
+    void 지원서_수정_요청을_처리한다(SelectionResult result) throws Exception {
         // given
         ObjectNode body = editBody();
+        body.put("selectionResult", result.name());
 
         // when, then
         mockMvc.perform(put("/admin/applies/1").contentType(MediaType.APPLICATION_JSON)

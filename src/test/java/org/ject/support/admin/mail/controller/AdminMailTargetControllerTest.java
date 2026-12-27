@@ -68,6 +68,19 @@ class AdminMailTargetControllerTest {
     }
 
     @Test
+    void 일차합격_필터로_메일_발송_대상을_조회한다() throws Exception {
+        // given
+        given(mailTargetService.searchTargets(1L, SelectionResult.FIRST_PASSED)).willReturn(List.of());
+
+        // when & then
+        mockMvc.perform(get("/admin/mails/targets")
+                        .param("recruitId", "1")
+                        .param("selectionResult", "FIRST_PASSED"))
+                .andExpect(status().isOk());
+        then(mailTargetService).should().searchTargets(1L, SelectionResult.FIRST_PASSED);
+    }
+
+    @Test
     void 선정_결과_없이_전체_메일_발송_대상을_조회한다() throws Exception {
         // given
         given(mailTargetService.searchTargets(1L, null)).willReturn(List.of());

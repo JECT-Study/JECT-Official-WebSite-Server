@@ -186,20 +186,25 @@ class RecruitCompleteUseCaseTest extends TestSupport {
         });
     }
 
-    @Test
-    void 제출완료_지원서의_선정이_끝나지_않으면_확정하지_않는다() {
+    @ParameterizedTest
+    @EnumSource(value = SelectionResult.class, names = {"UNDECIDED", "FIRST_PASSED"})
+    void 제출완료_지원서의_선정이_끝나지_않으면_확정하지_않는다(SelectionResult result) {
         // given
+        String passedEmail = email();
         Long id = transactions().execute(status -> {
             Recruit recruit = recruit(RecruitType.SEMESTER);
-            apply(recruit, email(), "미선정", ApplyStatus.SUBMITTED, SelectionResult.UNDECIDED);
+            apply(recruit, email(), "미선정", ApplyStatus.SUBMITTED, result);
+            apply(recruit, passedEmail, "최종합격자", ApplyStatus.SUBMITTED, SelectionResult.PASSED);
             return recruit.getId();
         });
 
         // when, then
         assertThatThrownBy(() -> useCase.completeRecruit(id))
                 .hasFieldOrPropertyWithValue("errorCode", RecruitErrorCode.UNDECIDED_SELECTION_RESULT);
-        transactions().executeWithoutResult(status ->
-                assertThat(entityManager.find(Recruit.class, id).getStatus()).isEqualTo(RecruitStatus.OPEN));
+        transactions().executeWithoutResult(status -> {
+            assertThat(entityManager.find(Recruit.class, id).getStatus()).isEqualTo(RecruitStatus.OPEN);
+            assertThat(memberRepository.findByEmail(passedEmail)).isEmpty();
+        });
     }
 
     @Test

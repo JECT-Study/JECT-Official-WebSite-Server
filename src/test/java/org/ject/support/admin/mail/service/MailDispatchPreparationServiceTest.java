@@ -300,7 +300,7 @@ class MailDispatchPreparationServiceTest extends UnitTestSupport {
     }
 
     @ParameterizedTest
-    @CsvSource({"PASSED, PASSED", "FAILED, FAILED", "PASSED, FAILED"})
+    @CsvSource({"PASSED, PASSED", "FAILED, FAILED", "PASSED, FAILED", "FIRST_PASSED, FIRST_PASSED", "FIRST_PASSED, PASSED"})
     @DisplayName("선정 결과가 같은 수신자들만 발송 계획을 생성한다")
     void 선정_결과가_같은_수신자들만_발송_계획을_생성한다(SelectionResult firstResult, SelectionResult secondResult) {
         // given
