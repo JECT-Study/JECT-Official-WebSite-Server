@@ -31,6 +31,11 @@ public class MailScenarioService {
     private final MailScenarioRepository mailScenarioRepository;
     private final MailTemplateValidator mailTemplateValidator;
 
+    // 활성 여부와 관계없이 메일 템플릿 상세 조회
+    public MailScenarioResponse getScenario(Long scenarioId) {
+        return MailScenarioResponse.from(findScenarioById(scenarioId));
+    }
+
     // 메일 템플릿과 필터에 맞는 전체 개수를 커서 기반으로 조회
     public CursorPageResponse<MailScenarioResponse> searchScenarios(SearchMailScenarioRequest request) {
         int size = request.getSizeOrDefault();
