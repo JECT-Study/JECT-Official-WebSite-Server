@@ -20,7 +20,7 @@ public class MailTemplateRenderService {
     public void validate(String subjectTemplate, String bodyTemplate) {
         mailTemplateValidator.validateSyntax(subjectTemplate);
         mailTemplateValidator.validateSyntax(bodyTemplate);
-        if (subjectTemplate.isBlank() || subjectTemplate.length() < 2 || subjectTemplate.length() > 40) {
+        if (subjectTemplate.isBlank() || subjectTemplate.length() < 2 || subjectTemplate.length() > 50) {
             throw new MailException(MailErrorCode.INVALID_SUBJECT);
         }
         mailTemplateValidator.validateAllowedPlaceholders(subjectTemplate);

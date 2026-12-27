@@ -175,8 +175,8 @@ class MailDispatchPreparationServiceTest extends UnitTestSupport {
     }
 
     @Test
-    @DisplayName("치환 전 제목이 공백을 포함해 40자를 초과하면 발송 계획을 생성하지 않는다")
-    void 치환_전_제목이_공백을_포함해_40자를_초과하면_발송_계획을_생성하지_않는다() {
+    @DisplayName("치환 전 제목이 공백을 포함해 50자를 초과하면 발송 계획을 생성하지 않는다")
+    void 치환_전_제목이_공백을_포함해_50자를_초과하면_발송_계획을_생성하지_않는다() {
         // given
         given(mailScenarioRepository.findById(1L)).willReturn(Optional.of(scenario("제목", "본문")));
         given(recruitRepository.existsById(2L)).willReturn(true);
@@ -184,7 +184,7 @@ class MailDispatchPreparationServiceTest extends UnitTestSupport {
 
         // when & then
         assertThatThrownBy(() -> mailDispatchPreparationService.prepare(
-                new SendMailDispatchRequest(2L, 1L, List.of(20L), "가".repeat(41)),
+                new SendMailDispatchRequest(2L, 1L, List.of(20L), "가".repeat(51)),
                 3L,
                 "dispatch-key"))
                 .isInstanceOf(MailException.class)
@@ -193,8 +193,8 @@ class MailDispatchPreparationServiceTest extends UnitTestSupport {
     }
 
     @Test
-    @DisplayName("제목은 공백을 포함해 40자까지 허용한다")
-    void 제목은_공백을_포함해_40자까지_허용한다() {
+    @DisplayName("제목은 공백을 포함해 50자까지 허용한다")
+    void 제목은_공백을_포함해_50자까지_허용한다() {
         // given
         given(mailScenarioRepository.findById(1L)).willReturn(Optional.of(scenario("제목", "본문")));
         given(recruitRepository.existsById(2L)).willReturn(true);
@@ -204,14 +204,14 @@ class MailDispatchPreparationServiceTest extends UnitTestSupport {
 
         // when
         MailDispatchPlan plan = mailDispatchPreparationService.prepare(
-                new SendMailDispatchRequest(2L, 1L, List.of(20L), "가 ".repeat(20)),
+                new SendMailDispatchRequest(2L, 1L, List.of(20L), "가 ".repeat(25)),
                 3L,
                 "dispatch-key");
 
         // then
         assertThat(plan.targets()).singleElement()
                 .extracting(MailDispatchPlan.Target::subject)
-                .isEqualTo("가 ".repeat(20).trim());
+                .isEqualTo("가 ".repeat(25).trim());
     }
 
     @Test

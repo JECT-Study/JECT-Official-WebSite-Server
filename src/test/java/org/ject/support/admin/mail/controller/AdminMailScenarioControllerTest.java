@@ -357,7 +357,7 @@ class AdminMailScenarioControllerTest extends UnitTestSupport {
                 Arguments.of("가", "제목", "본문"),
                 Arguments.of("가" + " ".repeat(30), "제목", "본문"),
                 Arguments.of("안내", "가", "본문"),
-                Arguments.of("안내", "가" + " ".repeat(40), "본문"),
+                Arguments.of("안내", "가" + " ".repeat(50), "본문"),
                 Arguments.of("안내", "제목", "<p>" + "가".repeat(501) + "</p>"),
                 Arguments.of("안내", "제목", "<p>" + "가".repeat(500) + " </p>"),
                 Arguments.of("안내", "제목", "<p>" + "가".repeat(500) + "&nbsp;</p>"),
@@ -387,7 +387,7 @@ class AdminMailScenarioControllerTest extends UnitTestSupport {
         String body = "<p><strong>" + "가".repeat(494) + "</strong>  &nbsp;&amp;<br>나</p>";
         return Stream.of(
                 Arguments.of("가 ", "가 ", body),
-                Arguments.of("가" + " ".repeat(29), "가" + " ".repeat(39), body),
+                Arguments.of("가" + " ".repeat(29), "가" + " ".repeat(49), body),
                 Arguments.of("안내", "{recruitment_name}", "<p>{name}님 안내</p>")
         );
     }
