@@ -43,27 +43,24 @@ public class AdminMailDispatchController implements AdminMailDispatchApiSpec {
     @Override
     @GetMapping
     public CursorPageResponse<MailDispatchJobResponse> searchJobs(
-            @AuthPrincipal Long requestedByAdminId,
             @ParameterObject @ModelAttribute @Valid MailDispatchJobSearchCondition condition) {
-        return mailDispatchQueryService.searchJobs(requestedByAdminId, condition);
+        return mailDispatchQueryService.searchJobs(condition);
     }
 
     @Override
     @GetMapping("/{dispatchJobId}")
     public MailDispatchJobResponse getJob(
-            @AuthPrincipal Long requestedByAdminId,
             @PathVariable Long dispatchJobId) {
-        return mailDispatchQueryService.getJob(requestedByAdminId, dispatchJobId);
+        return mailDispatchQueryService.getJob(dispatchJobId);
     }
 
     @Override
     @GetMapping("/{dispatchJobId}/targets")
     public Page<MailDispatchTargetResponse> searchTargets(
-            @AuthPrincipal Long requestedByAdminId,
             @PathVariable Long dispatchJobId,
             @RequestParam(required = false) MailDispatchTargetStatus status,
             @PageableDefault(size = 10, sort = "id", direction = Direction.ASC) Pageable pageable) {
-        return mailDispatchQueryService.searchTargets(requestedByAdminId, dispatchJobId, status, pageable);
+        return mailDispatchQueryService.searchTargets(dispatchJobId, status, pageable);
     }
 
     @Override

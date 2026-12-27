@@ -7,9 +7,9 @@ import org.ject.support.admin.mail.dto.MailDispatchJobResponse;
 
 public interface MailDispatchJobQueryRepository {
 
-    List<MailDispatchJob> findJobs(Long requestedByAdminId, MailDispatchJobSearchCondition condition, int limit);
+    List<MailDispatchJob> findJobs(MailDispatchJobSearchCondition condition, int limit);
 
-    long countJobs(Long requestedByAdminId, MailDispatchJobSearchCondition condition);
+    long countJobs(MailDispatchJobSearchCondition condition);
 
     List<MailDispatchJobResponse> getJobResponses(List<Long> dispatchJobIds);
 }
