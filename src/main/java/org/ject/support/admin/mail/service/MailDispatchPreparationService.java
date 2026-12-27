@@ -49,7 +49,7 @@ public class MailDispatchPreparationService {
 
         List<Apply> applies = applyRepository.findAllByIdAndStatusWithApplicantRecruitAndForm(
                 request.applyIds(), ApplyStatus.SUBMITTED);
-        // 조회 결과가 요청한 모집 공고와 모두 일치하는지 검증합니다.
+        // 같은 공고의 동일한 선정 결과인지 검증
         validateTargets(request.recruitId(), request.applyIds(), applies);
 
         // 지원자별 변수를 치환한 결과를 발송 대상에 저장합니다.
@@ -107,6 +107,9 @@ public class MailDispatchPreparationService {
         if (applies.size() != applyIds.size()
                 || applies.stream().anyMatch(apply -> !recruitId.equals(apply.getRecruit().getId()))) {
             throw new MailException(MailErrorCode.INVALID_DISPATCH_TARGETS);
+        }
+        if (applies.stream().map(Apply::getSelectionResult).distinct().count() > 1) {
+            throw new MailException(MailErrorCode.INVALID_DISPATCH_SELECTION_RESULTS);
         }
     }
 }
