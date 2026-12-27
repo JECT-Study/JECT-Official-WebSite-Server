@@ -177,6 +177,7 @@ public class AdminApplyService {
         Apply apply = getApplyForEdit(applyId);
         apply.getRecruit().validateApplicationChangeable();
         Long recruitId = apply.getRecruit().getId();
+        deletePortfolioFiles(apply);
         adminApplyRepository.delete(apply);
         applicantCommandService.deleteApplicant(apply.getApplicant().getId());
         adminApplyRepository.flush();
@@ -201,12 +202,23 @@ public class AdminApplyService {
         Set<Long> applicantIds = applies.stream()
                 .map(apply -> apply.getApplicant().getId())
                 .collect(Collectors.toSet());
+        applies.forEach(this::deletePortfolioFiles);
         adminApplyRepository.deleteAll(applies);
         applicantCommandService.deleteApplicants(new DeleteApplicantsRequest(applicantIds));
         adminApplyRepository.flush();
         applies.stream().map(a -> a.getRecruit().getId()).distinct().sorted()
                 .forEach(this::reorderWaitlist);
         return applies.size();
+    }
+
+    // 첨부 파일을 삭제 대기로 기록하고 이벤트 발행
+    private void deletePortfolioFiles(Apply apply) {
+        List<String> portfolioFileUrls = apply.getPortfolioFileUrls();
+        if (portfolioFileUrls.isEmpty()) {
+            return;
+        }
+        portfolioDeletionOutboxService.createOutboxes(apply.getApplicant().getId(), portfolioFileUrls);
+        eventPublisher.publishEvent(new PortfolioDeletedEvent(portfolioFileUrls));
     }
 
     // 공고별 예비 합격자 전체와 조회된 인원수 반환
