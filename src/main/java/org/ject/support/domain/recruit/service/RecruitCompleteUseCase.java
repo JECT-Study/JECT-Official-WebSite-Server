@@ -33,6 +33,7 @@ public class RecruitCompleteUseCase {
 
     // 제출완료 지원자의 구성원 반영과 선정 결과 정리 및 공고 종료를 일괄 처리
     @Transactional
+    // 여러 도메인의 변경이 발생하는 작업으로, 기본 분류(MEMBER) 외의 변경이력은 AuditTargetResolver를 통해 분류한다.
     @Audit(domain = ChangeHistoryDomain.MEMBER, action = ChangeActionType.CREATE)
     public void completeRecruit(Long recruitId) {
         Recruit recruit = recruitUsecase.getRecruitEntity(recruitId);

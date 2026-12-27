@@ -13,7 +13,10 @@ import org.ject.support.admin.mail.dto.MailScenarioVariableResponse;
 import org.ject.support.admin.mail.dto.SearchMailScenarioRequest;
 import org.ject.support.admin.mail.exception.MailErrorCode;
 import org.ject.support.admin.mail.exception.MailException;
+import org.ject.support.common.audit.Audit;
 import org.ject.support.common.response.CursorPageResponse;
+import org.ject.support.domain.changehistory.domain.ChangeActionType;
+import org.ject.support.domain.changehistory.domain.ChangeHistoryDomain;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -57,6 +60,7 @@ public class MailScenarioService {
     }
 
     @Transactional
+    @Audit(domain = ChangeHistoryDomain.MAIL_TEMPLATE, action = ChangeActionType.CREATE)
     public MailScenarioResponse createScenario(MailScenarioRequest request) {
         validateTemplates(request.subjectTemplate(), request.bodyTemplate());
 
@@ -73,6 +77,7 @@ public class MailScenarioService {
     }
 
     @Transactional
+    @Audit(domain = ChangeHistoryDomain.MAIL_TEMPLATE, action = ChangeActionType.UPDATE)
     public MailScenarioResponse updateScenario(Long scenarioId, MailScenarioRequest request) {
         MailScenario scenario = findScenarioById(scenarioId);
 
@@ -91,6 +96,7 @@ public class MailScenarioService {
     }
 
     @Transactional
+    @Audit(domain = ChangeHistoryDomain.MAIL_TEMPLATE, action = ChangeActionType.DELETE)
     public void deleteScenario(Long scenarioId) {
         MailScenario scenario = findScenarioById(scenarioId);
         mailScenarioRepository.delete(scenario);
@@ -98,6 +104,7 @@ public class MailScenarioService {
 
     // 존재하는 메일 템플릿 일괄 삭제 및 삭제 개수 반환
     @Transactional
+    @Audit(domain = ChangeHistoryDomain.MAIL_TEMPLATE, action = ChangeActionType.DELETE)
     public int deleteScenarios(DeleteMailScenariosRequest request) {
         List<Long> scenarioIds = request.scenarioIds();
         if (scenarioIds.stream().distinct().count() != scenarioIds.size()) {

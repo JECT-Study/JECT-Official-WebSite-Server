@@ -1,0 +1,3 @@
+ALTER TABLE change_detail
+    MODIFY COLUMN before_data MEDIUMTEXT NULL,
+    MODIFY COLUMN after_data MEDIUMTEXT NULL;

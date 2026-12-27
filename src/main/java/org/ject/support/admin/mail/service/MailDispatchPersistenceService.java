@@ -13,6 +13,9 @@ import org.ject.support.admin.mail.exception.MailException;
 import org.ject.support.admin.mail.repository.MailDispatchJobRepository;
 import org.ject.support.admin.mail.repository.MailDispatchOutboxRepository;
 import org.ject.support.admin.mail.repository.MailDispatchTargetRepository;
+import org.ject.support.common.audit.Audit;
+import org.ject.support.domain.changehistory.domain.ChangeActionType;
+import org.ject.support.domain.changehistory.domain.ChangeHistoryDomain;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -25,11 +28,13 @@ public class MailDispatchPersistenceService {
     private final MailDispatchOutboxRepository mailDispatchOutboxRepository;
 
     @Transactional
+    @Audit(domain = ChangeHistoryDomain.MAIL_DISPATCH, action = ChangeActionType.CREATE)
     public MailDispatchJob createJob(MailDispatchPlan plan, String requestFingerprint) {
         return persistJob(plan, requestFingerprint, null);
     }
 
     @Transactional
+    @Audit(domain = ChangeHistoryDomain.MAIL_DISPATCH, action = ChangeActionType.CREATE)
     public MailDispatchJob createScheduledJob(MailDispatchPlan plan, String requestFingerprint, Instant scheduledAt) {
         if (scheduledAt == null) {
             throw new MailException(MailErrorCode.INVALID_SCHEDULED_AT);
