@@ -473,7 +473,7 @@ class MailDispatchQueryMysqlTest extends TestSupport {
     }
 
     @Test
-    void 조회_응답에_저장된_본문과_제목과_claim_token을_노출하지_않는다() throws Exception {
+    void 조회_응답에_저장된_본문과_claim_token을_노출하지_않는다() throws Exception {
         // given
         var job = createJob(3L, 2L, 10L);
         var claim = claimService.claim(outboxId(job.getId(), 10L),
@@ -484,8 +484,8 @@ class MailDispatchQueryMysqlTest extends TestSupport {
         var targets = objectMapper.writeValueAsString(queryService.searchTargets(job.getId(), null, PageRequest.of(0, 10)).getContent());
 
         // then
-        assertThat(detail).contains("\"dispatchJobId\":" + job.getId())
-                .doesNotContain("비공개 제목", "비공개 본문", "subjectTemplate", "bodyTemplate", claim.claimToken());
+        assertThat(detail).contains("\"dispatchJobId\":" + job.getId(), "\"subject\":\"비공개 제목\"")
+                .doesNotContain("비공개 본문", "subjectTemplate", "bodyTemplate", "claimToken", "leaseUntil", claim.claimToken());
         assertThat(targets).contains("10@example.com", "\"attemptCount\":1")
                 .doesNotContain("비공개 제목", "비공개 본문", "\"subject\"", "\"body\"", "claimToken",
                         "leaseUntil", claim.claimToken());
