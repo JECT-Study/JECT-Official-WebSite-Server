@@ -27,17 +27,20 @@ public class MailPreviewService {
     private final ApplyRepository applyRepository;
     private final MailTemplateRenderService mailTemplateRenderService;
 
+    // 수정한 제목과 본문을 우선 적용해 지원자별 미리보기 생성
     public MailPreviewResponse preview(PreviewMailRequest request) {
         MailScenario scenario = findActiveScenario(request.scenarioId());
         Apply apply = findSubmittedApply(request.applyId());
 
-        mailTemplateRenderService.validate(
-                scenario.getSubjectTemplate(),
-                scenario.getBodyTemplate());
+        String subjectTemplate = request.subjectOverride() == null
+                ? scenario.getSubjectTemplate()
+                : request.subjectOverride();
+        String bodyTemplate = request.bodyOverride() == null
+                ? scenario.getBodyTemplate()
+                : request.bodyOverride();
+        mailTemplateRenderService.validate(subjectTemplate, bodyTemplate);
         MailTemplateRenderService.RenderedMail rendered = mailTemplateRenderService.render(
-                apply,
-                scenario.getSubjectTemplate(),
-                scenario.getBodyTemplate());
+                apply, subjectTemplate, bodyTemplate);
 
         return new MailPreviewResponse(
                 request.scenarioId(),
