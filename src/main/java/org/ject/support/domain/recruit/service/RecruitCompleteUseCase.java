@@ -42,7 +42,8 @@ public class RecruitCompleteUseCase {
         }
         List<Apply> applies = adminApplyService.getSubmittedApplies(recruitId);
         if (applies.stream().anyMatch(apply -> apply.getSelectionResult() == null
-                || apply.getSelectionResult() == SelectionResult.UNDECIDED)) {
+                || apply.getSelectionResult() == SelectionResult.UNDECIDED
+                || apply.getSelectionResult() == SelectionResult.FIRST_PASSED)) {
             throw new RecruitException(RecruitErrorCode.UNDECIDED_SELECTION_RESULT);
         }
         List<Apply> passedApplies = applies.stream()
