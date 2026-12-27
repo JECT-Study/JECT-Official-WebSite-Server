@@ -23,7 +23,7 @@ class MailDispatchRequestFingerprintGeneratorTest {
     @Test
     void 같은_절대_예약_시각은_시간대와_관계없이_같고_다른_시각과_즉시_발송은_구분한다() {
         // given
-        SendMailDispatchRequest request = new SendMailDispatchRequest(2L, 1L, List.of(10L), "제목");
+        SendMailDispatchRequest request = new SendMailDispatchRequest(2L, 1L, List.of(10L), "제목", null);
         var koreanTime = OffsetDateTime.parse("2099-10-07T10:00:00+09:00").toInstant();
         var utcTime = OffsetDateTime.parse("2099-10-07T01:00:00Z").toInstant();
 
@@ -41,7 +41,7 @@ class MailDispatchRequestFingerprintGeneratorTest {
     void 요청_필드가_달라지면_다른_fingerprint를_만든다(String field, SendMailDispatchRequest changedRequest) {
         // given
         SendMailDispatchRequest original = new SendMailDispatchRequest(
-                2L, 1L, List.of(10L, 20L), "제목");
+                2L, 1L, List.of(10L, 20L), "제목", null);
 
         // when
         String changedFingerprint = fingerprintGenerator.generate(changedRequest);
@@ -50,16 +50,28 @@ class MailDispatchRequestFingerprintGeneratorTest {
         assertThat(changedFingerprint).isNotEqualTo(fingerprintGenerator.generate(original));
     }
 
+    @Test
+    void 본문을_수정하지_않으면_기존_요청의_중복_판별값을_유지한다() {
+        // given
+        SendMailDispatchRequest request = new SendMailDispatchRequest(2L, 1L, List.of(10L, 20L), "제목", null);
+
+        // when & then
+        assertThat(fingerprintGenerator.generate(request))
+                .isEqualTo("2c36e4c90bf6aef2bacaa2c09b98ee7c35b3af89a3606a844d7c02bb9df62145");
+    }
+
     private static Stream<Arguments> changedRequests() {
         return Stream.of(
                 Arguments.of("recruitId", new SendMailDispatchRequest(
-                        3L, 1L, List.of(10L, 20L), "제목")),
+                        3L, 1L, List.of(10L, 20L), "제목", null)),
                 Arguments.of("scenarioId", new SendMailDispatchRequest(
-                        2L, 3L, List.of(10L, 20L), "제목")),
+                        2L, 3L, List.of(10L, 20L), "제목", null)),
                 Arguments.of("applyIds", new SendMailDispatchRequest(
-                        2L, 1L, List.of(10L, 30L), "제목")),
+                        2L, 1L, List.of(10L, 30L), "제목", null)),
                 Arguments.of("subjectOverride", new SendMailDispatchRequest(
-                        2L, 1L, List.of(10L, 20L), "다른 제목")));
+                        2L, 1L, List.of(10L, 20L), "다른 제목", null)),
+                Arguments.of("bodyOverride", new SendMailDispatchRequest(
+                        2L, 1L, List.of(10L, 20L), "제목", "수정 본문")));
     }
 
     @Test
@@ -67,9 +79,9 @@ class MailDispatchRequestFingerprintGeneratorTest {
     void 지원_ID_순서가_달라도_같은_fingerprint를_만든다() {
         // given
         SendMailDispatchRequest first = new SendMailDispatchRequest(
-                2L, 1L, List.of(10L, 20L), "제목");
+                2L, 1L, List.of(10L, 20L), "제목", null);
         SendMailDispatchRequest reordered = new SendMailDispatchRequest(
-                2L, 1L, List.of(20L, 10L), "제목");
+                2L, 1L, List.of(20L, 10L), "제목", null);
 
         // when
         String firstFingerprint = fingerprintGenerator.generate(first);

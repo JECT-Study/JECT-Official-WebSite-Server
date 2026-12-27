@@ -63,7 +63,7 @@ class MailPreviewServiceTest extends UnitTestSupport {
 
         MailPreviewResponse response = mailPreviewService.preview(new PreviewMailRequest(
                 1L,
-                20L));
+                20L, null, null));
 
         assertThat(response.scenarioId()).isEqualTo(1L);
         assertThat(response.applyId()).isEqualTo(20L);
@@ -80,7 +80,7 @@ class MailPreviewServiceTest extends UnitTestSupport {
         given(applyRepository.findByIdAndStatusWithApplicant(20L, ApplyStatus.SUBMITTED))
                 .willReturn(Optional.of(submittedApply(SelectionResult.PASSED, null)));
 
-        assertThatThrownBy(() -> mailPreviewService.preview(new PreviewMailRequest(1L, 20L)))
+        assertThatThrownBy(() -> mailPreviewService.preview(new PreviewMailRequest(1L, 20L, null, null)))
                 .isInstanceOf(MailException.class)
                 .extracting("errorCode")
                 .isEqualTo(MailErrorCode.INVALID_SUBJECT);
@@ -95,7 +95,7 @@ class MailPreviewServiceTest extends UnitTestSupport {
         given(applyRepository.findByIdAndStatusWithApplicant(20L, ApplyStatus.SUBMITTED))
                 .willReturn(Optional.of(submittedApply(SelectionResult.WAITLISTED, 3)));
 
-        assertThatThrownBy(() -> mailPreviewService.preview(new PreviewMailRequest(1L, 20L)))
+        assertThatThrownBy(() -> mailPreviewService.preview(new PreviewMailRequest(1L, 20L, null, null)))
                 .isInstanceOf(MailException.class)
                 .hasMessageContaining(variable)
                 .extracting("errorCode")
@@ -108,7 +108,7 @@ class MailPreviewServiceTest extends UnitTestSupport {
         given(mailScenarioRepository.findById(1L)).willReturn(Optional.of(
                 scenario("제목", "본문", false)));
 
-        assertThatThrownBy(() -> mailPreviewService.preview(new PreviewMailRequest(1L, 20L)))
+        assertThatThrownBy(() -> mailPreviewService.preview(new PreviewMailRequest(1L, 20L, null, null)))
                 .isInstanceOf(MailException.class)
                 .extracting("errorCode")
                 .isEqualTo(MailErrorCode.INACTIVE_SCENARIO);
@@ -122,7 +122,7 @@ class MailPreviewServiceTest extends UnitTestSupport {
         given(applyRepository.findByIdAndStatusWithApplicant(20L, ApplyStatus.SUBMITTED))
                 .willReturn(Optional.empty());
 
-        assertThatThrownBy(() -> mailPreviewService.preview(new PreviewMailRequest(1L, 20L)))
+        assertThatThrownBy(() -> mailPreviewService.preview(new PreviewMailRequest(1L, 20L, null, null)))
                 .isInstanceOf(ApplyException.class)
                 .extracting("errorCode")
                 .isEqualTo(ApplyErrorCode.NOT_FOUND_APPLY);
@@ -136,7 +136,7 @@ class MailPreviewServiceTest extends UnitTestSupport {
         given(applyRepository.findByIdAndStatusWithApplicant(20L, ApplyStatus.SUBMITTED))
                 .willReturn(Optional.of(submittedApply(SelectionResult.PASSED, null)));
 
-        assertThatThrownBy(() -> mailPreviewService.preview(new PreviewMailRequest(1L, 20L)))
+        assertThatThrownBy(() -> mailPreviewService.preview(new PreviewMailRequest(1L, 20L, null, null)))
                 .isInstanceOf(MailException.class)
                 .extracting("errorCode")
                 .isEqualTo(MailErrorCode.UNSUPPORTED_TEMPLATE_VARIABLE);
@@ -154,7 +154,7 @@ class MailPreviewServiceTest extends UnitTestSupport {
         given(applyRepository.findByIdAndStatusWithApplicant(20L, ApplyStatus.SUBMITTED)).willReturn(Optional.of(apply));
 
         // when
-        MailPreviewResponse response = mailPreviewService.preview(new PreviewMailRequest(1L, 20L));
+        MailPreviewResponse response = mailPreviewService.preview(new PreviewMailRequest(1L, 20L, null, null));
 
         // then
         assertThat(response.subject()).isEqualTo("공고: " + title);

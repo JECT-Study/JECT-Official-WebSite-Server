@@ -15,6 +15,7 @@ import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.stream.Stream;
 import org.ject.support.admin.mail.domain.MailDispatchJobStatus;
 import org.ject.support.admin.mail.domain.MailDispatchTargetStatus;
 import org.ject.support.admin.mail.dto.MailDispatchJobResponse;
@@ -41,6 +42,9 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
@@ -92,7 +96,8 @@ class AdminMailDispatchControllerTest extends UnitTestSupport {
     @DisplayName("메일 발송 요청을 받아 결과를 반환한다")
     void 메일_발송_요청을_받아_결과를_반환한다() throws Exception {
         // given
-        SendMailDispatchRequest request = new SendMailDispatchRequest(2L, 1L, List.of(10L), null);
+        SendMailDispatchRequest request = new SendMailDispatchRequest(
+                2L, 1L, List.of(10L), "수정 제목", "<p>" + "가".repeat(501) + "</p>");
         MailDispatchResponse response = new MailDispatchResponse(
                 100L, MailDispatchJobStatus.COMPLETED, 1, 0, 1, 0, 0);
         given(mailDispatchUseCase.sendMail(
@@ -116,7 +121,7 @@ class AdminMailDispatchControllerTest extends UnitTestSupport {
     void 예약_요청을_받아_SCHEDULED_작업을_생성한다() throws Exception {
         // given
         ScheduleMailDispatchRequest request = new ScheduleMailDispatchRequest(
-                2L, 1L, List.of(10L), "안내 메일",
+                2L, 1L, List.of(10L), "안내 메일", "<p>" + "가".repeat(501) + "</p>",
                 OffsetDateTime.parse("2026-10-07T10:00:00+09:00"));
         MailDispatchResponse response = new MailDispatchResponse(
                 100L, MailDispatchJobStatus.SCHEDULED, 1, 0, 0, 0, 0);
@@ -192,7 +197,7 @@ class AdminMailDispatchControllerTest extends UnitTestSupport {
     void 과거_예약_시각을_서비스_오류_MAIL_22로_거부한다() throws Exception {
         // given
         ScheduleMailDispatchRequest request = new ScheduleMailDispatchRequest(
-                2L, 1L, List.of(10L), null, OffsetDateTime.parse("2026-10-05T10:00:00+09:00"));
+                2L, 1L, List.of(10L), null, null, OffsetDateTime.parse("2026-10-05T10:00:00+09:00"));
         given(mailDispatchUseCase.scheduleMail(
                 any(ScheduleMailDispatchRequest.class), eq(50L), eq("scheduled-key")))
                 .willThrow(new MailException(MailErrorCode.INVALID_SCHEDULED_AT));
@@ -379,7 +384,7 @@ class AdminMailDispatchControllerTest extends UnitTestSupport {
     void Idempotency_Key가_없으면_메일_발송_요청을_거부한다() throws Exception {
         // given
         SendMailDispatchRequest request = new SendMailDispatchRequest(
-                2L, 1L, List.of(10L), null);
+                2L, 1L, List.of(10L), null, null);
 
         // when & then
         mockMvc.perform(post("/admin/mails/dispatches")
@@ -393,7 +398,7 @@ class AdminMailDispatchControllerTest extends UnitTestSupport {
     void 발송_대상이_501개면_요청을_거부한다() throws Exception {
         // given
         SendMailDispatchRequest request = new SendMailDispatchRequest(
-                2L, 1L, java.util.stream.LongStream.rangeClosed(1, 501).boxed().toList(), null);
+                2L, 1L, java.util.stream.LongStream.rangeClosed(1, 501).boxed().toList(), null, null);
 
         // when & then
         mockMvc.perform(post("/admin/mails/dispatches")
@@ -419,6 +424,33 @@ class AdminMailDispatchControllerTest extends UnitTestSupport {
                 .andExpect(jsonPath("$.data.unknownCount").value(1))
                 .andExpect(jsonPath("$.data.successCount").value(1))
                 .andExpect(jsonPath("$.data.processingCount").value(0));
+    }
+
+    @ParameterizedTest
+    @MethodSource("invalidContentOverrides")
+    @DisplayName("수정한 제목이나 본문이 올바르지 않으면 즉시 및 예약 발송을 거부한다")
+    void 수정한_제목이나_본문이_올바르지_않으면_즉시_및_예약_발송을_거부한다(String subject, String body) throws Exception {
+        // given
+        var immediate = new SendMailDispatchRequest(2L, 1L, List.of(10L), subject, body);
+        var scheduled = new ScheduleMailDispatchRequest(2L, 1L, List.of(10L), subject, body,
+                OffsetDateTime.parse("2099-10-07T10:00:00+09:00"));
+
+        // when & then
+        mockMvc.perform(post("/admin/mails/dispatches").contentType(MediaType.APPLICATION_JSON)
+                        .header("Idempotency-Key", "dispatch-key").content(objectMapper.writeValueAsString(immediate)))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(post("/admin/mails/dispatches/scheduled").contentType(MediaType.APPLICATION_JSON)
+                        .header("Idempotency-Key", "scheduled-key").content(objectMapper.writeValueAsString(scheduled)))
+                .andExpect(status().isBadRequest());
+    }
+
+    private static Stream<Arguments> invalidContentOverrides() {
+        return Stream.of(
+                Arguments.of("가", "본문"),
+                Arguments.of("가".repeat(51), "본문"),
+                Arguments.of("  ", "본문"),
+                Arguments.of("제목", ""),
+                Arguments.of("제목", " \n\t"));
     }
 
     private void setAuthentication() {
