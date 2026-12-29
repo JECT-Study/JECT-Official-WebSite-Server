@@ -26,23 +26,20 @@ import org.springframework.web.bind.annotation.RequestParam;
 @Tag(name = "AdminMailDispatch", description = "단체 메일 발송 API (어드민 전용)")
 public interface AdminMailDispatchApiSpec {
 
-    @Operation(summary = "단체 메일 발송 작업 목록 조회", description = "관리자 본인의 발송 작업을 최신순으로 조회합니다.")
+    @Operation(summary = "단체 메일 발송 작업 목록 조회", description = "전체 관리자의 발송 작업을 최신순으로 조회합니다.")
     CursorPageResponse<MailDispatchJobResponse> searchJobs(
-            @AuthPrincipal Long requestedByAdminId,
             @ParameterObject @ModelAttribute @Valid MailDispatchJobSearchCondition condition);
 
-    @Operation(summary = "단체 메일 발송 작업 상세 조회", description = "관리자 본인의 발송 작업 요약을 조회합니다.")
+    @Operation(summary = "단체 메일 발송 작업 상세 조회", description = "전체 관리자의 발송 작업 요약을 조회합니다.")
     MailDispatchJobResponse getJob(
-            @AuthPrincipal Long requestedByAdminId,
             @PathVariable Long dispatchJobId);
 
     @Operation(summary = "단체 메일 수신자별 결과 조회", description = """
-            관리자 본인의 발송 작업에서 수신자별 결과와 시도 횟수·다음 재시도 시각·마지막 시도 오류를
+            전체 관리자의 발송 작업에서 수신자별 결과와 시도 횟수·다음 재시도 시각·마지막 시도 오류를
             상태로 필터링해 조회합니다. 예약에서 제외된 대상은 EXCLUDED와 exclusionReason으로 확인합니다.
             Outbox 없는 과거 이력의 재시도 정보는 null입니다.
             """)
     Page<MailDispatchTargetResponse> searchTargets(
-            @AuthPrincipal Long requestedByAdminId,
             @PathVariable Long dispatchJobId,
             @RequestParam(required = false) MailDispatchTargetStatus status,
             @PageableDefault(size = 10, sort = "id", direction = Direction.ASC) Pageable pageable);

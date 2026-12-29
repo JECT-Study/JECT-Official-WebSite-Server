@@ -109,7 +109,7 @@ class MailDispatchTransitionMetricsMysqlTest extends TestSupport {
         assertThat(claimService.recordSuccess(outbox.getId(), claim.claimToken(), now.plusSeconds(1))).isTrue();
 
         // then
-        assertThat(queryService.getJob(3L, job.getId()).status()).isEqualTo(MailDispatchJobStatus.COMPLETED);
+        assertThat(queryService.getJob(job.getId()).status()).isEqualTo(MailDispatchJobStatus.COMPLETED);
         assertThat(count("SENT")).isEqualTo(1);
         assertThat(claimService.recordSuccess(outbox.getId(), claim.claimToken(), now.plusSeconds(2))).isFalse();
         assertThat(count("SENT")).isEqualTo(1);
@@ -140,7 +140,7 @@ class MailDispatchTransitionMetricsMysqlTest extends TestSupport {
         assertThat(count("PROCESSING")).isEqualTo(3);
         assertThat(count("PENDING")).isEqualTo(2);
         assertThat(count("FAILED")).isEqualTo(1);
-        assertThat(queryService.getJob(3L, job.getId()).failedCount()).isEqualTo(1);
+        assertThat(queryService.getJob(job.getId()).failedCount()).isEqualTo(1);
     }
 
     @Test
@@ -155,7 +155,7 @@ class MailDispatchTransitionMetricsMysqlTest extends TestSupport {
         assertThat(claimService.recordUnknown(outbox.getId(), claim.claimToken())).isTrue();
 
         // then
-        assertThat(queryService.getJob(3L, job.getId()).unknownCount()).isEqualTo(1);
+        assertThat(queryService.getJob(job.getId()).unknownCount()).isEqualTo(1);
         assertThat(count("UNKNOWN")).isEqualTo(1);
         assertThat(claimService.recordUnknown(outbox.getId(), claim.claimToken())).isFalse();
         assertThat(count("UNKNOWN")).isEqualTo(1);
@@ -165,7 +165,7 @@ class MailDispatchTransitionMetricsMysqlTest extends TestSupport {
         var expiredClaim = claimService.claim(expiredOutbox.getId(), now, Duration.ofMinutes(2)).orElseThrow();
         assertThat(claimService.recordSuccess(
                 expiredOutbox.getId(), expiredClaim.claimToken(), now.plusSeconds(121))).isFalse();
-        assertThat(queryService.getJob(3L, expiredJob.getId()).unknownCount()).isEqualTo(1);
+        assertThat(queryService.getJob(expiredJob.getId()).unknownCount()).isEqualTo(1);
         assertThat(count("UNKNOWN")).isEqualTo(2);
         assertThat(count("SENT")).isZero();
     }
@@ -190,7 +190,7 @@ class MailDispatchTransitionMetricsMysqlTest extends TestSupport {
                     .hasRootCauseMessage("Check constraint 'simulated_telemetry_result_failure' is violated.");
 
             // then
-            var result = queryService.getJob(3L, job.getId());
+            var result = queryService.getJob(job.getId());
             assertThat(result.processingCount()).isEqualTo(1);
             assertThat(result.successCount()).isZero();
             assertThat(count("PROCESSING")).isEqualTo(1);
@@ -215,7 +215,7 @@ class MailDispatchTransitionMetricsMysqlTest extends TestSupport {
         assertThat(claimService.recordSuccess(outbox.getId(), claim.claimToken(), now.plusSeconds(1))).isTrue();
 
         // then
-        var result = queryService.getJob(3L, job.getId());
+        var result = queryService.getJob(job.getId());
         assertThat(result.status()).isEqualTo(MailDispatchJobStatus.COMPLETED);
         assertThat(result.successCount()).isEqualTo(1);
         assertThat(output.getAll()).contains("[MAIL_DISPATCH_TELEMETRY_FAILURE]", "errorType=IllegalStateException")

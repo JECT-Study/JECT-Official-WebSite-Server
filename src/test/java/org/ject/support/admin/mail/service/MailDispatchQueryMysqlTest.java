@@ -141,8 +141,8 @@ class MailDispatchQueryMysqlTest extends TestSupport {
         assertThatThrownBy(() -> scenarioService.getScenarioVariables(scenario.id()))
                 .isInstanceOf(MailException.class)
                 .extracting("errorCode").isEqualTo(MailErrorCode.SCENARIO_NOT_FOUND);
-        assertThat(queryService.getJob(3L, job.getId()).status()).isEqualTo(MailDispatchJobStatus.SCHEDULED);
-        assertThat(queryService.getJob(3L, job.getId()).scheduledAt()).isEqualTo(scheduledAt);
+        assertThat(queryService.getJob(job.getId()).status()).isEqualTo(MailDispatchJobStatus.SCHEDULED);
+        assertThat(queryService.getJob(job.getId()).scheduledAt()).isEqualTo(scheduledAt);
         assertThat(outboxRepository.findByDispatchJobIdAndApplyId(job.getId(), 10L)).get().satisfies(saved -> {
             assertThat(saved.getEmail()).isEqualTo("scheduled@example.com");
             assertThat(saved.getSubject()).isEqualTo("홍길동 안내");
@@ -163,9 +163,8 @@ class MailDispatchQueryMysqlTest extends TestSupport {
 
         // when
         var result = cancellationService.cancelMail(3L, job.getId());
-        var detail = queryService.getJob(3L, job.getId());
-        var targets = queryService.searchTargets(
-                3L, job.getId(), MailDispatchTargetStatus.CANCELLED, PageRequest.of(0, 10));
+        var detail = queryService.getJob(job.getId());
+        var targets = queryService.searchTargets(job.getId(), MailDispatchTargetStatus.CANCELLED, PageRequest.of(0, 10));
 
         // then
         assertThat(result.status()).isEqualTo(MailDispatchJobStatus.CANCELLED);
@@ -186,7 +185,7 @@ class MailDispatchQueryMysqlTest extends TestSupport {
         assertThat(outboxRepository.findPendingExecutionIds(afterScheduledAt, PageRequest.of(0, 10))).isEmpty();
         assertThat(claimService.claim(outbox.getId(), afterScheduledAt, Duration.ofMinutes(2))).isEmpty();
         assertThat(cancellationService.cancelMail(3L, job.getId())).isEqualTo(result);
-        assertThat(queryService.getJob(3L, job.getId()).finishedAt()).isEqualTo(detail.finishedAt());
+        assertThat(queryService.getJob(job.getId()).finishedAt()).isEqualTo(detail.finishedAt());
     }
 
     @Test
@@ -195,12 +194,12 @@ class MailDispatchQueryMysqlTest extends TestSupport {
         var job = createScheduledJob(3L);
 
         // when & then
-        for (Long inaccessibleId : List.of(job.getId(), Long.MAX_VALUE)) {
+        for (Long inaccessibleId : List.of(Long.MAX_VALUE)) {
             assertThatThrownBy(() -> cancellationService.cancelMail(4L, inaccessibleId))
                     .isInstanceOf(MailException.class)
                     .extracting("errorCode").isEqualTo(MailErrorCode.DISPATCH_JOB_NOT_FOUND);
         }
-        assertThat(queryService.getJob(3L, job.getId()).status()).isEqualTo(MailDispatchJobStatus.SCHEDULED);
+        assertThat(queryService.getJob(job.getId()).status()).isEqualTo(MailDispatchJobStatus.SCHEDULED);
     }
 
     @ParameterizedTest
@@ -219,7 +218,7 @@ class MailDispatchQueryMysqlTest extends TestSupport {
         assertThatThrownBy(() -> cancellationService.cancelMail(3L, job.getId()))
                 .isInstanceOf(MailException.class)
                 .extracting("errorCode").isEqualTo(MailErrorCode.DISPATCH_CANCELLATION_NOT_ALLOWED);
-        assertThat(queryService.getJob(3L, job.getId()).status()).isEqualTo(status);
+        assertThat(queryService.getJob(job.getId()).status()).isEqualTo(status);
     }
 
     @Test
@@ -247,7 +246,7 @@ class MailDispatchQueryMysqlTest extends TestSupport {
             // then
             assertThat(firstResult.status()).isEqualTo(MailDispatchJobStatus.CANCELLED);
             assertThat(secondResult).isEqualTo(firstResult);
-            assertThat(queryService.getJob(3L, job.getId()).status()).isEqualTo(MailDispatchJobStatus.CANCELLED);
+            assertThat(queryService.getJob(job.getId()).status()).isEqualTo(MailDispatchJobStatus.CANCELLED);
         }
     }
 
@@ -264,8 +263,8 @@ class MailDispatchQueryMysqlTest extends TestSupport {
         var afterScheduledAt = LocalDateTime.ofInstant(scheduledAt.plusSeconds(1), ZoneOffset.UTC);
 
         // when
-        var detail = queryService.getJob(3L, job.getId());
-        var scheduledJobs = queryService.searchJobs(3L,
+        var detail = queryService.getJob(job.getId());
+        var scheduledJobs = queryService.searchJobs(
                 new MailDispatchJobSearchCondition(null, MailDispatchJobStatus.SCHEDULED, null, 10));
 
         // then
@@ -283,21 +282,20 @@ class MailDispatchQueryMysqlTest extends TestSupport {
     }
 
     @Test
-    void 타_관리자의_작업과_없는_작업은_상세와_대상_조회에서_같은_오류로_거부한다() {
+    void 없는_작업은_상세와_대상_조회에서_같은_오류로_거부한다() {
         // given
         var job = createJob(3L, 2L, 10L);
 
         // when & then
-        for (Long inaccessibleId : List.of(job.getId(), Long.MAX_VALUE)) {
-            assertThatThrownBy(() -> queryService.getJob(4L, inaccessibleId))
+        for (Long inaccessibleId : List.of(Long.MAX_VALUE)) {
+            assertThatThrownBy(() -> queryService.getJob(inaccessibleId))
                     .isInstanceOf(MailException.class)
                     .extracting("errorCode").isEqualTo(MailErrorCode.DISPATCH_JOB_NOT_FOUND);
-            assertThatThrownBy(() -> queryService.searchTargets(
-                    4L, inaccessibleId, null, PageRequest.of(0, 10)))
+            assertThatThrownBy(() -> queryService.searchTargets(inaccessibleId, null, PageRequest.of(0, 10)))
                     .isInstanceOf(MailException.class)
                     .extracting("errorCode").isEqualTo(MailErrorCode.DISPATCH_JOB_NOT_FOUND);
         }
-        assertThat(queryService.getJob(3L, job.getId()).requestedByAdminId()).isEqualTo(3L);
+        assertThat(queryService.getJob(job.getId()).requestedByAdminId()).isEqualTo(3L);
     }
 
     @Test
@@ -319,10 +317,9 @@ class MailDispatchQueryMysqlTest extends TestSupport {
                 outboxId(otherJob.getId(), 20L), otherClaim.claimToken(), now.plusSeconds(1))).isTrue();
 
         // when
-        var legacyResult = queryService.searchTargets(
-                3L, legacy.getId(), MailDispatchTargetStatus.SENT, PageRequest.of(0, 10));
-        var first = queryService.searchTargets(3L, legacy.getId(), null, PageRequest.of(0, 1));
-        var second = queryService.searchTargets(3L, legacy.getId(), null, PageRequest.of(1, 1));
+        var legacyResult = queryService.searchTargets(legacy.getId(), MailDispatchTargetStatus.SENT, PageRequest.of(0, 10));
+        var first = queryService.searchTargets(legacy.getId(), null, PageRequest.of(0, 1));
+        var second = queryService.searchTargets(legacy.getId(), null, PageRequest.of(1, 1));
 
         // then
         assertThat(legacyResult.getTotalElements()).isEqualTo(1);
@@ -344,39 +341,36 @@ class MailDispatchQueryMysqlTest extends TestSupport {
             assertThat(target.nextAttemptAt()).isNull();
             assertThat(target.lastAttemptFailureReason()).isNull();
         });
-        assertThat(queryService.searchTargets(3L, legacy.getId(), null, PageRequest.of(2, 1)).getContent()).isEmpty();
+        assertThat(queryService.searchTargets(legacy.getId(), null, PageRequest.of(2, 1)).getContent()).isEmpty();
     }
 
     @Test
-    void 같은_요청_시각의_본인_작업을_ID_내림차순으로_커서_조회한다() {
+    void 같은_요청_시각의_전체_작업을_ID_내림차순으로_커서_조회한다() {
         // given
         var first = createJob(3L, 2L, 10L);
         var second = createJob(3L, 2L, 20L);
         var third = createJob(3L, 99L, 30L);
-        createJob(4L, 2L, 40L);
+        var otherAdmin = createJob(4L, 2L, 40L);
         jdbcTemplate.update("UPDATE mail_dispatch_job SET requested_at = ?",
                 LocalDateTime.of(2026, 10, 5, 12, 0));
 
         // when
-        var page0 = queryService.searchJobs(
-                3L, new MailDispatchJobSearchCondition(null, null, null, 2));
-        var page1 = queryService.searchJobs(
-                3L, new MailDispatchJobSearchCondition(null, null, page0.nextCursor(), 2));
-        var filtered = queryService.searchJobs(
-                3L, new MailDispatchJobSearchCondition(2L, MailDispatchJobStatus.REQUESTED, second.getId(), 10));
+        var page0 = queryService.searchJobs(new MailDispatchJobSearchCondition(null, null, null, 2));
+        var page1 = queryService.searchJobs(new MailDispatchJobSearchCondition(null, null, page0.nextCursor(), 2));
+        var filtered = queryService.searchJobs(new MailDispatchJobSearchCondition(2L, MailDispatchJobStatus.REQUESTED, second.getId(), 10));
 
         // then
         assertThat(page0.content()).extracting(MailDispatchJobResponse::dispatchJobId)
-                .containsExactly(third.getId(), second.getId());
-        assertThat(page0.totalCount()).isEqualTo(3);
+                .containsExactly(otherAdmin.getId(), third.getId());
+        assertThat(page0.totalCount()).isEqualTo(4);
         assertThat(page0.hasNext()).isTrue();
         assertThat(page1.content()).extracting(MailDispatchJobResponse::dispatchJobId)
-                .containsExactly(first.getId());
-        assertThat(page1.totalCount()).isEqualTo(3);
+                .containsExactly(second.getId(), first.getId());
+        assertThat(page1.totalCount()).isEqualTo(4);
         assertThat(page1.hasNext()).isFalse();
         assertThat(filtered.content()).extracting(MailDispatchJobResponse::dispatchJobId)
                 .containsExactly(first.getId());
-        assertThat(filtered.totalCount()).isEqualTo(2);
+        assertThat(filtered.totalCount()).isEqualTo(3);
     }
 
     @ParameterizedTest
@@ -407,8 +401,8 @@ class MailDispatchQueryMysqlTest extends TestSupport {
         }
 
         // when
-        var page0 = queryService.searchTargets(3L, job.getId(), status, PageRequest.of(0, 1));
-        var page1 = queryService.searchTargets(3L, job.getId(), status, PageRequest.of(1, 1));
+        var page0 = queryService.searchTargets(job.getId(), status, PageRequest.of(0, 1));
+        var page1 = queryService.searchTargets(job.getId(), status, PageRequest.of(1, 1));
 
         // then
         Long firstApplyId = Map.of(MailDispatchTargetStatus.PENDING, 10L,
@@ -459,11 +453,9 @@ class MailDispatchQueryMysqlTest extends TestSupport {
         claimService.recordThrottling(outboxId(job.getId(), 10L), claim.claimToken(), now.plusSeconds(1));
 
         // when
-        var detail = queryService.getJob(3L, job.getId());
-        var targets = queryService.searchTargets(
-                3L, job.getId(), MailDispatchTargetStatus.PENDING, PageRequest.of(0, 10));
-        var failures = queryService.searchTargets(
-                3L, job.getId(), MailDispatchTargetStatus.FAILED, PageRequest.of(0, 10));
+        var detail = queryService.getJob(job.getId());
+        var targets = queryService.searchTargets(job.getId(), MailDispatchTargetStatus.PENDING, PageRequest.of(0, 10));
+        var failures = queryService.searchTargets(job.getId(), MailDispatchTargetStatus.FAILED, PageRequest.of(0, 10));
 
         // then
         assertThat(detail.status()).isEqualTo(MailDispatchJobStatus.PROCESSING);
@@ -481,20 +473,19 @@ class MailDispatchQueryMysqlTest extends TestSupport {
     }
 
     @Test
-    void 조회_응답에_저장된_본문과_제목과_claim_token을_노출하지_않는다() throws Exception {
+    void 조회_응답에_저장된_본문과_claim_token을_노출하지_않는다() throws Exception {
         // given
         var job = createJob(3L, 2L, 10L);
         var claim = claimService.claim(outboxId(job.getId(), 10L),
                 LocalDateTime.of(2026, 10, 5, 12, 0), Duration.ofMinutes(2)).orElseThrow();
 
         // when
-        var detail = objectMapper.writeValueAsString(queryService.getJob(3L, job.getId()));
-        var targets = objectMapper.writeValueAsString(queryService.searchTargets(
-                3L, job.getId(), null, PageRequest.of(0, 10)).getContent());
+        var detail = objectMapper.writeValueAsString(queryService.getJob(job.getId()));
+        var targets = objectMapper.writeValueAsString(queryService.searchTargets(job.getId(), null, PageRequest.of(0, 10)).getContent());
 
         // then
-        assertThat(detail).contains("\"dispatchJobId\":" + job.getId())
-                .doesNotContain("비공개 제목", "비공개 본문", "subjectTemplate", "bodyTemplate", claim.claimToken());
+        assertThat(detail).contains("\"dispatchJobId\":" + job.getId(), "\"subject\":\"비공개 제목\"")
+                .doesNotContain("비공개 본문", "subjectTemplate", "bodyTemplate", "claimToken", "leaseUntil", claim.claimToken());
         assertThat(targets).contains("10@example.com", "\"attemptCount\":1")
                 .doesNotContain("비공개 제목", "비공개 본문", "\"subject\"", "\"body\"", "claimToken",
                         "leaseUntil", claim.claimToken());

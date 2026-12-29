@@ -17,6 +17,8 @@ import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.stream.Stream;
 import org.ject.support.admin.mail.domain.MailDispatchJobStatus;
+import org.ject.support.domain.apply.domain.SelectionResult;
+import org.ject.support.domain.recruit.domain.RecruitType;
 import org.ject.support.admin.mail.domain.MailDispatchTargetStatus;
 import org.ject.support.admin.mail.dto.MailDispatchJobResponse;
 import org.ject.support.admin.mail.dto.MailDispatchJobSearchCondition;
@@ -222,22 +224,27 @@ class AdminMailDispatchControllerTest extends UnitTestSupport {
     }
 
     @Test
-    @DisplayName("관리자 본인의 발송 작업 목록을 기본 페이지로 최신순 조회한다")
-    void 관리자_본인의_발송_작업_목록을_기본_페이지로_최신순_조회한다() throws Exception {
+    @DisplayName("전체 관리자의 발송 작업 목록을 기본 페이지로 최신순 조회한다")
+    void 전체_관리자의_발송_작업_목록을_기본_페이지로_최신순_조회한다() throws Exception {
         // given
         LocalDateTime requestedAt = LocalDateTime.of(2026, 9, 22, 12, 0);
         MailDispatchJobResponse response = new MailDispatchJobResponse(
-                100L, 1L, 2L, 50L, MailDispatchJobStatus.COMPLETED,
-                2, 0, 2, 0, 0, requestedAt, requestedAt, requestedAt, null);
-        given(mailDispatchQueryService.searchJobs(
-                eq(50L), eq(new MailDispatchJobSearchCondition(null, null, null, null))))
+                100L, 1L, 2L, 51L, MailDispatchJobStatus.COMPLETED,
+                2, 0, 2, 0, 0, requestedAt, requestedAt, requestedAt, null, 0,
+                "홍길동님 안내", "홍길동", RecruitType.SEMESTER, SelectionResult.PASSED, "등록관리자");
+        given(mailDispatchQueryService.searchJobs(eq(new MailDispatchJobSearchCondition(null, null, null, null))))
                 .willReturn(CursorPageResponse.of(List.of(response), 30, false, null, 1));
 
         // when & then
         mockMvc.perform(get("/admin/mails/dispatches"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.content[0].dispatchJobId").value(100))
-                .andExpect(jsonPath("$.data.content[0].requestedByAdminId").value(50))
+                .andExpect(jsonPath("$.data.content[0].requestedByAdminId").value(51))
+                .andExpect(jsonPath("$.data.content[0].subject").value("홍길동님 안내"))
+                .andExpect(jsonPath("$.data.content[0].representativeRecipientName").value("홍길동"))
+                .andExpect(jsonPath("$.data.content[0].recruitType").value("SEMESTER"))
+                .andExpect(jsonPath("$.data.content[0].selectionResult").value("PASSED"))
+                .andExpect(jsonPath("$.data.content[0].requestedByAdminName").value("등록관리자"))
                 .andExpect(jsonPath("$.data.content[0].status").value("COMPLETED"))
                 .andExpect(jsonPath("$.data.size").value(30))
                 .andExpect(jsonPath("$.data.totalCount").value(1))
@@ -252,8 +259,7 @@ class AdminMailDispatchControllerTest extends UnitTestSupport {
         MailDispatchJobResponse response = new MailDispatchJobResponse(
                 101L, 1L, 2L, 50L, MailDispatchJobStatus.COMPLETED,
                 2, 0, 2, 0, 0, requestedAt, requestedAt, requestedAt, null);
-        given(mailDispatchQueryService.searchJobs(
-                eq(50L), eq(new MailDispatchJobSearchCondition(2L, MailDispatchJobStatus.COMPLETED, 102L, 2))))
+        given(mailDispatchQueryService.searchJobs(eq(new MailDispatchJobSearchCondition(2L, MailDispatchJobStatus.COMPLETED, 102L, 2))))
                 .willReturn(CursorPageResponse.of(List.of(response), 2, true, 101L, 3));
 
         // when & then
@@ -282,14 +288,14 @@ class AdminMailDispatchControllerTest extends UnitTestSupport {
     }
 
     @Test
-    @DisplayName("관리자 본인의 발송 작업 상세를 조회한다")
-    void 관리자_본인의_발송_작업_상세를_조회한다() throws Exception {
+    @DisplayName("전체 관리자의 발송 작업 상세를 조회한다")
+    void 전체_관리자의_발송_작업_상세를_조회한다() throws Exception {
         // given
         LocalDateTime requestedAt = LocalDateTime.of(2026, 9, 22, 12, 0);
         MailDispatchJobResponse response = new MailDispatchJobResponse(
                 100L, 1L, 2L, 50L, MailDispatchJobStatus.COMPLETED,
                 2, 0, 2, 0, 0, requestedAt, requestedAt, requestedAt, null);
-        given(mailDispatchQueryService.getJob(eq(50L), eq(100L))).willReturn(response);
+        given(mailDispatchQueryService.getJob(eq(100L))).willReturn(response);
 
         // when & then
         mockMvc.perform(get("/admin/mails/dispatches/{dispatchJobId}", 100L))
@@ -310,7 +316,7 @@ class AdminMailDispatchControllerTest extends UnitTestSupport {
         MailDispatchJobResponse response = new MailDispatchJobResponse(
                 100L, 1L, 2L, 50L, MailDispatchJobStatus.SCHEDULED,
                 1, 0, 0, 0, 0, requestedAt, null, null, scheduledAt);
-        given(mailDispatchQueryService.getJob(eq(50L), eq(100L))).willReturn(response);
+        given(mailDispatchQueryService.getJob(eq(100L))).willReturn(response);
 
         // when & then
         mockMvc.perform(get("/admin/mails/dispatches/{dispatchJobId}", 100L))
@@ -326,8 +332,7 @@ class AdminMailDispatchControllerTest extends UnitTestSupport {
         LocalDateTime sentAt = LocalDateTime.of(2026, 9, 22, 12, 1);
         MailDispatchTargetResponse response = new MailDispatchTargetResponse(
                 1L, 10L, "applicant@ject.kr", MailDispatchTargetStatus.SENT, sentAt, null, 2, null, null);
-        given(mailDispatchQueryService.searchTargets(
-                eq(50L), eq(100L), eq(MailDispatchTargetStatus.SENT), any()))
+        given(mailDispatchQueryService.searchTargets(eq(100L), eq(MailDispatchTargetStatus.SENT), any()))
                 .willReturn(PageResponse.from(List.of(response), PageRequest.of(0, 1), 1));
 
         // when & then
@@ -351,8 +356,7 @@ class AdminMailDispatchControllerTest extends UnitTestSupport {
         MailDispatchTargetResponse response = new MailDispatchTargetResponse(
                 1L, 10L, "applicant@ject.kr", MailDispatchTargetStatus.PENDING, null, null,
                 1, nextAttemptAt, "TOO_MANY_EMAIL_REQUESTS");
-        given(mailDispatchQueryService.searchTargets(
-                eq(50L), eq(100L), eq(MailDispatchTargetStatus.PENDING), any()))
+        given(mailDispatchQueryService.searchTargets(eq(100L), eq(MailDispatchTargetStatus.PENDING), any()))
                 .willReturn(PageResponse.from(List.of(response), PageRequest.of(0, 10), 1));
 
         // when, then
@@ -371,7 +375,7 @@ class AdminMailDispatchControllerTest extends UnitTestSupport {
     @DisplayName("존재하지 않는 발송 작업 상세 조회를 not found로 응답한다")
     void 존재하지_않는_발송_작업_상세_조회를_not_found로_응답한다() throws Exception {
         // given
-        given(mailDispatchQueryService.getJob(50L, 999L))
+        given(mailDispatchQueryService.getJob(999L))
                 .willThrow(new MailException(MailErrorCode.DISPATCH_JOB_NOT_FOUND));
 
         // when & then
@@ -415,7 +419,7 @@ class AdminMailDispatchControllerTest extends UnitTestSupport {
         MailDispatchJobResponse response = new MailDispatchJobResponse(
                 100L, 1L, 2L, 50L, MailDispatchJobStatus.UNKNOWN,
                 2, 0, 1, 0, 1, requestedAt, requestedAt, requestedAt, null);
-        given(mailDispatchQueryService.getJob(eq(50L), eq(100L))).willReturn(response);
+        given(mailDispatchQueryService.getJob(eq(100L))).willReturn(response);
 
         // when & then
         mockMvc.perform(get("/admin/mails/dispatches/{dispatchJobId}", 100L))

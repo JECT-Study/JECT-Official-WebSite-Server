@@ -90,11 +90,11 @@ class MailDispatchClaimServiceMysqlTest extends TestSupport {
         assertThat(claimService.recordThrottling(outbox.getId(), claim.claimToken(), now.plusSeconds(1))).isTrue();
 
         // then
-        var result = queryService.getJob(3L, job.getId());
+        var result = queryService.getJob(job.getId());
         assertThat(result.status()).isEqualTo(MailDispatchJobStatus.PROCESSING);
         assertThat(result.failedCount()).isZero();
         assertThat(result.processingCount()).isEqualTo(1);
-        assertThat(queryService.searchTargets(3L, job.getId(), MailDispatchTargetStatus.PENDING,
+        assertThat(queryService.searchTargets(job.getId(), MailDispatchTargetStatus.PENDING,
                 PageRequest.of(0, 10)).getContent()).singleElement().satisfies(target -> {
                     assertThat(target.attemptCount()).isEqualTo(1);
                     assertThat(target.nextAttemptAt()).isEqualTo(now.plusSeconds(31));
@@ -112,8 +112,8 @@ class MailDispatchClaimServiceMysqlTest extends TestSupport {
         assertThat(nextClaim.claimToken()).isNotEqualTo(claim.claimToken());
         assertThat(claimService.recordSuccess(outbox.getId(), claim.claimToken(), now.plusSeconds(32))).isFalse();
         assertThat(claimService.recordSuccess(outbox.getId(), nextClaim.claimToken(), now.plusSeconds(32))).isTrue();
-        assertThat(queryService.getJob(3L, job.getId()).successCount()).isEqualTo(1);
-        assertThat(queryService.searchTargets(3L, job.getId(), MailDispatchTargetStatus.SENT,
+        assertThat(queryService.getJob(job.getId()).successCount()).isEqualTo(1);
+        assertThat(queryService.searchTargets(job.getId(), MailDispatchTargetStatus.SENT,
                 PageRequest.of(0, 10)).getContent()).singleElement().satisfies(target -> {
                     assertThat(target.attemptCount()).isEqualTo(2);
                     assertThat(target.nextAttemptAt()).isNull();
@@ -152,10 +152,10 @@ class MailDispatchClaimServiceMysqlTest extends TestSupport {
             assertThat(saved.getNextAttemptAt()).isNull();
             assertThat(saved.getStatus()).isEqualTo(MailDispatchOutboxStatus.FAILED);
         });
-        var result = queryService.getJob(3L, job.getId());
+        var result = queryService.getJob(job.getId());
         assertThat(result.failedCount()).isEqualTo(1);
         assertThat(result.processingCount()).isZero();
-        assertThat(queryService.searchTargets(3L, job.getId(), MailDispatchTargetStatus.FAILED,
+        assertThat(queryService.searchTargets(job.getId(), MailDispatchTargetStatus.FAILED,
                 PageRequest.of(0, 10)).getContent()).singleElement().satisfies(target -> {
                     assertThat(target.attemptCount()).isEqualTo(3);
                     assertThat(target.nextAttemptAt()).isNull();
@@ -278,13 +278,13 @@ class MailDispatchClaimServiceMysqlTest extends TestSupport {
                 .isFalse();
 
         // then
-        var result = queryService.getJob(3L, job.getId());
+        var result = queryService.getJob(job.getId());
         assertThat(result.status()).isEqualTo(MailDispatchJobStatus.UNKNOWN);
         assertThat(result.successCount()).isEqualTo(1);
         assertThat(result.unknownCount()).isEqualTo(1);
         assertThat(result.failedCount()).isZero();
         assertThat(result.processingCount()).isZero();
-        assertThat(queryService.searchTargets(3L, job.getId(), MailDispatchTargetStatus.UNKNOWN,
+        assertThat(queryService.searchTargets(job.getId(), MailDispatchTargetStatus.UNKNOWN,
                 PageRequest.of(0, 10)).getContent()).singleElement().satisfies(target -> {
                     assertThat(target.applyId()).isEqualTo(20L);
                     assertThat(target.failureReason()).isEqualTo("MAIL-21");
@@ -313,11 +313,11 @@ class MailDispatchClaimServiceMysqlTest extends TestSupport {
                 MailErrorCode.MAIL_SEND_FAILURE)).isFalse();
 
         // then
-        var result = queryService.getJob(3L, job.getId());
+        var result = queryService.getJob(job.getId());
         assertThat(result.status()).isEqualTo(MailDispatchJobStatus.FAILED);
         assertThat(result.failedCount()).isEqualTo(1);
         assertThat(result.unknownCount()).isZero();
-        assertThat(queryService.searchTargets(3L, job.getId(), MailDispatchTargetStatus.FAILED,
+        assertThat(queryService.searchTargets(job.getId(), MailDispatchTargetStatus.FAILED,
                 PageRequest.of(0, 10)).getContent()).singleElement()
                 .extracting(MailDispatchTargetResponse::failureReason)
                 .isEqualTo("MAIL-19");
@@ -346,11 +346,11 @@ class MailDispatchClaimServiceMysqlTest extends TestSupport {
                     .hasRootCauseMessage("Check constraint 'simulated_result_failure' is violated.");
 
             // then
-            var result = queryService.getJob(3L, job.getId());
+            var result = queryService.getJob(job.getId());
             assertThat(result.processingCount()).isEqualTo(1);
             assertThat(result.successCount()).isZero();
             assertThat(result.unknownCount()).isZero();
-            assertThat(queryService.searchTargets(3L, job.getId(), MailDispatchTargetStatus.PENDING,
+            assertThat(queryService.searchTargets(job.getId(), MailDispatchTargetStatus.PENDING,
                     PageRequest.of(0, 10)).getTotalElements()).isEqualTo(1);
             assertThat(outboxRepository.findById(outbox.getId())).get()
                     .extracting(MailDispatchOutbox::getStatus)
@@ -359,7 +359,7 @@ class MailDispatchClaimServiceMysqlTest extends TestSupport {
             jdbcTemplate.execute("ALTER TABLE mail_dispatch_outbox DROP CHECK simulated_result_failure");
         }
         assertThat(claimService.quarantineExpired(outbox.getId(), now.plusSeconds(30))).isTrue();
-        assertThat(queryService.getJob(3L, job.getId()).unknownCount()).isEqualTo(1);
+        assertThat(queryService.getJob(job.getId()).unknownCount()).isEqualTo(1);
     }
 
     @Test
@@ -378,7 +378,7 @@ class MailDispatchClaimServiceMysqlTest extends TestSupport {
                 Duration.ofSeconds(30))).isEmpty();
 
         // then
-        var result = queryService.getJob(3L, job.getId());
+        var result = queryService.getJob(job.getId());
         assertThat(result.status()).isEqualTo(MailDispatchJobStatus.UNKNOWN);
         assertThat(result.unknownCount()).isEqualTo(1);
         assertThat(result.processingCount()).isZero();
@@ -419,7 +419,7 @@ class MailDispatchClaimServiceMysqlTest extends TestSupport {
             assertThat(secondResult.get(10, TimeUnit.SECONDS)).isTrue();
 
             // then
-            var result = queryService.getJob(3L, job.getId());
+            var result = queryService.getJob(job.getId());
             assertThat(result.status()).isEqualTo(MailDispatchJobStatus.COMPLETED);
             assertThat(result.successCount()).isEqualTo(2);
             assertThat(result.processingCount()).isZero();

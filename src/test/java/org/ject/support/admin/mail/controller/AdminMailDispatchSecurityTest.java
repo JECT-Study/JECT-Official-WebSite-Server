@@ -3,7 +3,7 @@ package org.ject.support.admin.mail.controller;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
-import static org.mockito.BDDMockito.willThrow;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -11,8 +11,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import org.ject.support.admin.mail.domain.MailDispatchJobStatus;
 import org.ject.support.admin.mail.dto.MailDispatchResponse;
-import org.ject.support.admin.mail.exception.MailErrorCode;
-import org.ject.support.admin.mail.exception.MailException;
 import org.ject.support.admin.mail.service.MailDispatchCancellationService;
 import org.ject.support.admin.mail.service.MailDispatchQueryService;
 import org.ject.support.admin.mail.service.MailDispatchUseCase;
@@ -167,29 +165,22 @@ class AdminMailDispatchSecurityTest extends ApplicationPeriodTest {
 
     @Test
     @AuthenticatedUser(isAdmin = true, memberId = 51L)
-    @DisplayName("다른 관리자는 발송 작업 상세를 조회할 수 없다")
-    void 다른_관리자는_발송_작업_상세를_조회할_수_없다() throws Exception {
-        // given
-        willThrow(new MailException(MailErrorCode.DISPATCH_JOB_NOT_FOUND))
-                .given(mailDispatchQueryService).getJob(51L, 100L);
-
+    @DisplayName("다른 관리자는 발송 작업 상세도 조회할 수 있다")
+    void 다른_관리자는_발송_작업_상세도_조회할_수_있다() throws Exception {
         // when & then
         mockMvc.perform(get("/admin/mails/dispatches/{dispatchJobId}", 100L))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isOk());
+        verify(mailDispatchQueryService).getJob(100L);
     }
 
     @Test
     @AuthenticatedUser(isAdmin = true, memberId = 51L)
-    @DisplayName("다른 관리자는 발송 작업의 수신자 결과를 조회할 수 없다")
-    void 다른_관리자는_발송_작업의_수신자_결과를_조회할_수_없다() throws Exception {
-        // given
-        willThrow(new MailException(MailErrorCode.DISPATCH_JOB_NOT_FOUND))
-                .given(mailDispatchQueryService)
-                .searchTargets(eq(51L), eq(100L), eq(null), any());
-
+    @DisplayName("다른 관리자는 발송 작업의 수신자 결과도 조회할 수 있다")
+    void 다른_관리자는_발송_작업의_수신자_결과도_조회할_수_있다() throws Exception {
         // when & then
         mockMvc.perform(get("/admin/mails/dispatches/{dispatchJobId}/targets", 100L))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isOk());
+        verify(mailDispatchQueryService).searchTargets(eq(100L), eq(null), any());
     }
 
     private String validRequest() {
