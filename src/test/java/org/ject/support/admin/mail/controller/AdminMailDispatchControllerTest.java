@@ -154,10 +154,10 @@ class AdminMailDispatchControllerTest extends UnitTestSupport {
     }
 
     @Test
-    @DisplayName("관리자 본인의 예약 발송 작업을 취소한다")
-    void 관리자_본인의_예약_발송_작업을_취소한다() throws Exception {
+    @DisplayName("백오피스 관리자는 예약 발송 작업을 취소한다")
+    void 백오피스_관리자는_예약_발송_작업을_취소한다() throws Exception {
         // given
-        given(mailDispatchCancellationService.cancelMail(50L, 100L))
+        given(mailDispatchCancellationService.cancelMail(100L))
                 .willReturn(new MailDispatchResponse(100L, MailDispatchJobStatus.CANCELLED, 1, 0, 0, 0, 0));
 
         // when & then
@@ -166,14 +166,14 @@ class AdminMailDispatchControllerTest extends UnitTestSupport {
                 .andExpect(jsonPath("$.data.dispatchJobId").value(100))
                 .andExpect(jsonPath("$.data.status").value("CANCELLED"));
 
-        verify(mailDispatchCancellationService).cancelMail(50L, 100L);
+        verify(mailDispatchCancellationService).cancelMail(100L);
     }
 
     @Test
     @DisplayName("취소할 수 없는 발송 작업은 MAIL-23으로 응답한다")
     void 취소할_수_없는_발송_작업은_MAIL_23으로_응답한다() throws Exception {
         // given
-        given(mailDispatchCancellationService.cancelMail(50L, 100L))
+        given(mailDispatchCancellationService.cancelMail(100L))
                 .willThrow(new MailException(MailErrorCode.DISPATCH_CANCELLATION_NOT_ALLOWED));
 
         // when & then

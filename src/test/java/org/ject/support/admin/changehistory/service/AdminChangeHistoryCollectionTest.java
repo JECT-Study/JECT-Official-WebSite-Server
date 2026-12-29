@@ -286,8 +286,10 @@ class AdminChangeHistoryCollectionTest extends TestSupport {
         try (var ignored = AuditActorScope.open(AuditActor.user(42L))) {
             immediateId = dispatches.createJob(plan("immediate"), "first").getId();
             scheduledId = dispatches.createScheduledJob(plan("scheduled"), "second", Instant.now().plusSeconds(3600)).getId();
-            cancellations.cancelMail(42L, scheduledId);
-            cancellations.cancelMail(42L, scheduledId);
+        }
+        try (var ignored = AuditActorScope.open(AuditActor.user(73L))) {
+            cancellations.cancelMail(scheduledId);
+            cancellations.cancelMail(scheduledId);
         }
         entityManager.clear();
 
@@ -299,8 +301,9 @@ class AdminChangeHistoryCollectionTest extends TestSupport {
         List<ChangeHistory> result = find(ChangeHistoryDomain.MAIL_DISPATCH, scheduledId);
         assertThat(result).extracting(ChangeHistory::getActionType)
             .containsExactly(ChangeActionType.UPDATE, ChangeActionType.CREATE);
+        assertThat(result.get(0).getActorId()).isEqualTo(73L);
+        assertThat(result.get(1).getActorId()).isEqualTo(42L);
         assertThat(result).allSatisfy(history -> {
-            assertThat(history.getActorId()).isEqualTo(42L);
             assertThat(history.getChangeDetails()).extracting(ChangeDetail::getEntityName).containsExactly("MailDispatchJob");
         });
         assertThat(result.get(1).getChangeDetails().get(0).getAfterData()).contains("SCHEDULED", "scheduledAt");

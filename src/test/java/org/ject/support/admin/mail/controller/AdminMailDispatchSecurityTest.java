@@ -5,6 +5,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -18,6 +19,8 @@ import org.ject.support.testconfig.ApplicationPeriodTest;
 import org.ject.support.testconfig.AuthenticatedUser;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -181,6 +184,21 @@ class AdminMailDispatchSecurityTest extends ApplicationPeriodTest {
         mockMvc.perform(get("/admin/mails/dispatches/{dispatchJobId}/targets", 100L))
                 .andExpect(status().isOk());
         verify(mailDispatchQueryService).searchTargets(eq(100L), eq(null), any());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"ADMIN", "OPERATIONS", "SUPPORTER"})
+    @DisplayName("백오피스 관리자는 다른 관리자의 예약 발송도 취소할 수 있다")
+    void 백오피스_관리자는_다른_관리자의_예약_발송도_취소할_수_있다(String role) throws Exception {
+        // given
+        given(mailDispatchCancellationService.cancelMail(100L))
+                .willReturn(new MailDispatchResponse(100L, MailDispatchJobStatus.CANCELLED, 1, 0, 0, 0, 0));
+
+        // when & then
+        mockMvc.perform(post("/admin/mails/dispatches/{dispatchJobId}/cancel", 100L)
+                        .with(user("other-admin").roles(role)))
+                .andExpect(status().isOk());
+        verify(mailDispatchCancellationService).cancelMail(100L);
     }
 
     private String validRequest() {

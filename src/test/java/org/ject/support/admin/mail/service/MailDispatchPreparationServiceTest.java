@@ -299,6 +299,32 @@ class MailDispatchPreparationServiceTest extends UnitTestSupport {
         assertThat(scenario.getBodyTemplate()).isEqualTo("<p>원본 {recruitment_name}</p>");
     }
 
+    @ParameterizedTest
+    @CsvSource({"PASSED, PASSED", "FAILED, FAILED", "PASSED, FAILED"})
+    @DisplayName("선정 결과가 같은 수신자들만 발송 계획을 생성한다")
+    void 선정_결과가_같은_수신자들만_발송_계획을_생성한다(SelectionResult firstResult, SelectionResult secondResult) {
+        // given
+        Apply first = apply(20L, 2L, "first@ject.kr", "첫 수신자");
+        Apply second = apply(21L, 2L, "second@ject.kr", "둘째 수신자");
+        first.decideSelectionResult(firstResult, null);
+        second.decideSelectionResult(secondResult, null);
+        var request = new SendMailDispatchRequest(2L, 1L, List.of(20L, 21L), null, null);
+        given(mailScenarioRepository.findById(1L)).willReturn(Optional.of(scenario("제목", "본문")));
+        given(recruitRepository.existsById(2L)).willReturn(true);
+        given(applyRepository.findAllByIdAndStatusWithApplicantRecruitAndForm(
+                request.applyIds(), ApplyStatus.SUBMITTED)).willReturn(List.of(first, second));
+
+        // when & then
+        if (firstResult == secondResult) {
+            assertThat(mailDispatchPreparationService.prepare(request, 3L, "dispatch-key").targets())
+                    .hasSize(2).allSatisfy(target -> assertThat(target.selectionResultSnapshot()).isEqualTo(firstResult.name()));
+        } else {
+            assertThatThrownBy(() -> mailDispatchPreparationService.prepare(request, 3L, "dispatch-key"))
+                    .isInstanceOf(MailException.class)
+                    .extracting("errorCode").isEqualTo(MailErrorCode.INVALID_DISPATCH_SELECTION_RESULTS);
+        }
+    }
+
     private MailScenario scenario(String subject, String body) {
         return MailScenario.builder()
                 .name("발송 시나리오")

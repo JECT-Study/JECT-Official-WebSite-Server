@@ -719,7 +719,7 @@ class MailDispatchUseCaseMysqlIntegrationTest extends TestSupport {
         }).when(mailDispatchJobRepository).findByIdForUpdate(job.getId());
         Callable<Boolean> cancel = () -> {
             try {
-                cancellationService.cancelMail(3L, job.getId());
+                cancellationService.cancelMail(job.getId());
                 return true;
             } catch (MailException exception) {
                 assertThat(exception.getErrorCode()).isEqualTo(MailErrorCode.DISPATCH_CANCELLATION_NOT_ALLOWED);

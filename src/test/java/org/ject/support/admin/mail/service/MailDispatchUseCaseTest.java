@@ -28,6 +28,8 @@ import org.ject.support.base.UnitTestSupport;
 import org.ject.support.common.util.Map2JsonSerializer;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Spy;
@@ -111,20 +113,30 @@ class MailDispatchUseCaseTest extends UnitTestSupport {
         verifyNoInteractions(preparationService, executionService);
     }
 
-    @Test
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
     @DisplayName("대상 검증에 실패하면 작업을 저장하거나 메일을 발송하지 않는다")
-    void 대상_검증에_실패하면_작업을_저장하거나_메일을_발송하지_않는다() {
+    void 대상_검증에_실패하면_작업을_저장하거나_메일을_발송하지_않는다(boolean scheduled) {
         // given
         SendMailDispatchRequest request = request();
         given(persistenceService.findJobByIdempotencyKey(3L, "dispatch-key"))
                 .willReturn(Optional.empty());
         given(preparationService.prepare(request, 3L, "dispatch-key"))
-                .willThrow(new MailException(MailErrorCode.INVALID_DISPATCH_TARGETS));
+                .willThrow(new MailException(MailErrorCode.INVALID_DISPATCH_SELECTION_RESULTS));
 
         // when & then
-        assertThatThrownBy(() -> mailDispatchUseCase.sendMail(request, 3L, "dispatch-key"))
-                .isInstanceOf(MailException.class);
+        assertThatThrownBy(() -> {
+            if (scheduled) {
+                mailDispatchUseCase.scheduleMail(new ScheduleMailDispatchRequest(request.recruitId(), request.scenarioId(),
+                        request.applyIds(), request.subjectOverride(), request.bodyOverride(), OffsetDateTime.now().plusHours(1)),
+                        3L, "dispatch-key");
+            } else {
+                mailDispatchUseCase.sendMail(request, 3L, "dispatch-key");
+            }
+        }).isInstanceOf(MailException.class)
+                .extracting("errorCode").isEqualTo(MailErrorCode.INVALID_DISPATCH_SELECTION_RESULTS);
         verify(persistenceService, never()).createJob(any(), any());
+        verify(persistenceService, never()).createScheduledJob(any(), any(), any());
         verifyNoInteractions(executionService);
     }
 

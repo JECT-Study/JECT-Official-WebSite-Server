@@ -86,8 +86,7 @@ public class AdminMailDispatchController implements AdminMailDispatchApiSpec {
     @Override
     @PostMapping("/{dispatchJobId}/cancel")
     public MailDispatchResponse cancelMail(
-            @AuthPrincipal Long requestedByAdminId,
             @PathVariable Long dispatchJobId) {
-        return mailDispatchCancellationService.cancelMail(requestedByAdminId, dispatchJobId);
+        return mailDispatchCancellationService.cancelMail(dispatchJobId);
     }
 }
