@@ -57,13 +57,15 @@ class MailDispatchUseCaseTest extends UnitTestSupport {
         // given
         OffsetDateTime scheduledAt = OffsetDateTime.parse("2099-10-07T10:00:00+09:00");
         ScheduleMailDispatchRequest scheduledRequest = new ScheduleMailDispatchRequest(
-                2L, 1L, List.of(1L, 2L), null, scheduledAt);
+                2L, 1L, List.of(1L, 2L), "수정 제목", "<p>수정 본문</p>", scheduledAt);
+        SendMailDispatchRequest dispatchRequest = new SendMailDispatchRequest(
+                2L, 1L, List.of(1L, 2L), "수정 제목", "<p>수정 본문</p>");
         MailDispatchPlan plan = plan();
-        String fingerprint = requestFingerprintGenerator.generate(request(), scheduledAt.toInstant());
+        String fingerprint = requestFingerprintGenerator.generate(dispatchRequest, scheduledAt.toInstant());
         MailDispatchJob job = MailDispatchJob.create(
                 1L, 2L, 3L, "dispatch-key", "제목", "본문", fingerprint, 2);
         job.schedule(scheduledAt.toInstant());
-        given(preparationService.prepare(request(), 3L, "dispatch-key")).willReturn(plan);
+        given(preparationService.prepare(dispatchRequest, 3L, "dispatch-key")).willReturn(plan);
         given(persistenceService.createScheduledJob(plan, fingerprint, scheduledAt.toInstant())).willReturn(job);
         given(persistenceService.getResult(job.getId())).willReturn(MailDispatchResponse.from(job));
 
@@ -80,7 +82,7 @@ class MailDispatchUseCaseTest extends UnitTestSupport {
     void 과거_시각의_신규_예약은_내용을_준비하거나_저장하지_않는다() {
         // given
         ScheduleMailDispatchRequest scheduledRequest = new ScheduleMailDispatchRequest(
-                2L, 1L, List.of(1L, 2L), null, OffsetDateTime.parse("2000-01-01T10:00:00+09:00"));
+                2L, 1L, List.of(1L, 2L), null, null, OffsetDateTime.parse("2000-01-01T10:00:00+09:00"));
 
         // when & then
         assertThatThrownBy(() -> mailDispatchUseCase.scheduleMail(scheduledRequest, 3L, "dispatch-key"))
@@ -95,7 +97,7 @@ class MailDispatchUseCaseTest extends UnitTestSupport {
         // given
         OffsetDateTime scheduledAt = OffsetDateTime.parse("2000-01-01T10:00:00+09:00");
         ScheduleMailDispatchRequest scheduledRequest = new ScheduleMailDispatchRequest(
-                2L, 1L, List.of(1L, 2L), null, scheduledAt);
+                2L, 1L, List.of(1L, 2L), null, null, scheduledAt);
         MailDispatchJob existing = completedJob(100L,
                 requestFingerprintGenerator.generate(request(), scheduledAt.toInstant()), 2);
         given(persistenceService.findJobByIdempotencyKey(3L, "dispatch-key")).willReturn(Optional.of(existing));
@@ -151,7 +153,7 @@ class MailDispatchUseCaseTest extends UnitTestSupport {
     void 같은_관리자와_키에_다른_요청_내용을_보내면_충돌한다() {
         // given
         SendMailDispatchRequest differentRequest = new SendMailDispatchRequest(
-                2L, 1L, List.of(1L, 2L), "다른 제목");
+                2L, 1L, List.of(1L, 2L), "다른 제목", null);
         MailDispatchJob existingJob = completedJob(100L, requestFingerprintGenerator.generate(request()), 2);
         given(persistenceService.findJobByIdempotencyKey(3L, "dispatch-key"))
                 .willReturn(Optional.of(existingJob));
@@ -168,12 +170,12 @@ class MailDispatchUseCaseTest extends UnitTestSupport {
     void 순서만_다른_재요청은_기존_작업을_반환한다() {
         // given
         SendMailDispatchRequest originalRequest = new SendMailDispatchRequest(
-                2L, 1L, List.of(1L, 2L), "제목");
+                2L, 1L, List.of(1L, 2L), "제목", null);
         Map<String, String> reorderedVariables = new LinkedHashMap<>();
         reorderedVariables.put("B", "두 번째");
         reorderedVariables.put("A", "첫 번째");
         SendMailDispatchRequest reorderedRequest = new SendMailDispatchRequest(
-                2L, 1L, List.of(2L, 1L), "제목");
+                2L, 1L, List.of(2L, 1L), "제목", null);
         String originalFingerprint = requestFingerprintGenerator.generate(originalRequest);
         MailDispatchJob existingJob = completedJob(100L, originalFingerprint, 2);
         MailDispatchResponse response = MailDispatchResponse.from(existingJob);
@@ -227,7 +229,7 @@ class MailDispatchUseCaseTest extends UnitTestSupport {
     void fingerprint가_없는_기존_작업은_요청을_충돌로_거부한다() {
         // given
         SendMailDispatchRequest differentRequest = new SendMailDispatchRequest(
-                2L, 1L, List.of(1L, 2L), "다른 제목");
+                2L, 1L, List.of(1L, 2L), "다른 제목", null);
         MailDispatchJob existingJob = completedJob(100L, null, 2);
         given(persistenceService.findJobByIdempotencyKey(3L, "dispatch-key"))
                 .willReturn(Optional.of(existingJob));
@@ -325,8 +327,25 @@ class MailDispatchUseCaseTest extends UnitTestSupport {
         verifyNoInteractions(preparationService, persistenceService, executionService);
     }
 
+    @Test
+    void 같은_관리자와_키에_본문만_변경해_보내면_충돌한다() {
+        // given
+        SendMailDispatchRequest original = new SendMailDispatchRequest(
+                2L, 1L, List.of(1L, 2L), "제목", "<p>원본 본문</p>");
+        SendMailDispatchRequest changed = new SendMailDispatchRequest(
+                2L, 1L, List.of(1L, 2L), "제목", "<p>수정 본문</p>");
+        MailDispatchJob existingJob = completedJob(100L, requestFingerprintGenerator.generate(original), 2);
+        given(persistenceService.findJobByIdempotencyKey(3L, "dispatch-key")).willReturn(Optional.of(existingJob));
+
+        // when & then
+        assertThatThrownBy(() -> mailDispatchUseCase.sendMail(changed, 3L, "dispatch-key"))
+                .isInstanceOf(MailException.class)
+                .extracting("errorCode")
+                .isEqualTo(MailErrorCode.IDEMPOTENCY_KEY_PAYLOAD_MISMATCH);
+    }
+
     private SendMailDispatchRequest request() {
-        return new SendMailDispatchRequest(2L, 1L, List.of(1L, 2L), null);
+        return new SendMailDispatchRequest(2L, 1L, List.of(1L, 2L), null, null);
     }
 
     private MailDispatchPlan plan() {

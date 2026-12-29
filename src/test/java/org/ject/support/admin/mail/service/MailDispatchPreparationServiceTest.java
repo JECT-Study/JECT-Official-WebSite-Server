@@ -10,6 +10,7 @@ import org.ject.support.admin.mail.domain.MailScenario;
 import org.ject.support.admin.mail.domain.MailScenarioRepository;
 import org.ject.support.admin.mail.domain.MailScenarioType;
 import org.ject.support.admin.mail.dto.SendMailDispatchRequest;
+import org.ject.support.admin.mail.dto.PreviewMailRequest;
 import org.ject.support.admin.mail.exception.MailErrorCode;
 import org.ject.support.admin.mail.exception.MailException;
 import org.ject.support.domain.applicant.entity.Applicant;
@@ -29,6 +30,8 @@ import org.ject.support.base.UnitTestSupport;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.Mock;
 
 class MailDispatchPreparationServiceTest extends UnitTestSupport {
@@ -65,7 +68,7 @@ class MailDispatchPreparationServiceTest extends UnitTestSupport {
 
         // when
         MailDispatchPlan plan = mailDispatchPreparationService.prepare(
-                new SendMailDispatchRequest(2L, 1L, List.of(20L), "  {name}  "),
+                new SendMailDispatchRequest(2L, 1L, List.of(20L), "  {name}  ", null),
                 3L,
                 "dispatch-key");
 
@@ -89,7 +92,7 @@ class MailDispatchPreparationServiceTest extends UnitTestSupport {
     void 중복된_지원_ID가_있으면_발송_계획을_생성하지_않는다() {
         // when & then
         assertThatThrownBy(() -> mailDispatchPreparationService.prepare(
-                new SendMailDispatchRequest(2L, 1L, List.of(20L, 20L), null),
+                new SendMailDispatchRequest(2L, 1L, List.of(20L, 20L), null, null),
                 3L,
                 "dispatch-key"))
                 .isInstanceOf(ApplyException.class)
@@ -105,7 +108,7 @@ class MailDispatchPreparationServiceTest extends UnitTestSupport {
 
         // when & then
         assertThatThrownBy(() -> mailDispatchPreparationService.prepare(
-                new SendMailDispatchRequest(2L, 1L, List.of(20L), null),
+                new SendMailDispatchRequest(2L, 1L, List.of(20L), null, null),
                 3L,
                 "dispatch-key"))
                 .isInstanceOf(RecruitException.class)
@@ -125,7 +128,7 @@ class MailDispatchPreparationServiceTest extends UnitTestSupport {
 
         // when & then
         assertThatThrownBy(() -> mailDispatchPreparationService.prepare(
-                new SendMailDispatchRequest(2L, 1L, List.of(20L), null),
+                new SendMailDispatchRequest(2L, 1L, List.of(20L), null, null),
                 3L,
                 "dispatch-key"))
                 .isInstanceOf(MailException.class)
@@ -148,7 +151,7 @@ class MailDispatchPreparationServiceTest extends UnitTestSupport {
 
         // when & then
         assertThatThrownBy(() -> mailDispatchPreparationService.prepare(
-                new SendMailDispatchRequest(2L, 1L, List.of(20L), null),
+                new SendMailDispatchRequest(2L, 1L, List.of(20L), null, null),
                 3L,
                 "dispatch-key"))
                 .isInstanceOf(MailException.class)
@@ -166,7 +169,7 @@ class MailDispatchPreparationServiceTest extends UnitTestSupport {
 
         // when & then
         assertThatThrownBy(() -> mailDispatchPreparationService.prepare(
-                new SendMailDispatchRequest(2L, 1L, List.of(20L), "?"),
+                new SendMailDispatchRequest(2L, 1L, List.of(20L), "?", null),
                 3L,
                 "dispatch-key"))
                 .isInstanceOf(MailException.class)
@@ -184,7 +187,7 @@ class MailDispatchPreparationServiceTest extends UnitTestSupport {
 
         // when & then
         assertThatThrownBy(() -> mailDispatchPreparationService.prepare(
-                new SendMailDispatchRequest(2L, 1L, List.of(20L), "가".repeat(51)),
+                new SendMailDispatchRequest(2L, 1L, List.of(20L), "가".repeat(51), null),
                 3L,
                 "dispatch-key"))
                 .isInstanceOf(MailException.class)
@@ -204,7 +207,7 @@ class MailDispatchPreparationServiceTest extends UnitTestSupport {
 
         // when
         MailDispatchPlan plan = mailDispatchPreparationService.prepare(
-                new SendMailDispatchRequest(2L, 1L, List.of(20L), "가 ".repeat(25)),
+                new SendMailDispatchRequest(2L, 1L, List.of(20L), "가 ".repeat(25), null),
                 3L,
                 "dispatch-key");
 
@@ -226,7 +229,7 @@ class MailDispatchPreparationServiceTest extends UnitTestSupport {
 
         // when & then
         assertThatThrownBy(() -> mailDispatchPreparationService.prepare(
-                new SendMailDispatchRequest(2L, 1L, List.of(20L, 21L), null),
+                new SendMailDispatchRequest(2L, 1L, List.of(20L, 21L), null, null),
                 3L,
                 "dispatch-key"))
                 .isInstanceOf(MailException.class)
@@ -249,12 +252,51 @@ class MailDispatchPreparationServiceTest extends UnitTestSupport {
 
         // when & then
         assertThatThrownBy(() -> mailDispatchPreparationService.prepare(
-                new SendMailDispatchRequest(2L, 1L, List.of(20L, 21L), null),
+                new SendMailDispatchRequest(2L, 1L, List.of(20L, 21L), null, null),
                 3L,
                 "dispatch-key"))
                 .isInstanceOf(MailException.class)
                 .extracting("errorCode")
                 .isEqualTo(MailErrorCode.UNRESOLVED_TEMPLATE_VARIABLE);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"false, false", "true, false", "false, true", "true, true"})
+    @DisplayName("수정한 제목과 본문을 미리보기와 발송에 동일하게 적용하고 원본은 유지한다")
+    void 수정한_제목과_본문을_미리보기와_발송에_동일하게_적용하고_원본은_유지한다(
+            boolean editSubject, boolean editBody) {
+        // given
+        MailScenario scenario = scenario("원본 {name}", "<p>원본 {recruitment_name}</p>");
+        Apply apply = apply(20L, 2L, "applicant@ject.kr", "홍길동");
+        String subject = editSubject ? "수정 {name}" : null;
+        String body = editBody
+                ? "<header>머리글</header><p>{name}님 " + "가".repeat(501) + " {recruitment_name}</p><footer>바닥글</footer>"
+                : null;
+        given(mailScenarioRepository.findById(1L)).willReturn(Optional.of(scenario));
+        given(recruitRepository.existsById(2L)).willReturn(true);
+        given(applyRepository.findAllByIdAndStatusWithApplicantRecruitAndForm(
+                List.of(20L), ApplyStatus.SUBMITTED)).willReturn(List.of(apply));
+        given(applyRepository.findByIdAndStatusWithApplicant(20L, ApplyStatus.SUBMITTED)).willReturn(Optional.of(apply));
+        MailPreviewService previewService = new MailPreviewService(mailScenarioRepository, applyRepository,
+                new MailTemplateRenderService(new MailTemplateEngine(), new MailTemplateValidator()));
+
+        // when
+        var preview = previewService.preview(new PreviewMailRequest(1L, 20L, subject, body));
+        MailDispatchPlan plan = mailDispatchPreparationService.prepare(
+                new SendMailDispatchRequest(2L, 1L, List.of(20L), subject, body), 3L, "dispatch-key");
+
+        // then
+        String expectedSubject = editSubject ? subject : scenario.getSubjectTemplate();
+        String expectedBody = editBody ? body : scenario.getBodyTemplate();
+        assertThat(plan.subjectTemplate()).isEqualTo(expectedSubject);
+        assertThat(plan.bodyTemplate()).isEqualTo(expectedBody);
+        assertThat(plan.targets()).singleElement().satisfies(target -> {
+            assertThat(target.subject()).isEqualTo(preview.subject()).isEqualTo(expectedSubject.replace("{name}", "홍길동"));
+            assertThat(target.body()).isEqualTo(preview.body())
+                    .isEqualTo(expectedBody.replace("{name}", "홍길동").replace("{recruitment_name}", "젝트 모집"));
+        });
+        assertThat(scenario.getSubjectTemplate()).isEqualTo("원본 {name}");
+        assertThat(scenario.getBodyTemplate()).isEqualTo("<p>원본 {recruitment_name}</p>");
     }
 
     private MailScenario scenario(String subject, String body) {

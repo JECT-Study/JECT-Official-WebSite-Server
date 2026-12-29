@@ -33,6 +33,10 @@ public class MailDispatchRequestFingerprintGenerator {
         payload.put("recruitId", request.recruitId());
         payload.put("scenarioId", request.scenarioId());
         payload.put("subjectOverride", request.subjectOverride());
+        // 본문을 수정하지 않은 기존 요청의 fingerprint 유지
+        if (request.bodyOverride() != null) {
+            payload.put("bodyOverride", request.bodyOverride());
+        }
         if (scheduledAt != null) {
             // 기존 즉시 발송 fingerprint는 유지하고 예약 시각은 절대 시각으로 비교한다.
             payload.put("scheduledAt", scheduledAt.toString());

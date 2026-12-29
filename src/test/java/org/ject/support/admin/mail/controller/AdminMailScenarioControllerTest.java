@@ -242,7 +242,8 @@ class AdminMailScenarioControllerTest extends UnitTestSupport {
     @DisplayName("지원자 기준으로 메일 미리보기 결과를 반환한다")
     void 지원자_기준으로_메일_미리보기_결과를_반환한다() throws Exception {
         // given
-        PreviewMailRequest request = new PreviewMailRequest(1L, 20L);
+        PreviewMailRequest request = new PreviewMailRequest(
+                1L, 20L, "수정 제목", "<p>" + "가".repeat(501) + "</p>");
         MailPreviewResponse response = new MailPreviewResponse(
                 1L, 20L, "applicant@ject.kr", "홍길동님 안내", "안내 내용");
         given(mailPreviewService.preview(any(PreviewMailRequest.class))).willReturn(response);
@@ -350,6 +351,28 @@ class AdminMailScenarioControllerTest extends UnitTestSupport {
                 .andExpect(status().isBadRequest());
         mockMvc.perform(put("/admin/mails/scenarios/{scenarioId}", 1L).contentType(MediaType.APPLICATION_JSON).content(content))
                 .andExpect(status().isBadRequest());
+    }
+
+    @ParameterizedTest
+    @MethodSource("invalidContentOverrides")
+    @DisplayName("수정한 제목이나 본문이 올바르지 않으면 미리보기를 거부한다")
+    void 수정한_제목이나_본문이_올바르지_않으면_미리보기를_거부한다(String subject, String body) throws Exception {
+        // given
+        var request = new PreviewMailRequest(1L, 20L, subject, body);
+
+        // when & then
+        mockMvc.perform(post("/admin/mails/scenarios/preview").contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isBadRequest());
+    }
+
+    private static Stream<Arguments> invalidContentOverrides() {
+        return Stream.of(
+                Arguments.of("가", "본문"),
+                Arguments.of("가".repeat(51), "본문"),
+                Arguments.of("  ", "본문"),
+                Arguments.of("제목", ""),
+                Arguments.of("제목", " \n\t"));
     }
 
     private static Stream<Arguments> invalidTemplateLengths() {

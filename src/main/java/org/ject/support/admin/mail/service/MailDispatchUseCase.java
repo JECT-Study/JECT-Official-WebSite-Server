@@ -48,7 +48,7 @@ public class MailDispatchUseCase {
         }
         SendMailDispatchRequest dispatchRequest = new SendMailDispatchRequest(
                 request.recruitId(), request.scenarioId(), request.applyIds(),
-                request.subjectOverride());
+                request.subjectOverride(), request.bodyOverride());
         return createDispatch(dispatchRequest, requestedByAdminId, idempotencyKey, request.scheduledAt().toInstant());
     }
 

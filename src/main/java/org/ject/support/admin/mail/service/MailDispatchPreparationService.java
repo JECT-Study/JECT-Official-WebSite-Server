@@ -31,6 +31,7 @@ public class MailDispatchPreparationService {
     private final ApplyRepository applyRepository;
     private final MailTemplateRenderService mailTemplateRenderService;
 
+    // 수정한 제목과 본문을 우선 적용해 수신자별 발송 내용 준비
     public MailDispatchPlan prepare(SendMailDispatchRequest request,
                                     Long requestedByAdminId,
                                     String idempotencyKey) {
@@ -41,7 +42,10 @@ public class MailDispatchPreparationService {
         String subjectTemplate = request.subjectOverride() == null
                 ? scenario.getSubjectTemplate()
                 : request.subjectOverride();
-        mailTemplateRenderService.validate(subjectTemplate, scenario.getBodyTemplate());
+        String bodyTemplate = request.bodyOverride() == null
+                ? scenario.getBodyTemplate()
+                : request.bodyOverride();
+        mailTemplateRenderService.validate(subjectTemplate, bodyTemplate);
 
         List<Apply> applies = applyRepository.findAllByIdAndStatusWithApplicantRecruitAndForm(
                 request.applyIds(), ApplyStatus.SUBMITTED);
@@ -50,7 +54,7 @@ public class MailDispatchPreparationService {
 
         // 지원자별 변수를 치환한 결과를 발송 대상에 저장합니다.
         List<MailDispatchPlan.Target> targets = applies.stream()
-                .map(apply -> prepareTarget(apply, subjectTemplate, scenario.getBodyTemplate()))
+                .map(apply -> prepareTarget(apply, subjectTemplate, bodyTemplate))
                 .toList();
 
         return new MailDispatchPlan(
@@ -59,7 +63,7 @@ public class MailDispatchPreparationService {
                 requestedByAdminId,
                 idempotencyKey,
                 subjectTemplate,
-                scenario.getBodyTemplate(),
+                bodyTemplate,
                 targets,
                 scenario.getType()
         );
