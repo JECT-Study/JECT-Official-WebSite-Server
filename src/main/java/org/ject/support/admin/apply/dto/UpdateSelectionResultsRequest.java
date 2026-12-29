@@ -14,7 +14,7 @@ public record UpdateSelectionResultsRequest(
         @NotNull SelectionResult selectionResult
 ) {
     @JsonIgnore
-    @AssertTrue(message = "합격, 불합격, 예비 합격만 지정할 수 있습니다.")
+    @AssertTrue(message = "1차 합격, 합격, 불합격, 예비 합격만 지정할 수 있습니다.")
     public boolean isSelectionResultAllowed() {
         return selectionResult == null || selectionResult != SelectionResult.UNDECIDED;
     }

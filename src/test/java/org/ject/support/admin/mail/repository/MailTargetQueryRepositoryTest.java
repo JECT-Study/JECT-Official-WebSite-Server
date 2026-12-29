@@ -110,6 +110,23 @@ class MailTargetQueryRepositoryTest {
         });
     }
 
+    @Test
+    void 일차합격_대상만_조회한다() {
+        // given
+        Apply firstPassed = saveTarget("first-passed@test.com", LocalDateTime.now(), SelectionResult.FIRST_PASSED);
+        saveTarget("passed@test.com", LocalDateTime.now(), SelectionResult.PASSED);
+
+        // when
+        var result = mailTargetQueryRepository.findTargets(recruit.getId(), SelectionResult.FIRST_PASSED);
+
+        // then
+        assertThat(result).singleElement().satisfies(target -> {
+            assertThat(target.applyId()).isEqualTo(firstPassed.getId());
+            assertThat(target.selectionResult()).isEqualTo(SelectionResult.FIRST_PASSED);
+            assertThat(target.waitlistNumber()).isNull();
+        });
+    }
+
     private Apply saveTarget(String email, LocalDateTime submittedAt, SelectionResult selectionResult) {
         return saveTarget(email, submittedAt, selectionResult, null);
     }

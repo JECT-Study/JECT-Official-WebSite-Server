@@ -146,6 +146,25 @@ class AdminApplyQueryRepositoryTest {
     }
 
     @Test
+    void 일차합격_지원서만_조회하고_인원수를_반환한다() {
+        // given
+        Apply firstPassed = saveSubmittedApply("first-passed@test.com", CareerDetails.STUDENT,
+                SelectionResult.FIRST_PASSED, null);
+        saveSubmittedApply("passed@test.com", CareerDetails.STUDENT, SelectionResult.PASSED, null);
+        var condition = submittedCondition(beRecruit.getId(), null, Set.of(SelectionResult.FIRST_PASSED), null);
+
+        // when
+        var result = adminApplyRepository.searchSubmittedApplies(condition, 20);
+
+        // then
+        assertThat(result).singleElement().satisfies(response -> {
+            assertThat(response.applyId()).isEqualTo(firstPassed.getId());
+            assertThat(response.selectionResult()).isEqualTo(SelectionResult.FIRST_PASSED);
+        });
+        assertThat(adminApplyRepository.countSubmittedApplies(condition)).isEqualTo(1);
+    }
+
+    @Test
     @DisplayName("제출완료 지원서를 ID 내림차순으로 조회하고 커서 이전 지원서만 반환한다")
     void 제출완료_지원서를_ID_내림차순으로_조회하고_커서_이전_지원서만_반환한다() {
         // given
