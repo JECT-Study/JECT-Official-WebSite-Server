@@ -2,7 +2,6 @@ package org.ject.support.admin.mail.service;
 
 import java.util.List;
 import lombok.RequiredArgsConstructor;
-import org.ject.support.admin.mail.domain.MailDispatchJob;
 import org.ject.support.admin.mail.domain.MailDispatchTargetStatus;
 import org.ject.support.admin.mail.dto.MailDispatchJobResponse;
 import org.ject.support.admin.mail.dto.MailDispatchJobSearchCondition;
@@ -28,12 +27,11 @@ public class MailDispatchQueryService {
     // 전체 관리자의 발송 이력과 필터에 맞는 전체 개수를 커서 기반으로 조회
     public CursorPageResponse<MailDispatchJobResponse> searchJobs(MailDispatchJobSearchCondition condition) {
         int size = condition.getSizeOrDefault();
-        List<MailDispatchJob> jobs = mailDispatchJobRepository.findJobs(condition, size + 1);
+        List<Long> jobs = mailDispatchJobRepository.findJobs(condition, size + 1);
         boolean hasNext = jobs.size() > size;
-        List<MailDispatchJob> pageContent = hasNext ? jobs.subList(0, size) : jobs;
-        Long nextCursor = hasNext ? pageContent.get(pageContent.size() - 1).getId() : null;
-        List<MailDispatchJobResponse> content = mailDispatchJobRepository.getJobResponses(
-                pageContent.stream().map(MailDispatchJob::getId).toList());
+        List<Long> pageContent = hasNext ? jobs.subList(0, size) : jobs;
+        Long nextCursor = hasNext ? pageContent.get(pageContent.size() - 1) : null;
+        List<MailDispatchJobResponse> content = mailDispatchJobRepository.getJobResponses(pageContent);
         long totalCount = mailDispatchJobRepository.countJobs(condition);
         return CursorPageResponse.of(content, size, hasNext, nextCursor, totalCount);
     }

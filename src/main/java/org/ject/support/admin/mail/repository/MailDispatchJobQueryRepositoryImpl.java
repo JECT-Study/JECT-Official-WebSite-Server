@@ -30,9 +30,10 @@ public class MailDispatchJobQueryRepositoryImpl implements MailDispatchJobQueryR
 
     // 검색 조건에 맞는 전체 관리자의 발송 이력을 커서 기준으로 조회
     @Override
-    public List<MailDispatchJob> findJobs(MailDispatchJobSearchCondition condition, int limit) {
+    public List<Long> findJobs(MailDispatchJobSearchCondition condition, int limit) {
         return queryFactory
-                .selectFrom(mailDispatchJob)
+                .select(mailDispatchJob.id)
+                .from(mailDispatchJob)
                 .where(
                         eqRecruitId(condition.recruitId()),
                         eqStatus(condition.status()),
