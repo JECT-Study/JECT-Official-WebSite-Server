@@ -33,6 +33,12 @@ public class AdminMailScenarioController implements AdminMailScenarioApiSpec {
     private final MailPreviewService mailPreviewService;
 
     @Override
+    @GetMapping("/{scenarioId}")
+    public MailScenarioResponse getScenario(@PathVariable Long scenarioId) {
+        return mailScenarioService.getScenario(scenarioId);
+    }
+
+    @Override
     @GetMapping
     public CursorPageResponse<MailScenarioResponse> searchScenarios(
             @ModelAttribute @Valid SearchMailScenarioRequest request) {
