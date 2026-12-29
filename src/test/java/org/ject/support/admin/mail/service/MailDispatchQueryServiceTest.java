@@ -42,7 +42,7 @@ class MailDispatchQueryServiceTest extends UnitTestSupport {
         // given
         var condition = new MailDispatchJobSearchCondition(2L, MailDispatchJobStatus.REQUESTED, null, 1);
         given(mailDispatchJobRepository.findJobs(condition, 2))
-                .willReturn(List.of(createJob(100L, 50L), createJob(99L, 50L)));
+                .willReturn(List.of(100L, 99L));
         given(mailDispatchJobRepository.countJobs(condition)).willReturn(3L);
         given(mailDispatchJobRepository.getJobResponses(List.of(100L)))
                 .willReturn(List.of(MailDispatchJobResponse.from(createJob(100L, 51L))));
@@ -63,7 +63,7 @@ class MailDispatchQueryServiceTest extends UnitTestSupport {
     void 마지막_페이지에서도_필터에_맞는_전체_개수를_유지한다() {
         // given
         var condition = new MailDispatchJobSearchCondition(2L, MailDispatchJobStatus.REQUESTED, 100L, 1);
-        given(mailDispatchJobRepository.findJobs(condition, 2)).willReturn(List.of(createJob(99L, 50L)));
+        given(mailDispatchJobRepository.findJobs(condition, 2)).willReturn(List.of(99L));
         given(mailDispatchJobRepository.countJobs(condition)).willReturn(3L);
         given(mailDispatchJobRepository.getJobResponses(List.of(99L)))
                 .willReturn(List.of(MailDispatchJobResponse.from(createJob(99L, 50L))));
