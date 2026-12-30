@@ -68,6 +68,7 @@ public class ApplyService implements ApplyUsecase, ApplyQueryService {
     @Transactional
     public void deleteAppliesByApplicants(DeleteApplicantsRequest request) {
         List<Apply> applies = applyRepository.findAllByApplicantIdsWithApplicationForm(request.applicantIds());
+        applies.forEach(this::deletePortfolioFiles);
         applyRepository.deleteAll(applies);
         applyRepository.flush();
     }
@@ -174,12 +175,8 @@ public class ApplyService implements ApplyUsecase, ApplyQueryService {
         }
 
         // 본문과 포트폴리오는 물리 삭제하고 지원 이력은 소프트 삭제
-        List<String> portfolioFileUrls = apply.getPortfolioFileUrls();
+        deletePortfolioFiles(apply);
         applyRepository.delete(apply);
-        if (!portfolioFileUrls.isEmpty()) {
-            portfolioDeletionOutboxService.createOutboxes(applicantId, portfolioFileUrls);
-            eventPublisher.publishEvent(new PortfolioDeletedEvent(portfolioFileUrls));
-        }
         applicantCommandService.deleteApplicant(applicantId);
     }
 
@@ -265,6 +262,16 @@ public class ApplyService implements ApplyUsecase, ApplyQueryService {
                 .build();
 
         applicant.edit(applicantEditor);
+    }
+
+    // 첨부 파일을 삭제 대기로 기록하고 이벤트 발행
+    private void deletePortfolioFiles(Apply apply) {
+        List<String> portfolioFileUrls = apply.getPortfolioFileUrls();
+        if (portfolioFileUrls.isEmpty()) {
+            return;
+        }
+        portfolioDeletionOutboxService.createOutboxes(apply.getApplicant().getId(), portfolioFileUrls);
+        eventPublisher.publishEvent(new PortfolioDeletedEvent(portfolioFileUrls));
     }
 
     private void createApplyIfNotExists(Applicant applicant, Recruit recruit) {

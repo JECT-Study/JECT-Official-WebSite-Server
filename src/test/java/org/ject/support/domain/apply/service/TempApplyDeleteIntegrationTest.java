@@ -9,10 +9,12 @@ import static org.mockito.Mockito.doAnswer;
 import jakarta.persistence.EntityManager;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import org.ject.support.base.TestSupport;
 import org.ject.support.common.util.Map2JsonSerializer;
 import org.ject.support.common.util.String2MapSerializer;
+import org.ject.support.domain.applicant.dto.DeleteApplicantsRequest;
 import org.ject.support.domain.applicant.entity.Applicant;
 import org.ject.support.domain.applicant.exception.ApplicantErrorCode;
 import org.ject.support.domain.applicant.exception.ApplicantException;
@@ -169,6 +171,19 @@ class TempApplyDeleteIntegrationTest extends TestSupport {
             assertThat(portfolioDeletionOutboxRepository.findAllByFileUrlInAndStatus(
                     List.of(portfolioFileUrl), PortfolioDeletionOutboxStatus.PENDING)).isEmpty();
         });
+    }
+
+    @Test
+    void 지원서를_삭제하면_첨부파일을_대기상태로_기록한다() {
+        // when
+        service.deleteAppliesByApplicants(new DeleteApplicantsRequest(Set.of(applicantId)));
+
+        // then
+        assertThat(applyRepository.findById(applyId)).isEmpty();
+        assertThat(portfolioDeletionOutboxRepository.findAllByFileUrlInAndStatus(
+                List.of(portfolioFileUrl), PortfolioDeletionOutboxStatus.PENDING)).hasSize(1);
+        assertThat(applicationEvents.stream(PortfolioDeletedEvent.class))
+                .containsExactly(new PortfolioDeletedEvent(List.of(portfolioFileUrl)));
     }
 
     private int deletedFlag(String table, Long id) {
